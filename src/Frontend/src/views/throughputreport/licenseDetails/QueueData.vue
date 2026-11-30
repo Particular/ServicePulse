@@ -4,10 +4,20 @@ import InlineThroughputGraph from "../queues/InlineThroughputGraph.vue";
 import QueueName from "./QueueName.vue";
 import type { Queue } from "@/resources/LicenseDetails";
 import useIsLicenseDetailAmendmentSupported from "./isLicenseDetailAmendmentSupported.ts";
+import { computed } from "vue";
+import OnOffSwitch from "@/components/OnOffSwitch.vue";
 
 const isLicenseDetailAmendmentSupported = useIsLicenseDetailAmendmentSupported();
 
-defineProps<{ queues: Queue[]; currentLocation?: string }>();
+const props = defineProps<{ queues: Queue[]; currentLocation?: string; excludeThroughput?: Queue[] }>();
+const emit = defineEmits<{ excludeThroughputChanged: [queue: Queue, exclude: boolean] }>();
+
+const showInclude = computed(() => !!props.excludeThroughput);
+const includeThroughputQueues = computed(() => (showInclude.value ? props.queues.filter((queue) => !(props.excludeThroughput ?? []).some((et) => queue.matches(et))) : props.queues));
+function changeExcludeThroughput(queue: Queue) {
+  const exclude = includeThroughputQueues.value.includes(queue);
+  emit("excludeThroughputChanged", queue, exclude);
+}
 </script>
 
 <template>
@@ -17,6 +27,7 @@ defineProps<{ queues: Queue[]; currentLocation?: string }>();
         <thead>
           <tr>
             <th class="queue-name">Queue Name</th>
+            <th v-if="showInclude">Include Throughput</th>
             <th class="text-end">Throughput</th>
             <th v-if="isLicenseDetailAmendmentSupported && $slots.actions"></th>
           </tr>
@@ -25,6 +36,11 @@ defineProps<{ queues: Queue[]; currentLocation?: string }>();
           <tr v-for="queue in pageData" :key="`${queue.nameHash}`">
             <td class="queue-name">
               <QueueName :queue="queue" :amended="queue.originalLocation != currentLocation" />
+            </td>
+            <td v-if="showInclude" class="exclude-throughput">
+              <div>
+                <OnOffSwitch :id="`${queue.nameHash}##${queue.scopeHash}`" :value="includeThroughputQueues.includes(queue)" @toggle="() => changeExcludeThroughput(queue)" />
+              </div>
             </td>
             <td class="text-end">
               <div class="throughput">

@@ -182,7 +182,7 @@ describe("LicenseDetailsStore", () => {
     store.excludeQueue(zebra);
     store.excludeQueue(alpha);
 
-    expect(store.excludedQueues.map((queue) => queue.details.name)).toEqual(["alpha", "Zebra"]);
+    expect(store.excludedQueues.map((queue) => queue.details?.name)).toEqual(["alpha", "Zebra"]);
   });
 
   test("loads license details and adds newly discovered queues to unassigned", async () => {
@@ -197,6 +197,7 @@ describe("LicenseDetailsStore", () => {
           amended: false,
           endpoint_size: "large",
           queues: [{ name_hash: "sales-hash", scope_hash: "", original_location: "endpoint-1" }],
+          exclude_throughput: [],
         },
       ],
       infrastructure_queues: [],
@@ -219,8 +220,8 @@ describe("LicenseDetailsStore", () => {
 
     expect(store.endpointSizes.map((size) => size.name)).toEqual(["small", "large"]);
     expect(store.endpointSizes[1].throughputMin).toBe(101);
-    expect(store.endpoints[0].queues[0].details.name).toBe("Sales");
-    expect(store.unassignedQueues.map((queue) => queue.details.name)).toEqual(["Shipping"]);
+    expect(store.endpoints[0].queues[0].details?.name).toBe("Sales");
+    expect(store.unassignedQueues.map((queue) => queue.details?.name)).toEqual(["Shipping"]);
     expect(store.serviceEndDate).toEqual(new Date("2026-12-31T00:00:00Z"));
     expect(store.validId).toBe(true);
     expect(store.hasChanges).toBe(false);

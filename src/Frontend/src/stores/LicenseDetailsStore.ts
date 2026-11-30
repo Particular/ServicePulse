@@ -2,7 +2,7 @@ import { acceptHMRUpdate, defineStore } from "pinia";
 import logger from "@/logger";
 import { computed, ref, watch } from "vue";
 import createThroughputClient from "@/views/throughputreport/throughputClient";
-import { Endpoint, EndpointSize, type Queue, type LicensedEndpointDetails, type ApiQueue, EndpointClassification } from "@/resources/LicenseDetails";
+import { Endpoint, EndpointSize, Queue, type LicensedEndpointDetails, type ApiQueue, EndpointClassification } from "@/resources/LicenseDetails";
 import serviceControlClient from "@/components/serviceControlClient";
 import useIsLicenseDetailsSupported from "@/views/throughputreport/licenseDetails/isLicenseDetailsSupported";
 import { useShowToast } from "@/composables/toast";
@@ -87,13 +87,13 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
     if (!isLicenseDetailAmendmentSupported) return;
 
     //max endpoint name length of 80 - take from the end to reduce chance of clashes
-    let name = queue.details.name.substring(queue.details.name.length - 80);
+    let name = queue.details?.name.substring(queue.details?.name.length - 80) ?? "";
     while (endpoints.value.find((endpoint) => endpoint.name === name)) {
       //NOTE that this could potentially lead to an infinite loop, if it finds more than 40 clashes
       // but the likelihood of this happening is infinitesimal so we're not handling it
       name = `${name}_1`.substring(name.length + 2 - 80);
     }
-    const endpoint = new Endpoint(crypto.randomUUID(), name, [], EndpointClassification.Full, false, null, endpointSizes.value);
+    const endpoint = new Endpoint(crypto.randomUUID(), name, [], [], EndpointClassification.Full, false, null, endpointSizes.value);
     addQueueToEndpoint(queue, endpoint);
     endpoints.value.push(endpoint);
   }
@@ -111,9 +111,14 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
     if (!isLicenseDetailAmendmentSupported) return;
 
     endpoint.queues = endpoint.queues.filter((assigned) => assigned !== queue);
-    //TODO
-    //endpoint.excludeThroughput = endpoint.excludeThroughput.filter((et) => !queue.matches(et));
+    endpoint.excludeThroughput = endpoint.excludeThroughput.filter((et) => !queue.matches(et));
     returnToUnassigned(queue);
+  }
+
+  function setExcludeThroughput(queue: Queue, endpoint: Endpoint, exclude: boolean) {
+    endpoint.excludeThroughput = exclude ? [...endpoint.excludeThroughput, queue] : endpoint.excludeThroughput.filter((et) => !queue.matches(et));
+    endpoint.amended = true;
+    hasChanges.value = true;
   }
 
   function removeEndpoint(endpoint: Endpoint) {
@@ -158,28 +163,29 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
       const scQueues = await throughputClient.queues();
 
       const toQueue = (metaQ: ApiQueue) =>
-        ({
-          nameHash: metaQ.name_hash,
-          scopeHash: metaQ.scope_hash,
-          originalLocation: metaQ.original_location,
-          details: scQueues.find((scQ) => scQ.name_hash === metaQ.name_hash && ((!metaQ.scope_hash && !scQ.scope_hash) || metaQ.scope_hash === scQ.scope_hash)),
-        }) as Queue;
+        new Queue(
+          metaQ.name_hash,
+          metaQ.scope_hash,
+          metaQ.original_location,
+          scQueues.find((scQ) => scQ.name_hash === metaQ.name_hash && ((!metaQ.scope_hash && !scQ.scope_hash) || metaQ.scope_hash === scQ.scope_hash))
+        );
 
       const sortedProducts = data.products.toSorted((p1, p2) => (p1.monthly_throughput ?? Number.MAX_VALUE) - (p2.monthly_throughput ?? Number.MAX_VALUE));
       const sortedEndpointSizes = sortedProducts.map((product, i) => new EndpointSize(product.product_code, i > 0 ? (sortedProducts[i - 1].monthly_throughput ?? 0) + 1 : 0, product.monthly_throughput));
       endpointSizes.value = sortedEndpointSizes;
-      endpoints.value = data.endpoints.map(
-        (metaEp) =>
-          new Endpoint(
-            metaEp.client_id,
-            metaEp.name,
-            metaEp.queues.map(toQueue),
-            metaEp.classification,
-            metaEp.amended,
-            sortedEndpointSizes.find((es) => es.name === metaEp.endpoint_size)!,
-            sortedEndpointSizes
-          )
-      );
+      endpoints.value = data.endpoints.map((metaEp) => {
+        const queues = metaEp.queues.map(toQueue);
+        return new Endpoint(
+          metaEp.client_id,
+          metaEp.name,
+          queues,
+          (metaEp.exclude_throughput ?? []).map((et) => queues.find((q) => q.matches(et))).filter((x) => x !== undefined),
+          metaEp.classification,
+          metaEp.amended,
+          sortedEndpointSizes.find((es) => es.name === metaEp.endpoint_size)!,
+          sortedEndpointSizes
+        );
+      });
       infrastructureQueues.value = data.infrastructure_queues.map(toQueue);
       excludedQueues.value = data.excluded_queues.map(toQueue);
       /* only used for save, not load */
@@ -191,14 +197,7 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
         ...initialUnassignedQueues,
         ...scQueues
           .filter((scQ) => !assignedQueues.find((queue) => scQ.name_hash === queue.nameHash && ((!queue.scopeHash && !scQ.scope_hash) || queue.scopeHash === scQ.scope_hash)))
-          .map(
-            (scQ) =>
-              ({
-                nameHash: scQ.name_hash,
-                scopeHash: scQ.scope_hash ?? "",
-                details: scQ,
-              }) as Queue
-          ),
+          .map((scQ) => new Queue(scQ.name_hash, scQ.scope_hash ?? "", undefined, scQ)),
       ];
       serviceEndDate.value = new Date(data.service_end_date);
       validId.value = data.valid_id;
@@ -245,6 +244,7 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
             name: endpoint.name,
             classification: endpoint.classification,
             amended_queues: endpoint.queues.filter((queue) => queue.originalLocation !== endpoint.clientId).map(toApiQueue),
+            exclude_throughput: endpoint.excludeThroughput.map(toApiQueue),
           })),
         removed_endpoint_ids: removedEndpoints.value,
         infrastructure_queues: infrastructureQueues.value.filter((queue) => queue.originalLocation !== "infrastructure").map(toApiQueue),
@@ -329,6 +329,7 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
     createEndpointFromQueue,
     addQueueToEndpoint,
     removeQueueFromEndpoint,
+    setExcludeThroughput,
     removeEndpoint,
     renameEndpoint,
     reclassifyEndpoint,
