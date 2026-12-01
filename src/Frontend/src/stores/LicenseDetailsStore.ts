@@ -22,6 +22,7 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
   const unmappedQueues = ref<Queue[]>([]);
   const serviceEndDate = ref<Date>();
   const validId = ref<boolean>(true);
+  const hasAmendments = ref<boolean>(false);
   const hasLicenseDetails = ref(false);
   const hasChanges = ref(false);
   const removedEndpoints = ref<string[]>([]);
@@ -201,6 +202,7 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
       ];
       serviceEndDate.value = new Date(data.service_end_date);
       validId.value = data.valid_id;
+      hasAmendments.value = data.is_amended;
       hasChanges.value = false;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
@@ -311,14 +313,7 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
     validId,
     hasLicenseDetails,
     hasChanges,
-    hasAmendments: computed(
-      () =>
-        !hasChanges.value &&
-        (endpoints.value.some((endpoint) => endpoint.queues.some((queue) => queue.originalLocation !== endpoint.clientId)) ||
-          infrastructureQueues.value.some((queue) => queue.originalLocation !== "infrastructure") ||
-          excludedQueues.value.some((queue) => queue.originalLocation !== "excluded") ||
-          unassignedQueues.value.some((queue) => queue.originalLocation != null))
-    ),
+    hasAmendments: computed(() => !hasChanges.value && hasAmendments.value),
     saving,
     error,
     uploadEndpointMetadata,

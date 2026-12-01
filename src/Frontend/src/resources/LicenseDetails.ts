@@ -8,6 +8,7 @@ export interface LicensedEndpointDetails {
   service_end_date: string;
   products: ApiProduct[];
   valid_id: boolean;
+  is_amended: boolean;
 }
 
 export interface ApiEndpoint {

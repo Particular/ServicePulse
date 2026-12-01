@@ -205,6 +205,7 @@ describe("LicenseDetailsStore", () => {
       unassigned_queues: [],
       service_end_date: "2026-12-31T00:00:00Z",
       valid_id: true,
+      is_amended: true,
       products: [
         { product_code: "large", monthly_throughput: 1_000 },
         { product_code: "small", monthly_throughput: 100 },
@@ -330,6 +331,7 @@ async function createQueue(...definitions: QueueDefinition[]) {
     })),
     service_end_date: "2026-12-31T00:00:00Z",
     valid_id: true,
+    is_amended: true,
     products: [],
   };
 
