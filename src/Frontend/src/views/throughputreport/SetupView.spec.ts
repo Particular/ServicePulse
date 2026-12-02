@@ -152,7 +152,7 @@ describe("SetupView tests", () => {
       });
 
       expect(await screen.findByText(/Successfully connected to Audit instance/i)).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: /usage data reporting documentation/i })).toHaveAttribute("href", "https://docs.particular.net/platform/reporting-usage-data");
+      expect(screen.getByText(/ServiceControl does not collect usage data directly from the broker for this transport/i)).toBeInTheDocument();
       expect(screen.queryByText(new RegExp(`The connection to ${transportName} was not successful`, "i"))).not.toBeInTheDocument();
     });
   });
