@@ -112,7 +112,7 @@ describe("ThroughputStore tests", () => {
     });
   });
 
-  describe.each([Transport.IBMMQ, Transport.GooglePubSub])("when transport is %s, which has no broker throughput query", (transport) => {
+  describe.each([Transport.MSMQ, Transport.AzureStorageQueue, Transport.LearningTransport, Transport.IBMMQ, Transport.GooglePubSub])("when transport is %s, which has no broker throughput query", (transport) => {
     test("is not treated as a broker transport", async () => {
       const { isBrokerTransport } = await setup(async (driver) => {
         await driver.setUp(precondition.hasLicensingSettingTest({ transport }));

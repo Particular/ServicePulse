@@ -68,16 +68,10 @@ describe("EndpointsView tests", () => {
     expect(await screen.findByText(/Detected Broker Queues/i)).toBeInTheDocument();
   });
 
-  test.each([Transport.IBMMQ, Transport.GooglePubSub])("%s, which has no broker throughput query, displays only one tab", async (transport) => {
+  test.each([Transport.MSMQ, Transport.AzureStorageQueue, Transport.LearningTransport, Transport.IBMMQ, Transport.GooglePubSub])("%s, which has no broker throughput query, displays only one tab", async (transport) => {
     await renderComponent(transport);
     // The tab depends on the transport from the connection test, so wait for it before checking that the tab is absent
     await vi.waitFor(() => expect(useThroughputStore().transport).toBe(transport));
-
-    expect(screen.queryByText(/Detected Broker Queues/i)).not.toBeInTheDocument();
-  });
-
-  test("non broker displays only one tabs", async () => {
-    await renderComponent();
 
     expect(screen.queryByText(/Detected Broker Queues/i)).not.toBeInTheDocument();
   });

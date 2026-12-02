@@ -123,6 +123,9 @@ describe("SetupView tests", () => {
   });
 
   describe.each([
+    [Transport.MSMQ, "MSMQ"],
+    [Transport.AzureStorageQueue, "Azure Storage Queue"],
+    [Transport.LearningTransport, "Learning Transport"],
     [Transport.IBMMQ, "IBM MQ"],
     [Transport.GooglePubSub, "Google Cloud Pub/Sub"],
   ])("when %s, which has no broker throughput query", (transport, transportName) => {
