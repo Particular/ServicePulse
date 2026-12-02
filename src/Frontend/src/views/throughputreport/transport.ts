@@ -8,4 +8,6 @@ export enum Transport {
   SQLServer = "SqlTransport",
   AmazonSQS = "AmazonSQS",
   PostgreSQL = "PostgreSql",
+  IBMMQ = "IBMMQ",
+  GooglePubSub = "GooglePubSub",
 }

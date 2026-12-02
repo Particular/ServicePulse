@@ -112,6 +112,24 @@ describe("ThroughputStore tests", () => {
     });
   });
 
+  describe.each([Transport.IBMMQ, Transport.GooglePubSub])("when transport is %s, which has no broker throughput query", (transport) => {
+    test("is not treated as a broker transport", async () => {
+      const { isBrokerTransport } = await setup(async (driver) => {
+        await driver.setUp(precondition.hasLicensingSettingTest({ transport }));
+      });
+
+      expect(isBrokerTransport.value).toBe(false);
+    });
+
+    test("with no broker connection, as ServiceControl reports without a broker query", async () => {
+      const { hasErrors } = await setup(async (driver) => {
+        await driver.setUp(precondition.hasLicensingSettingTest({ transport, broker_connection_result: { connection_successful: false, connection_error_messages: [], diagnostics: "" } }));
+      });
+
+      expect(hasErrors.value).toBe(false);
+    });
+  });
+
   describe("when transport is not a broker", () => {
     const transport = Transport.MSMQ;
 

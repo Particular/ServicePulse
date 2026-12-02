@@ -122,6 +122,41 @@ describe("SetupView tests", () => {
     });
   });
 
+  describe.each([
+    [Transport.IBMMQ, "IBM MQ"],
+    [Transport.GooglePubSub, "Google Cloud Pub/Sub"],
+  ])("when %s, which has no broker throughput query", (transport, transportName) => {
+    test("displays the sources for usage data instead of a broker connection", async () => {
+      disableMonitoring();
+      await renderComponent(transport, async (driver) => {
+        await driver.setUp(
+          precondition.hasLicensingSettingTest({
+            transport,
+            audit_connection_result: <ConnectionSettingsTestResult>{
+              connection_successful: true,
+              connection_error_messages: [],
+              diagnostics: "Audit diagnostics",
+            },
+            monitoring_connection_result: <ConnectionSettingsTestResult>{
+              connection_successful: true,
+              connection_error_messages: [],
+              diagnostics: "Monitoring diagnostics",
+            },
+            broker_connection_result: <ConnectionSettingsTestResult>{
+              connection_successful: false,
+              connection_error_messages: [],
+              diagnostics: "",
+            },
+          })
+        );
+      });
+
+      expect(await screen.findByText(/Successfully connected to Audit instance/i)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /usage data reporting documentation/i })).toHaveAttribute("href", "https://docs.particular.net/platform/reporting-usage-data");
+      expect(screen.queryByText(new RegExp(`The connection to ${transportName} was not successful`, "i"))).not.toBeInTheDocument();
+    });
+  });
+
   describe("when a broker", () => {
     test("display success", async () => {
       disableMonitoring();

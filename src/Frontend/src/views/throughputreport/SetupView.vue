@@ -43,9 +43,10 @@ const isMonitoringEnabled = monitoringClient.isMonitoringEnabled;
               </template>
             </template>
             <p>
-              You are using a transport that does not support automatic usage collection directly from the broker.<br />
-              In order for ServicePulse to collect usage data from your endpoints, you need to ensure that either Audit or Monitoring (metrics) are enabled on all your endpoints.<br />
-              Read the <a href="https://docs.particular.net/servicecontrol/audit-instances/">Audit documentation</a> and the <a href="https://docs.particular.net/monitoring/metrics/">Monitoring documentation</a> for setup instructions.
+              ServiceControl does not collect usage data directly from the broker for this transport.<br />
+              In order for ServicePulse to collect usage data from your endpoints, you need to ensure that all your endpoints report usage data to ServiceControl, or that either Audit or Monitoring (metrics) are enabled on all your endpoints.<br />
+              Read the <a href="https://docs.particular.net/platform/reporting-usage-data">usage data reporting documentation</a>, the <a href="https://docs.particular.net/servicecontrol/audit-instances/">Audit documentation</a>, and the
+              <a href="https://docs.particular.net/monitoring/metrics/">Monitoring documentation</a> for setup instructions.
             </p>
             <template v-if="!testResults?.audit_connection_result.connection_successful || !testResults?.monitoring_connection_result.connection_successful">
               <p>
