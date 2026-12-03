@@ -67,6 +67,8 @@ export const useThroughputStore = defineStore("ThroughputStore", () => {
       case Transport.MSMQ:
       case Transport.AzureStorageQueue:
       case Transport.LearningTransport:
+      case Transport.IBMMQ:
+      case Transport.GooglePubSub:
         return false;
       default:
         return true;
@@ -90,6 +92,10 @@ export const useThroughputStore = defineStore("ThroughputStore", () => {
         return "Amazon SQS";
       case Transport.PostgreSQL:
         return "PostgreSQL";
+      case Transport.IBMMQ:
+        return "IBM MQ";
+      case Transport.GooglePubSub:
+        return "Google Cloud Pub/Sub";
     }
   };
   const transportDocsLinkForInstructions = () => {
@@ -108,6 +114,10 @@ export const useThroughputStore = defineStore("ThroughputStore", () => {
         return "https://docs.particular.net/servicepulse/usage-config#connection-setup-amazon-sqs";
       case Transport.PostgreSQL:
         return "https://docs.particular.net/servicepulse/usage-config#connection-setup-postgresql";
+      case Transport.IBMMQ:
+        return "https://docs.particular.net/servicepulse/usage-config#connection-setup-ibm-mq";
+      case Transport.GooglePubSub:
+        return "https://docs.particular.net/servicepulse/usage-config#connection-setup-google-cloud-pubsub";
     }
   };
 
