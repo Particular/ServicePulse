@@ -51,7 +51,9 @@ export class Queue {
   }
 
   matches(other: Queue | ApiQueue) {
-    return "nameHash" in other ? this.nameHash === other.nameHash && this.scopeHash === other.scopeHash : this.nameHash === other.name_hash && this.scopeHash === other.scope_hash;
+    return "nameHash" in other
+      ? this.nameHash === other.nameHash && ((!this.scopeHash && !other.scopeHash) || this.scopeHash === other.scopeHash)
+      : this.nameHash === other.name_hash && ((!this.scopeHash && !other.scope_hash) || this.scopeHash === other.scope_hash);
   }
 }
 
