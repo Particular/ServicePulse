@@ -116,12 +116,6 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
     returnToUnassigned(queue);
   }
 
-  function setExcludeThroughput(queue: Queue, endpoint: Endpoint, exclude: boolean) {
-    endpoint.excludeThroughput = exclude ? [...endpoint.excludeThroughput, queue] : endpoint.excludeThroughput.filter((et) => !queue.matches(et));
-    endpoint.amended = true;
-    hasChanges.value = true;
-  }
-
   function removeEndpoint(endpoint: Endpoint) {
     if (!isLicenseDetailAmendmentSupported) return;
 
@@ -246,7 +240,6 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
             name: endpoint.name,
             classification: endpoint.classification,
             amended_queues: endpoint.queues.filter((queue) => queue.originalLocation !== endpoint.clientId).map(toApiQueue),
-            exclude_throughput: endpoint.excludeThroughput.map(toApiQueue),
           })),
         removed_endpoint_ids: removedEndpoints.value,
         infrastructure_queues: infrastructureQueues.value.filter((queue) => queue.originalLocation !== "infrastructure").map(toApiQueue),
@@ -324,7 +317,6 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
     createEndpointFromQueue,
     addQueueToEndpoint,
     removeQueueFromEndpoint,
-    setExcludeThroughput,
     removeEndpoint,
     renameEndpoint,
     reclassifyEndpoint,
