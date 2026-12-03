@@ -112,7 +112,6 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
     if (!isLicenseDetailAmendmentSupported) return;
 
     endpoint.queues = endpoint.queues.filter((assigned) => assigned !== queue);
-    endpoint.excludeThroughput = endpoint.excludeThroughput.filter((et) => !queue.matches(et));
     returnToUnassigned(queue);
   }
 
