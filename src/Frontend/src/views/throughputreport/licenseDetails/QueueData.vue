@@ -34,7 +34,12 @@ const includeThroughputQueues = computed(() => (showInclude.value ? props.queues
             </td>
             <td v-if="showInclude" class="exclude-throughput">
               <div>
-                <OnOffSwitch :id="`${queue.nameHash}##${queue.scopeHash}`" :value="includeThroughputQueues.includes(queue)" readonly />
+                <OnOffSwitch
+                  :id="`${queue.nameHash}##${queue.scopeHash}`"
+                  :value="includeThroughputQueues.includes(queue)"
+                  readonly
+                  title="Particular may include queues for logical grouping reasons that do not contribute to endpoint size. This field is not user editable"
+                />
               </div>
             </td>
             <td class="text-end">
