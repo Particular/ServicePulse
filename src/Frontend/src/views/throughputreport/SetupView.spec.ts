@@ -127,7 +127,7 @@ describe("SetupView tests", () => {
     [Transport.AzureStorageQueue, "Azure Storage Queue"],
     [Transport.LearningTransport, "Learning Transport"],
     [Transport.IBMMQ, "IBM MQ"],
-    [Transport.GooglePubSub, "Google Cloud Pub/Sub"],
+    [Transport.GooglePubSub, "Google Pub/Sub"],
   ])("when %s, which has no broker throughput query", (transport, transportName) => {
     test("displays the sources for usage data instead of a broker connection", async () => {
       disableMonitoring();

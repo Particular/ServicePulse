@@ -95,7 +95,7 @@ export const useThroughputStore = defineStore("ThroughputStore", () => {
       case Transport.IBMMQ:
         return "IBM MQ";
       case Transport.GooglePubSub:
-        return "Google Cloud Pub/Sub";
+        return "Google Pub/Sub";
     }
   };
   const transportDocsLinkForInstructions = () => {
