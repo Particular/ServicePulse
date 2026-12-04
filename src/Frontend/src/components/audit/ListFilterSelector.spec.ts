@@ -115,7 +115,7 @@ describe("FEATURE: Endpoint filter keyboard selection", () => {
     test("EXAMPLE: Enter that confirms IME composition does not select the only endpoint", async () => {
       const wrapper = mountSelector(["Sales.Endpoint"]);
 
-      wrapper.find("input[type=search]").trigger("keydown", new KeyboardEvent("keydown", { key: "Enter", isComposing: true }));
+      wrapper.find("input[type=search]").trigger("keydown", { key: "Enter", isComposing: true });
       await wrapper.vm.$nextTick();
       expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     });
