@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import FilterInput from "@/components/FilterInput.vue";
 import { onMounted, ref, useTemplateRef, watch } from "vue";
+import { Dropdown } from "bootstrap";
 import FAIcon from "@/components/FAIcon.vue";
 import { faCheck, faTimes } from "@fortawesome/free-solid-svg-icons";
 
@@ -20,6 +21,7 @@ const props = withDefaults(
 );
 const filter = ref("");
 const filteredItems = ref(props.items);
+const highlightedIndex = ref(-1);
 
 watch([filter, () => props.items], () => {
   if (filter.value !== "" && filter.value != null) {
@@ -29,10 +31,54 @@ watch([filter, () => props.items], () => {
   }
 });
 
+watch(filteredItems, () => {
+  highlightedIndex.value = -1;
+});
+
+watch(highlightedIndex, (index) => {
+  itemsContainer.value?.querySelectorAll<HTMLElement>(".selectable-item")[index]?.scrollIntoView?.({ block: "nearest" });
+});
+
 function setFilter(item: string, isSelected: boolean) {
   selected.value = isSelected && props.canClear ? "" : item;
 }
+
+function selectItem(item: string) {
+  selected.value = item;
+  const toggle = bootstrapDropDown.value?.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]');
+  if (toggle) {
+    Dropdown.getOrCreateInstance(toggle)?.hide();
+  }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.isComposing) {
+    return;
+  }
+
+  const count = filteredItems.value.length;
+
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    if (count === 0) {
+      return;
+    }
+    highlightedIndex.value = event.key === "ArrowDown" ? Math.min(highlightedIndex.value + 1, count - 1) : Math.max(highlightedIndex.value - 1, 0);
+    return;
+  }
+
+  if (event.key === "Enter") {
+    const item = highlightedIndex.value >= 0 ? filteredItems.value[highlightedIndex.value] : count === 1 ? filteredItems.value[0] : undefined;
+    if (item === undefined) {
+      return;
+    }
+    event.preventDefault();
+    selectItem(item);
+  }
+}
+
 const bootstrapDropDown = useTemplateRef<HTMLElement | null>("bootstrapDropDown");
+const itemsContainer = useTemplateRef<HTMLElement | null>("itemsContainer");
 const filterInput = useTemplateRef<{ focus: () => void } | null>("filterInput");
 onMounted(() => {
   bootstrapDropDown.value?.addEventListener("shown.bs.dropdown", () => {
@@ -48,15 +94,15 @@ onMounted(() => {
     </button>
     <div class="dropdown-menu wrapper">
       <div class="instructions">{{ instructions }}</div>
-      <div v-if="showFilter" class="filter-input">
+      <div v-if="showFilter" class="filter-input" @keydown="onKeydown">
         <FilterInput ref="filterInput" v-model="filter" :placeholder="`Filter ${itemName}s`" />
       </div>
-      <div class="items-container">
+      <div ref="itemsContainer" class="items-container">
         <div class="item-container" v-if="showClear && selected" @click.prevent="() => setFilter('', true)">
           <FAIcon class="side-icon" :icon="faTimes" />
           <span class="clear"> Clear selected {{ itemName }}</span>
         </div>
-        <div class="item-container" v-for="item in filteredItems" :key="item" @click.prevent="() => setFilter(item, item === selected)">
+        <div class="item-container selectable-item" :class="{ highlighted: index === highlightedIndex }" v-for="(item, index) in filteredItems" :key="item" @click.prevent="() => setFilter(item, item === selected)">
           <FAIcon v-if="item === selected" class="side-icon" :icon="faCheck" />
           <span class="item" :class="{ selected: item === selected }">{{ item }}</span>
         </div>
@@ -104,6 +150,10 @@ onMounted(() => {
 
 .item-container:hover {
   background-color: #f5f5f5;
+}
+
+.item-container.highlighted {
+  background-color: #e4e4e4;
 }
 
 .filter-input {
