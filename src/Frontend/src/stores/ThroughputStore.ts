@@ -117,7 +117,7 @@ export const useThroughputStore = defineStore("ThroughputStore", () => {
       case Transport.IBMMQ:
         return "https://docs.particular.net/servicepulse/usage-config#connection-setup-ibm-mq";
       case Transport.GooglePubSub:
-        return "https://docs.particular.net/servicepulse/usage-config#connection-setup-google-cloud-pubsub";
+        return "https://docs.particular.net/servicepulse/usage-config#connection-setup-google-pubsub";
     }
   };
 
