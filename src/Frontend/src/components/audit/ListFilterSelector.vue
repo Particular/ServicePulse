@@ -48,6 +48,7 @@ function selectItem(item: string) {
   const toggle = bootstrapDropDown.value?.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]');
   if (toggle) {
     Dropdown.getOrCreateInstance(toggle)?.hide();
+    toggle.focus();
   }
 }
 
