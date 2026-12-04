@@ -24,7 +24,7 @@ function mountSelector(items: string[], selected = "") {
 }
 
 function pressKey(wrapper: ReturnType<typeof mountSelector>, key: string) {
-  wrapper.find(".filter-input").trigger("keydown", { key });
+  wrapper.find("input[type=search]").trigger("keydown", { key });
 }
 
 describe("FEATURE: Endpoint filter keyboard selection", () => {
@@ -64,16 +64,38 @@ describe("FEATURE: Endpoint filter keyboard selection", () => {
       expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     });
 
-    test("EXAMPLE: Enter selects the only endpoint left after filtering", async () => {
+    test("EXAMPLE: Enter selects the only endpoint left after typing, without waiting for the filter debounce", async () => {
       const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
 
       await wrapper.find("input[type=search]").setValue("sales");
-      vi.advanceTimersByTime(600);
-      await wrapper.vm.$nextTick();
 
       pressKey(wrapper, "Enter");
       await wrapper.vm.$nextTick();
       expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual(["Sales.Endpoint"]);
+    });
+
+    test("EXAMPLE: A highlight from before typing is dropped, so Enter acts on the narrowed list", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
+
+      pressKey(wrapper, "ArrowDown");
+      pressKey(wrapper, "ArrowDown");
+      await wrapper.find("input[type=search]").setValue("sales");
+
+      pressKey(wrapper, "Enter");
+      await wrapper.vm.$nextTick();
+      expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual(["Sales.Endpoint"]);
+    });
+  });
+
+  describe("RULE: Focus returns to the dropdown button once an endpoint is picked", () => {
+    test("EXAMPLE: Enter closes the menu and focuses the button", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint"]);
+      wrapper.find<HTMLInputElement>("input[type=search]").element.focus();
+
+      pressKey(wrapper, "Enter");
+      await wrapper.vm.$nextTick();
+      expect(hide).toHaveBeenCalled();
+      expect(document.activeElement).toBe(wrapper.find("button.dropdown-toggle").element);
     });
   });
 
@@ -93,7 +115,7 @@ describe("FEATURE: Endpoint filter keyboard selection", () => {
     test("EXAMPLE: Enter that confirms IME composition does not select the only endpoint", async () => {
       const wrapper = mountSelector(["Sales.Endpoint"]);
 
-      wrapper.find(".filter-input").trigger("keydown", new KeyboardEvent("keydown", { key: "Enter", isComposing: true }));
+      wrapper.find("input[type=search]").trigger("keydown", new KeyboardEvent("keydown", { key: "Enter", isComposing: true }));
       await wrapper.vm.$nextTick();
       expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import FilterInput from "@/components/FilterInput.vue";
-import { onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { Dropdown } from "bootstrap";
 import FAIcon from "@/components/FAIcon.vue";
 import { faCheck, faTimes } from "@fortawesome/free-solid-svg-icons";
@@ -20,20 +20,17 @@ const props = withDefaults(
   { canClear: true }
 );
 const filter = ref("");
-const filteredItems = ref(props.items);
 const highlightedIndex = ref(-1);
 
-watch([filter, () => props.items], () => {
+const filteredItems = computed(() => {
   if (filter.value !== "" && filter.value != null) {
-    filteredItems.value = props.items.filter((item) => item.toLowerCase().includes(filter.value.toLowerCase()));
-  } else {
-    filteredItems.value = props.items;
+    return props.items.filter((item) => item.toLowerCase().includes(filter.value.toLowerCase()));
   }
+  return props.items;
 });
 
-watch(filteredItems, () => {
-  highlightedIndex.value = -1;
-});
+// Synchronous, so a highlight set right after the filter changes is not reset on the next flush
+watch([filter, () => props.items], () => (highlightedIndex.value = -1), { flush: "sync" });
 
 watch(highlightedIndex, (index) => {
   itemsContainer.value?.querySelectorAll<HTMLElement>(".selectable-item")[index]?.scrollIntoView?.({ block: "nearest" });
@@ -55,6 +52,11 @@ function selectItem(item: string) {
 function onKeydown(event: KeyboardEvent) {
   if (event.isComposing) {
     return;
+  }
+
+  // FilterInput updates its model 600 ms after typing stops, so use the text typed so far
+  if (event.target instanceof HTMLInputElement) {
+    filter.value = event.target.value;
   }
 
   const count = filteredItems.value.length;
