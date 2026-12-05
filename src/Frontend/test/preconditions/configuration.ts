@@ -175,6 +175,7 @@ export const licenseDetailsDefaultHandler = ({ driver }: SetupFactoryOptions) =>
       unassigned_queues: [],
       service_end_date: "2026-12-31T00:00:00Z",
       valid_id: true,
+      is_amended: false,
     },
   });
 };
