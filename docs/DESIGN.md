@@ -147,7 +147,7 @@ Square side bar items. Small 4px rounding on icon buttons in the side bar, such 
 The single place for navigation. From top to bottom:
 
 1. The ServicePulse logo, linking to the dashboard, and the collapse button.
-2. The areas: Dashboard, Heartbeats, Monitoring, All Messages, Failed Messages, Custom Checks, Events, Platform health, Usage, and Configuration.
+2. The areas: Dashboard, Heartbeats, Monitoring, All Messages, Failed Messages, Custom Checks, Events, Platform health, Data migration, Usage, and Configuration. Data migration shows only while the primary instance reports a data migration.
 3. A bottom section, separated by a divider: the signed-in user when authentication is enabled, Feedback, and the version strip.
 
 Areas the user may not use, or capabilities that are not configured, are not shown.
@@ -158,7 +158,7 @@ Icon (16px) and label in one row, at least 40px high. States: default (chrome in
 
 ### Count badge and warning mark
 
-A danger pill with a number sits at the end of an item when that area has something needing action. A warning triangle marks degraded or misconfigured areas, such as Platform health, Configuration, and Usage. In the rail both move to the icon's top right corner.
+A danger pill with a number sits at the end of an item when that area has something needing action. A warning triangle marks degraded or misconfigured areas, such as Platform health, Configuration, and Usage. Data migration has an info mark until the migration finishes, or a warning mark when it needs attention. In the rail both move to the icon's top right corner.
 
 ### Version strip
 

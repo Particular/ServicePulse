@@ -32,3 +32,4 @@ export * from "./configuration";
 export * from "./authentication";
 export * from "./platformCapabilities";
 export * from "./messageConversation";
+export * from "./dataMigration";

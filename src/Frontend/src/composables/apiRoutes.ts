@@ -22,6 +22,7 @@ export const ApiRoutes = {
   viewRedirects: { method: "GET", path: "/api/redirects" }, // error:redirects:view (MessageRedirectsController)
   viewEndpoints: { method: "GET", path: "/api/endpoints" }, // error:endpoints:view (EndpointsMonitoringController)
   manageThroughput: { method: "POST", path: "/api/licensing/settings/masks/update" }, // error:throughput:manage (LicensingController)
+  viewMigration: { method: "GET", path: "/api/migration" }, // error:migration:view (MigrationController)
   // ---- actions ----
   manageEndpointSettings: { method: "PATCH", path: "/api/endpointssettings/{}" },
   manageNotifications: { method: "POST", path: "/api/notifications/email" },
@@ -37,4 +38,11 @@ export const ApiRoutes = {
   restoreGroup: { method: "POST", path: "/api/recoverability/groups/{}/errors/unarchive" },
   deleteEndpointInstance: { method: "DELETE", path: "/api/endpoints/{}" },
   deleteMonitoredEndpoint: { method: "DELETE", path: "/monitored-instance/{}/{}" }, // Monitoring instance serves at root (no /api prefix)
+  startMigrationCategory: { method: "POST", path: "/api/migration/categories/{}/start" }, // error:migration:manage (MigrationController)
+  pauseMigrationCategory: { method: "POST", path: "/api/migration/categories/{}/pause" }, // error:migration:manage (MigrationController)
+  resumeMigrationCategory: { method: "POST", path: "/api/migration/categories/{}/resume" }, // error:migration:manage (MigrationController)
+  retryMigrationCategory: { method: "POST", path: "/api/migration/categories/{}/retry" }, // error:migration:manage (MigrationController)
+  abandonMigrationCategory: { method: "POST", path: "/api/migration/categories/{}/abandon" }, // error:migration:manage (MigrationController)
+  cancelMigration: { method: "POST", path: "/api/migration/cancel" }, // error:migration:manage (MigrationController)
+  changeMigrationCopiesFrom: { method: "PUT", path: "/api/migration/categories/{}/copies-from" }, // error:migration:manage (MigrationController)
 } as const satisfies Record<string, RouteRef>;

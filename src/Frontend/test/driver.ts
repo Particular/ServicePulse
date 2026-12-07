@@ -20,6 +20,8 @@ export type MockEndpointDynamicOptions = {
   body: Record<string, any> | string | number | boolean | null | undefined;
   status?: number;
   headers?: { [key: string]: string };
+  /** If true, simulates a network error (fetch rejection) instead of returning a response */
+  networkError?: boolean;
 };
 
 type MockEndpoint = (path: string, options: MockEndpointOptions) => void;

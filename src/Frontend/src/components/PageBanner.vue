@@ -1,20 +1,27 @@
 <script setup lang="ts">
+import { RouterLink } from "vue-router";
 import FAIcon from "@/components/FAIcon.vue";
 import ExternalLink from "@/components/ExternalLink.vue";
-import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
+import { faInfoCircle, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 
 export interface BannerMessage {
   title: string;
   description: string;
 }
 
-defineProps<{
-  message: BannerMessage;
-  showAction?: boolean;
-  actionLabel?: string;
-  actionUrl?: string;
-  dismissible?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    message: BannerMessage;
+    showAction?: boolean;
+    actionLabel?: string;
+    actionUrl?: string;
+    dismissible?: boolean;
+    severity?: "info" | "warning";
+    actionTo?: string;
+    role?: string;
+  }>(),
+  { severity: "info" }
+);
 
 defineEmits<{
   action: [];
@@ -23,15 +30,16 @@ defineEmits<{
 </script>
 
 <template>
-  <div class="capability-banner">
+  <div class="capability-banner" :class="`banner-${severity}`" :role="role">
     <div class="banner-content">
-      <FAIcon :icon="faInfoCircle" class="banner-icon" />
+      <FAIcon :icon="severity === 'warning' ? faTriangleExclamation : faInfoCircle" class="banner-icon" />
       <div class="banner-text">
         <strong>{{ message.title }}</strong>
         <p>{{ message.description }}</p>
       </div>
       <template v-if="showAction">
-        <ExternalLink v-if="actionUrl" :href="actionUrl" class="banner-link">{{ actionLabel ?? "Get Started" }}</ExternalLink>
+        <RouterLink v-if="actionTo" :to="actionTo" class="banner-link">{{ actionLabel ?? "Get Started" }}</RouterLink>
+        <ExternalLink v-else-if="actionUrl" :href="actionUrl" class="banner-link">{{ actionLabel ?? "Get Started" }}</ExternalLink>
         <button v-else class="banner-link" @click="$emit('action')">
           {{ actionLabel ?? "Get Started" }}
         </button>
@@ -51,6 +59,12 @@ defineEmits<{
   margin-top: 1rem;
 }
 
+.capability-banner.banner-warning {
+  background: #fffdf2;
+  border-color: #f2e2b3;
+  border-left-color: var(--bs-warning);
+}
+
 .banner-content {
   display: flex;
   align-items: flex-start;
@@ -61,6 +75,10 @@ defineEmits<{
   font-size: 24px;
   flex-shrink: 0;
   color: #007bff;
+}
+
+.banner-warning .banner-icon {
+  color: var(--bs-warning);
 }
 
 .banner-text {

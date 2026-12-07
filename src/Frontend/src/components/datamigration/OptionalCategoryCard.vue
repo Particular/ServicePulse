@@ -1,0 +1,381 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from "vue";
+import StateBadge from "@/components/StateBadge.vue";
+import ProgressBar from "@/components/ProgressBar.vue";
+import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
+import TimeSince from "@/components/TimeSince.vue";
+import ActionButton from "@/components/ActionButton.vue";
+import ConfirmDialog from "@/components/ConfirmDialog.vue";
+import PermissionGate from "@/components/PermissionGate.vue";
+import FAIcon from "@/components/FAIcon.vue";
+import CategoryCopiesFrom from "@/components/datamigration/CategoryCopiesFrom.vue";
+import StartCategoryDialog from "@/components/datamigration/StartCategoryDialog.vue";
+import { faChevronDown, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+import { useTimestampZone } from "@/composables/timestampZone";
+import { partsText, progressParts } from "@/components/datamigration/copiesFrom";
+import { categoryBadge, errorRecordedText, notCopyableText, skipReasonLabel, timeLeftText } from "@/components/datamigration/migrationText";
+import type { MigrationCategoryAction, NormalizedMigrationCategory, NormalizedMigrationCopyRange } from "@/resources/DataMigration";
+
+const props = defineProps<{ category: NormalizedMigrationCategory }>();
+
+const store = useDataMigrationStore();
+const { zone } = useTimestampZone();
+const showDetails = ref(false);
+const showStartDialog = ref(false);
+const showAbandonDialog = ref(false);
+
+const actionOrder: MigrationCategoryAction[] = ["start", "resume", "pause", "retry", "abandon"];
+const actionLabels: Record<MigrationCategoryAction, string> = { start: "Start", resume: "Resume", pause: "Pause", retry: "Retry", abandon: "Abandon" };
+
+const id = computed(() => `migration-category-${props.category.category_id}`);
+const headingId = computed(() => `${id.value}-heading`);
+const label = computed(() => store.labelFor(props.category.category_id));
+const badge = computed(() => categoryBadge(props.category));
+const settled = computed(() => props.category.operator_state === "done" || props.category.operator_state === "abandoned");
+const percent = computed(() => (settled.value ? undefined : store.percentFor(props.category)));
+const timeLeft = computed(() => store.timeLeftFor(props.category));
+const withRange = computed(() => (props.category.copy_range ? (props.category as NormalizedMigrationCategory & { copy_range: NormalizedMigrationCopyRange }) : null));
+const skipCount = computed(() => props.category.skip_reasons.reduce((total, reason) => total + reason.count, 0));
+const progressText = computed(() => {
+  const parts = progressParts(props.category, zone.value);
+  return parts ? partsText(parts) : "";
+});
+const notCopyable = computed(() => notCopyableText(props.category));
+const summary = computed(() => {
+  const { copied_count, skipped_count, operator_state, started_at } = props.category;
+  if (operator_state === "notStarted" || (operator_state === "abandoned" && !started_at)) {
+    return "";
+  }
+  return [`${copied_count.toLocaleString()} copied`, skipped_count > 0 ? `${skipped_count.toLocaleString()} skipped` : ""].filter(Boolean).join(", ");
+});
+const actions = computed(() =>
+  actionOrder
+    .filter((action) => props.category.available_actions.includes(action))
+    .map((action) => ({
+      action,
+      buttonId: buttonId(action),
+      text: actionLabels[action],
+      allowed: store.canCallCategoryAction(action),
+      loading: store.isInFlight(action, props.category.category_id),
+    }))
+);
+
+function buttonId(action: MigrationCategoryAction) {
+  return `${id.value}-${action}`;
+}
+
+async function settleFocus(succeeded: boolean, action: MigrationCategoryAction) {
+  await nextTick();
+  const button = document.getElementById(buttonId(action));
+  if (!succeeded && button instanceof HTMLButtonElement && !button.disabled) {
+    button.focus();
+    return;
+  }
+  document.getElementById(headingId.value)?.focus();
+}
+
+async function run(action: MigrationCategoryAction) {
+  const categoryId = props.category.category_id;
+  switch (action) {
+    case "start":
+      if (withRange.value) {
+        showStartDialog.value = true;
+        return;
+      }
+      await settleFocus(await store.start(categoryId), action);
+      return;
+    case "abandon":
+      showAbandonDialog.value = true;
+      return;
+    default:
+      await settleFocus(await store[action](categoryId), action);
+  }
+}
+
+async function closeStartDialog(started: boolean) {
+  showStartDialog.value = false;
+  await settleFocus(started, "start");
+}
+
+async function confirmAbandon() {
+  showAbandonDialog.value = false;
+  await settleFocus(await store.abandon(props.category.category_id), "abandon");
+}
+</script>
+
+<template>
+  <article class="category-row" :class="{ settled }" :aria-labelledby="headingId">
+    <header class="category-header">
+      <div class="category-title">
+        <h3 :id="headingId" class="category-name" tabindex="-1">{{ label }}</h3>
+        <StateBadge :variant="badge.variant" :label="badge.label" />
+        <span v-if="summary" class="category-summary">{{ summary }}</span>
+      </div>
+      <div class="category-tools">
+        <button type="button" class="details-toggle" :aria-expanded="showDetails" :aria-controls="`${id}-details`" :aria-label="`Details for ${label}`" @click="showDetails = !showDetails">
+          <span>Details</span>
+          <FAIcon class="toggle-chevron" :class="{ expanded: showDetails }" :icon="faChevronDown" />
+        </button>
+        <div v-if="actions.length > 0" class="category-actions">
+          <PermissionGate v-for="entry in actions" :key="entry.action" :allowed="entry.allowed" :reason="`You don't have permission to ${entry.action} migration categories.`">
+            <ActionButton :id="entry.buttonId" size="sm" :variant="entry.action === 'abandon' ? 'danger' : 'default'" :aria-label="`${entry.text} ${label}`" :disabled="!entry.allowed" :loading="entry.loading" @click="run(entry.action)">{{
+              entry.text
+            }}</ActionButton>
+          </PermissionGate>
+        </div>
+      </div>
+    </header>
+
+    <p v-if="notCopyable" class="category-note">{{ notCopyable }}</p>
+
+    <div v-if="percent !== undefined" class="progress-row">
+      <ProgressBar :value="percent" :label="`${label} progress`" />
+      <span class="progress-text">
+        <span>{{ percent }}%</span>
+        <span v-if="timeLeft !== undefined" class="time-left">{{ timeLeftText(timeLeft) }}</span>
+      </span>
+    </div>
+
+    <CategoryCopiesFrom v-if="withRange" :show-progress="false" :category="withRange" :label="label" :change-allowed="store.canChangeCopiesFromRoute" :heading-id="headingId" />
+
+    <section v-if="category.has_error" class="error-note" :aria-labelledby="`${id}-error`">
+      <h4 :id="`${id}-error`"><FAIcon :icon="faTriangleExclamation" class="note-icon" /> Error</h4>
+      <p class="error-text">{{ category.last_error ?? errorRecordedText }}</p>
+    </section>
+
+    <div v-show="showDetails" :id="`${id}-details`" class="details-body">
+      <p v-if="progressText" class="progress-sentence">{{ progressText }}</p>
+
+      <dl class="counts">
+        <div>
+          <dt>Copied</dt>
+          <dd>{{ category.copied_count.toLocaleString() }}</dd>
+        </div>
+        <div>
+          <dt>Skipped</dt>
+          <dd>{{ category.skipped_count.toLocaleString() }}</dd>
+        </div>
+        <div>
+          <dt>Already present</dt>
+          <dd>{{ category.already_present_count.toLocaleString() }}</dd>
+        </div>
+        <div v-if="category.started_at">
+          <dt>Started</dt>
+          <dd><AdaptiveTimestamp :date-utc="category.started_at" part="absolute" /></dd>
+        </div>
+        <div v-if="category.last_progress_at">
+          <dt>Last progress</dt>
+          <dd><TimeSince :date-utc="category.last_progress_at" /></dd>
+        </div>
+        <div v-if="category.settled_at">
+          <dt>Settled</dt>
+          <dd><AdaptiveTimestamp :date-utc="category.settled_at" part="absolute" /></dd>
+        </div>
+      </dl>
+
+      <div v-if="category.skip_reasons.length > 0" class="skip-reasons">
+        <h4>Skip reasons ({{ skipCount.toLocaleString() }})</h4>
+        <ul :id="`${id}-skip-reasons`" class="skip-reason-list">
+          <li v-for="reason in category.skip_reasons" :key="reason.reason">{{ skipReasonLabel(reason.reason) }}: {{ reason.count.toLocaleString() }}<template v-if="reason.benign"> (harmless)</template></li>
+        </ul>
+      </div>
+    </div>
+
+    <Teleport to="#modalDisplay">
+      <StartCategoryDialog v-if="showStartDialog" :category-id="category.category_id" :label="label" @close="closeStartDialog(false)" @started="closeStartDialog(true)" />
+      <ConfirmDialog
+        v-if="showAbandonDialog"
+        :heading="`Abandon ${label}?`"
+        body="The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again."
+        @confirm="confirmAbandon"
+        @cancel="showAbandonDialog = false"
+      />
+    </Teleport>
+  </article>
+</template>
+
+<style scoped>
+.category-row {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.875rem 1.125rem;
+}
+
+.category-row + .category-row {
+  border-top: 1px solid #e6ecec;
+}
+
+.category-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 31px;
+}
+
+.category-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  min-width: 0;
+}
+
+.category-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #243435;
+}
+
+.category-summary {
+  color: #617071;
+  font-variant-numeric: tabular-nums;
+}
+
+.category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.category-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.progress-sentence {
+  margin: 0;
+  color: #354243;
+}
+
+.category-note {
+  margin: 0;
+  color: #617071;
+}
+
+.progress-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.progress-text {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  color: #4c5b5c;
+  font-weight: 700;
+}
+
+.time-left {
+  font-weight: 400;
+}
+
+.error-note {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 6px;
+  background: #fffdf2;
+}
+
+.error-note h4 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #4c5b5c;
+}
+
+.error-note p {
+  margin: 0;
+}
+
+.note-icon {
+  color: var(--bs-warning);
+}
+
+.error-text {
+  color: #2c3839;
+  overflow-wrap: anywhere;
+}
+
+.details-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sp-blue);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.details-toggle:focus-visible {
+  outline: 2px solid var(--sp-blue);
+  outline-offset: 2px;
+}
+
+.toggle-chevron {
+  font-size: 10px;
+}
+
+.toggle-chevron.expanded {
+  transform: rotate(180deg);
+}
+
+.details-body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #f6f9f9;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+
+.counts dt {
+  color: #4c5b5c;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.counts dd {
+  margin: 0;
+  color: #243435;
+  font-variant-numeric: tabular-nums;
+}
+
+.skip-reasons h4 {
+  margin: 0 0 0.25rem;
+  color: #4c5b5c;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.skip-reason-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: #354243;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toggle-chevron {
+    transition: transform 0.15s ease;
+  }
+}
+</style>

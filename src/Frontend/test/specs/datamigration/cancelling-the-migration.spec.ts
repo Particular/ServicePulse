@@ -1,0 +1,78 @@
+import { expect } from "vitest";
+import { screen, waitFor, within } from "@testing-library/vue";
+import { test, describe } from "../../drivers/vitest/driver";
+import * as precondition from "../../preconditions";
+import { queryMigrationOverview } from "./questions/queryMigrationOverview";
+import { queryCategoryCard } from "./questions/queryCategoryCard";
+import { queryDashboardBanner } from "./questions/queryDashboardBanner";
+import { queryToasts } from "./questions/queryToasts";
+import { confirmCancel, declineCancel, openCancelDialog } from "./actions/cancelMigration";
+
+describe("FEATURE: Cancelling the data migration", () => {
+  describe("RULE: Cancel asks for confirmation and says the loss is final", () => {
+    test.for([
+      ["copying", precondition.hasDataMigrationCopying(), "Archived and resolved failed messages"],
+      ["paused", precondition.hasDataMigrationPaused(), "Archived and resolved failed messages"],
+      ["not started", precondition.hasDataMigrationNotStarted(), "Unresolved failed messages, Group comments, Event log and Archived and resolved failed messages"],
+      ["waiting", precondition.hasDataMigrationWaiting(), "Unresolved failed messages, Group comments, Event log and Archived and resolved failed messages"],
+    ] as const)("EXAMPLE: The dialog names the %s categories and the missing history", async ([, migration, outstanding], { driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(migration);
+
+      await driver.goTo("data-migration");
+      const dialog = await openCancelDialog();
+
+      expect(within(dialog).getByText(`Cancel keeps ServiceControl on SQL. It does not move the instance back to RavenDB. The categories still outstanding (${outstanding}) are abandoned, which is final.`)).toBeInTheDocument();
+      expect(within(dialog).getByText("The activity feed will not show events from before the migration.")).toBeInTheDocument();
+    });
+
+    test("EXAMPLE: Declining keeps the migration running", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationCopying());
+      const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
+
+      await driver.goTo("data-migration");
+      await declineCancel();
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect((await queryMigrationOverview()).phase).toBe("Copying in the background");
+      expect(requests).toEqual([]);
+    });
+  });
+
+  describe("RULE: A confirmed cancel abandons the outstanding categories", () => {
+    test("EXAMPLE: The migration finishes with the outstanding category abandoned", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationCopying());
+      const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
+
+      await driver.goTo("data-migration");
+      await confirmCancel();
+
+      await waitFor(async () => {
+        const overview = await queryMigrationOverview();
+        expect(overview.phase).toBe("Migration finished");
+        expect(overview.details[0]).toBe("Archived and resolved failed messages was abandoned. Copy dates can no longer change.");
+        expect(document.activeElement).toBe(overview.phaseLine);
+      });
+      const archived = await queryCategoryCard("Archived and resolved failed messages");
+      expect(archived.state).toBe("Abandoned");
+      expect(archived.actions).toEqual([]);
+      expect(requests).toEqual([{ action: "cancel", categoryId: null, body: null }]);
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Migration cancelled", message: "The remaining optional categories were abandoned." }));
+    });
+
+    test("EXAMPLE: The Dashboard banner goes away once the migration finished", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationCopying());
+      await driver.setUp(precondition.hasDataMigrationActions());
+
+      await driver.goTo("data-migration");
+      await confirmCancel();
+      await waitFor(async () => expect((await queryMigrationOverview()).phase).toBe("Migration finished"));
+      await driver.goTo("dashboard");
+
+      await waitFor(() => expect(queryDashboardBanner()?.isShown).toBe(false));
+    });
+  });
+});

@@ -1,4 +1,6 @@
 import type { SetupFactoryOptions } from "../driver";
+import type { RouteRef } from "@/composables/apiRoutes";
+import { serviceControlMainInstance } from "../mocks/service-control-instance-template";
 import * as precondition from ".";
 
 /**
@@ -76,6 +78,25 @@ export const hasAuthenticationEnabled =
     driver.mockEndpoint(`${serviceControlInstanceUrl}my/routes`, { status: 404, body: [] });
     driver.mockEndpoint(`${monitoringInstanceUrl}api/my/routes`, { status: 404, body: [] });
     return fullConfig;
+  };
+
+/**
+ * A restrictive allowed-route manifest on both instances. Register it after hasAuthenticationEnabled(), which answers 404 for the manifest.
+ */
+export const hasAllowedRoutes =
+  (routes: RouteRef[], roles: string[] = []) =>
+  ({ driver }: SetupFactoryOptions) => {
+    const serviceControlInstanceUrl = window.defaultConfig.service_control_url;
+    const monitoringInstanceUrl = window.defaultConfig.monitoring_urls[0];
+    const myRoutesUrl = `${serviceControlInstanceUrl}my/routes`;
+    const manifest = { roles, routes: routes.map((route) => ({ method: route.method, url_template: route.path })) };
+    driver.mockEndpoint(serviceControlInstanceUrl, {
+      body: { ...serviceControlMainInstance, my_routes_url: myRoutesUrl },
+      headers: { "X-Particular-Version": precondition.serviceControlVersionSupportingAllMessages },
+    });
+    driver.mockEndpoint(myRoutesUrl, { body: manifest });
+    driver.mockEndpoint(`${monitoringInstanceUrl}api/my/routes`, { body: manifest });
+    return manifest;
   };
 
 /**

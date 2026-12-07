@@ -49,7 +49,7 @@ ServicePulse and ServiceControl are parts of every platform deployment required 
 
 ## Capabilities and Constraints
 
-- Areas (from `src/Frontend/src/router/config.ts`): Dashboard, Platform health, Heartbeats, All Messages, Failed Messages (groups, all, deleted, pending retries, message details), Monitoring (endpoints and endpoint details), Custom checks, Events, Usage (throughput and license details), and Configuration (license, MassTransit connector, health check notifications, retry redirects, and more).
+- Areas (from `src/Frontend/src/router/config.ts`): Dashboard, Platform health, Data migration (the RavenDB to SQL migration of the primary instance), Heartbeats, All Messages, Failed Messages (groups, all, deleted, pending retries, message details), Monitoring (endpoints and endpoint details), Custom checks, Events, Usage (throughput and license details), and Configuration (license, MassTransit connector, health check notifications, retry redirects, and more).
 - Frontend: Vue 3 + TypeScript + Vite, Pinia, vue-router, Bootstrap 5, Font Awesome, CodeMirror, Vue Flow with dagre for diagrams. Code lives in `src/Frontend`.
 - Desktop is the main target; every task must remain usable on tablets and phones.
 
