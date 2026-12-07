@@ -71,7 +71,7 @@
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-vue": "10.13.0",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "impeccable": "4.13.2",
     "jsdom": "31.0.1",
     "msw": "3.0.7",
