@@ -38,6 +38,18 @@ export default tseslint.config(
       "no-throw-literal": "warn",
       "local/no-raw-fetch": "error",
       "no-console": consoleRuleSeverity,
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "bootstrap",
+              importNames: ["Modal", "Offcanvas"],
+              message: "Its backdrop is attached to body and renders above the content area's stacking context. Use ModalDialog, which opens a native <dialog> with showModal(). See docs/frontend/navigation-shell.md#stacking.",
+            },
+          ],
+        },
+      ],
     },
   },
   {

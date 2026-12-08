@@ -36,7 +36,7 @@ function assignQueue(endpoint: Endpoint) {
   </div>
   <NoData v-else message="There are currently no queues that remain unassigned"></NoData>
 
-  <ModalDialog v-if="selectedQueue" id="endpoint-selection" :title="`Add ${selectedQueue.details.name} to:`" @close="selectedQueue = undefined">
+  <ModalDialog v-if="selectedQueue" id="endpoint-selection" :title="`Add ${selectedQueue.details?.name} to:`" @close="selectedQueue = undefined">
     <template #modalBody>
       <div class="list-group">
         <button type="button" v-for="endpoint in endpoints" :key="endpoint.clientId" class="list-group-item list-group-item-action" @click="assignQueue(endpoint)">
