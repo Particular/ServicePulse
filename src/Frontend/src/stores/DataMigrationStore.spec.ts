@@ -10,7 +10,7 @@ import { copiesFromForbiddenText, copiesFromUnknownOutcomeText, startForbiddenTe
 import { useAllowedRoutesStore, type ManifestEntry } from "@/stores/AllowedRoutesStore";
 import { useAuthStore } from "@/stores/AuthStore";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
+import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { categoryLabel, type NormalizedMigrationCategory } from "@/resources/DataMigration";
 
 const mocks = vi.hoisted(() => ({ showToast: vi.fn() }));

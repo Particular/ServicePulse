@@ -11,7 +11,7 @@ import CancelMigrationSection from "@/components/datamigration/CancelMigrationSe
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatInstant } from "@/components/datamigration/copiesFrom";
+import { formatInstant } from "@/composables/migrationDateFormat";
 
 const { store } = useDataMigrationStoreAutoRefresh();
 const { zone } = useTimestampZone();

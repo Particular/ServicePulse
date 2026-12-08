@@ -6,7 +6,7 @@ import PermissionGate from "@/components/PermissionGate.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { categoryLabel } from "@/resources/DataMigration";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatInstant } from "@/components/datamigration/copiesFrom";
+import { formatInstant } from "@/composables/migrationDateFormat";
 import { joinNames } from "@/components/datamigration/migrationText";
 
 const store = useDataMigrationStore();

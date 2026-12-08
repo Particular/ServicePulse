@@ -4,7 +4,8 @@ import ModalDialog from "@/components/ModalDialog.vue";
 import ActionButton from "@/components/ActionButton.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { dayOf, formatCopiesFrom, formatDay, formatInstant, instantToSend, validateDay, zoneLabel } from "@/components/datamigration/copiesFrom";
+import { dayOf, instantToSend, validateDay, zoneLabel } from "@/components/datamigration/copiesFrom";
+import { formatCopiesFrom, formatDay, formatInstant } from "@/composables/migrationDateFormat";
 
 const props = defineProps<{
   categoryId: string;

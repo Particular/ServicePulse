@@ -5,7 +5,7 @@ import * as precondition from "../../preconditions";
 import { migrationStatusTemplate } from "../../mocks/data-migration-template";
 import { categoryLabel } from "@/resources/DataMigration";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
+import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { queryCategoriesSummary, queryCancelSection, queryMigrationOverview } from "./questions/queryMigrationOverview";
 import { queryCategoryCard, queryCategoryCardNames } from "./questions/queryCategoryCard";
 import { queryCategoryCopiesFrom } from "./questions/queryCategoryCopiesFrom";

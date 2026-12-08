@@ -3,7 +3,7 @@ import { waitFor } from "@testing-library/vue";
 import { test, describe } from "../../drivers/vitest/driver";
 import * as precondition from "../../preconditions";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
+import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { copiesFromUnknownOutcomeText } from "@/stores/DataMigrationStore";
 import { queryCategoryCopiesFrom, queryChangeDateButtons } from "./questions/queryCategoryCopiesFrom";
 import { queryCategoryCard } from "./questions/queryCategoryCard";

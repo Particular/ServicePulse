@@ -4,8 +4,6 @@ import {
   copiesFromParts,
   dayOf,
   evaluateCopiesFromDraft,
-  formatCopiesFrom,
-  formatDay,
   instantToSend,
   lockSentence,
   lockStatedElsewhere,
@@ -17,6 +15,7 @@ import {
   type CategoryWithCopyRange,
   type CopiesFromDraftInput,
 } from "@/components/datamigration/copiesFrom";
+import { formatCopiesFrom, formatDay } from "@/composables/migrationDateFormat";
 import { normalizeMigrationStatus, type MigrationCategoryStatus, type MigrationCopyRange } from "@/resources/DataMigration";
 import { createMigrationCategory } from "../../../test/preconditions";
 import { migrationStatusTemplate } from "../../../test/mocks/data-migration-template";
@@ -43,28 +42,6 @@ function draft(input: Partial<CopiesFromDraftInput> & { day?: string; mode?: "da
     ...rest,
   });
 }
-
-describe("formatCopiesFrom", () => {
-  test("shows only the day for midnight in UTC", () => {
-    expect(formatCopiesFrom("2026-10-01T00:00:00Z", "utc")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(new Date("2026-10-01T00:00:00Z")));
-  });
-
-  test("adds the time when the instant is not midnight in UTC", () => {
-    expect(formatCopiesFrom("2026-11-04T01:12:46Z", "utc")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date("2026-11-04T01:12:46Z")));
-  });
-
-  test("judges midnight in the local zone for local time", () => {
-    const localMidnight = new Date(2026, 9, 1);
-
-    expect(formatCopiesFrom(localMidnight.toISOString(), "local")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(localMidnight));
-  });
-
-  test("adds the time when the instant is not midnight in the local zone", () => {
-    const afterMidnight = new Date(2026, 9, 1, 1, 12, 46);
-
-    expect(formatCopiesFrom(afterMidnight.toISOString(), "local")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(afterMidnight));
-  });
-});
 
 describe("days and instants", () => {
   test("the day of an instant depends on the zone", () => {

@@ -3,7 +3,8 @@ import { makeDriverForTests, render, screen, userEvent } from "@component-test-u
 import { fireEvent, waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
 import ChangeCopiesFromDialog from "@/components/datamigration/ChangeCopiesFromDialog.vue";
-import { formatCopiesFrom, formatInstant, startOfDay, unchangedDraftLine } from "@/components/datamigration/copiesFrom";
+import { startOfDay, unchangedDraftLine } from "@/components/datamigration/copiesFrom";
+import { formatCopiesFrom, formatInstant } from "@/composables/migrationDateFormat";
 import { copiesFromUnknownOutcomeText, useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import type { Driver } from "../../../test/driver";

@@ -3,7 +3,7 @@ import { screen, waitFor, within } from "@testing-library/vue";
 import { test, describe } from "../../drivers/vitest/driver";
 import * as precondition from "../../preconditions";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
+import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { queryCategoryActionNames, queryCategoryCard } from "./questions/queryCategoryCard";
 import { queryCategoryCopiesFrom } from "./questions/queryCategoryCopiesFrom";
 import { queryCategoriesSummary, queryMigrationOverview } from "./questions/queryMigrationOverview";

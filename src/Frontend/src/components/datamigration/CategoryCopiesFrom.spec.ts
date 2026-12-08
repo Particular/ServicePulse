@@ -5,7 +5,7 @@ import { fireEvent, waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
 import CategoryCopiesFrom from "@/components/datamigration/CategoryCopiesFrom.vue";
 import CategoryRow from "@/components/datamigration/CategoryRow.vue";
-import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
+import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { categoryLabel, normalizeMigrationStatus, type MigrationCategoryStatus, type MigrationCopyRange, type MigrationStatusResponse, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";

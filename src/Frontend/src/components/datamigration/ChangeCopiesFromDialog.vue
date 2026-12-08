@@ -5,22 +5,8 @@ import ActionButton from "@/components/ActionButton.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { useDateFormatter } from "@/composables/dateFormatter";
-import {
-  boundKey,
-  changedUnderneathText,
-  currentStateParts,
-  dayOf,
-  evaluateCopiesFromDraft,
-  formatCopiesFrom,
-  formatDay,
-  formatInstant,
-  lockSentence,
-  storedDay,
-  storedMode,
-  zoneLabel,
-  type CategoryWithCopyRange,
-  type CopiesFromMode,
-} from "@/components/datamigration/copiesFrom";
+import { boundKey, changedUnderneathText, currentStateParts, dayOf, evaluateCopiesFromDraft, lockSentence, storedDay, storedMode, zoneLabel, type CategoryWithCopyRange, type CopiesFromMode } from "@/components/datamigration/copiesFrom";
+import { formatCopiesFrom, formatDay, formatInstant } from "@/composables/migrationDateFormat";
 
 const props = defineProps<{
   categoryId: string;

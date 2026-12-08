@@ -577,7 +577,9 @@ A check against a real ServiceControl needs a Debug build started with `SERVICEC
 | File | Type | Description |
 |------|------|-------------|
 | `src/Frontend/src/stores/DataMigrationStore.spec.ts` | Component/unit | Availability, severity, poll intervals, the category order, the counts over all categories, the records line, category actions, cancel, acknowledge and their toasts, the start results, the PUT and its results, percentage, time left and `isLastOutstanding` |
-| `src/Frontend/src/components/datamigration/copiesFrom.spec.ts` | Unit | Days and instants per zone, the clamp to `earliest`, direction, validation, `formatCopiesFrom`, the row texts, the lock sentences and the "What happens" lines |
+| `src/Frontend/src/components/datamigration/copiesFrom.spec.ts` | Unit | Days and instants per zone, the clamp to `earliest`, direction, validation, the row texts, the lock sentences and the "What happens" lines |
+| `src/Frontend/src/composables/migrationDateFormat.spec.ts` | Unit | `formatCopiesFrom` in UTC and local time |
+| `src/Frontend/src/resources/DataMigration.spec.ts` | Unit | Category labels and percentages |
 | `src/Frontend/src/components/datamigration/migrationText.spec.ts` | Unit | The not-copyable notes and the phase sentences |
 | `src/Frontend/src/components/datamigration/CategoryCopiesFrom.spec.ts` | Component | Row texts, including a category not started or abandoned before it started, the sentences in place of the button, and focus to the heading |
 | `src/Frontend/src/components/datamigration/StartCategoryDialog.spec.ts` | Component | The default day, bounds, the lines, the sent date, refusals, the locked state and closing |
@@ -647,10 +649,11 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/components/datamigration/CategoryCopiesFrom.vue` | The copy dates section of a row |
 | `src/Frontend/src/components/datamigration/ChangeCopiesFromDialog.vue` | The dialog that changes a date |
 | `src/Frontend/src/components/datamigration/copiesFrom.ts` | Date, zone, direction, validation, row texts, lock sentences and "What happens" helpers |
+| `src/Frontend/src/composables/migrationDateFormat.ts` | `formatCopiesFrom`, `formatInstant` and `formatDay`, which the store and the components share |
 | `src/Frontend/src/components/datamigration/DataMigrationMenuItem.vue` | The nav item and its severity mark |
 | `src/Frontend/src/components/datamigration/DataMigrationBanner.vue` | The Dashboard banner |
 | `src/Frontend/src/stores/DataMigrationStore.ts` | Availability, severity, poll interval, permissions and actions |
-| `src/Frontend/src/resources/DataMigration.ts` | Wire types, normalization and category labels |
+| `src/Frontend/src/resources/DataMigration.ts` | Wire types, normalization, category labels and percentages |
 | `src/Frontend/src/composables/useDataMigrationStoreAutoRefresh.ts` | The shared poll that each consumer calls, and its interval |
 | `src/Frontend/src/components/NavigationSideBar.vue` | Hosts the poll and the nav item |
 | `src/Frontend/src/components/PageBanner.vue` | Shared banner with `severity`, `actionTo` and `role` |
