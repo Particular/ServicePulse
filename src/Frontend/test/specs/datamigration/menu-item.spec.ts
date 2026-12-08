@@ -92,7 +92,7 @@ describe("FEATURE: Data migration menu item", () => {
       });
     });
 
-    test("EXAMPLE: A finished migration keeps the item without a mark", async ({ driver }) => {
+    test("EXAMPLE: A finished migration keeps the item with an information mark", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
       await driver.setUp(precondition.hasDataMigrationFinished());
 
@@ -101,7 +101,8 @@ describe("FEATURE: Data migration menu item", () => {
       await waitFor(async () => {
         const menuItem = await queryDataMigrationMenuItem();
         expect(menuItem).not.toBeNull();
-        expect(menuItem?.mark).toBeNull();
+        expect(menuItem?.mark).toBe("info");
+        expect(menuItem?.state).toBe("Finished. Check the result and mark the migration complete.");
       });
     });
   });

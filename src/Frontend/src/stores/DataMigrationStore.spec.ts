@@ -192,16 +192,16 @@ describe("DataMigrationStore", () => {
       expect(store.lastLoadError).toBeNull();
     });
 
-    test("a finished migration keeps the nav item, hides the banner and polls every 60 seconds", async () => {
+    test("a finished migration keeps the nav item and the banner at info and polls every 60 seconds", async () => {
       const { store } = await setup(precondition.hasDataMigrationFinished());
 
       await store.refresh();
 
       expect(store.finished).toBe(true);
       expect(store.showNavItem).toBe(true);
-      expect(store.showDashboardBanner).toBe(false);
+      expect(store.showDashboardBanner).toBe(true);
       expect(store.pollIntervalMs).toBe(60000);
-      expect(store.severity).toBe("none");
+      expect(store.severity).toBe("info");
     });
   });
 
@@ -245,17 +245,115 @@ describe("DataMigrationStore", () => {
   });
 
   describe("derived state", () => {
-    test("splits optional and required categories by the kind the API reports", async () => {
+    test("lists the optional categories by the kind the API reports", async () => {
+      const { store } = await setup(precondition.hasDataMigrationFinished());
+
+      await store.refresh();
+
+      expect(store.optionalCategories.map((row) => row.category_id)).toEqual(["UnresolvedFailedMessages", "GroupComments", "EventLog", "ArchivedAndResolvedFailedMessages"]);
+      expect(store.optionalCounts.abandoned).toBe(1);
+    });
+
+    test("counts every category, required and optional", async () => {
       const { store } = await setup(precondition.hasDataMigrationFinished());
 
       await store.refresh();
 
       const fixture = migrationStatusTemplate("finished");
-      expect(store.optionalCategories.map((row) => row.category_id)).toEqual(["UnresolvedFailedMessages", "GroupComments", "EventLog", "ArchivedAndResolvedFailedMessages"]);
-      expect(store.requiredCategories.map((row) => row.category_id)).toEqual(fixture.categories.filter((row) => row.kind !== "optional").map((row) => row.category_id));
-      expect(store.requiredCategories.map((row) => row.category_id)).toContain("RetryBatchHistory");
-      expect(store.requiredCounts.total).toBe(fixture.required.total);
-      expect(store.optionalCounts.abandoned).toBe(1);
+      expect(store.allCounts).toEqual({ total: fixture.categories.length, done: fixture.categories.length - 1, abandoned: 1, failed: 0, copying: 0, paused: 0, not_started: 0 });
+    });
+
+    describe("category order", () => {
+      const row = (id: string, operatorState: NormalizedMigrationCategory["operator_state"], times: { started?: string; settled?: string } = {}) =>
+        precondition.createMigrationCategory({
+          category_id: id,
+          operator_state: operatorState,
+          ...(times.started ? { started_at: times.started } : {}),
+          ...(times.settled ? { settled_at: times.settled } : {}),
+        });
+
+      async function orderOf(...rows: ReturnType<typeof row>[]) {
+        const status = precondition.createMigrationStatus({ categories: rows });
+        const { store } = await setup(precondition.hasDataMigrationStatus(status));
+        await store.refresh();
+        return store.orderedCategories.map((entry) => entry.category_id);
+      }
+
+      test("puts Failed first, then Copying, Paused, Not started, and settled rows last", async () => {
+        const order = await orderOf(
+          row("Done", "done", { settled: "2026-11-18T02:00:00Z" }),
+          row("NotStarted", "notStarted"),
+          row("Paused", "paused", { started: "2026-11-18T01:00:00Z" }),
+          row("Copying", "copying", { started: "2026-11-18T01:00:00Z" }),
+          row("Failed", "failed", { started: "2026-11-18T01:00:00Z" })
+        );
+
+        expect(order).toEqual(["Failed", "Copying", "Paused", "NotStarted", "Done"]);
+      });
+
+      test("orders a group by start time, newest first, with rows without one last and then by server order", async () => {
+        const order = await orderOf(
+          row("NoStartA", "copying"),
+          row("Old", "copying", { started: "2026-11-18T01:00:00Z" }),
+          row("New", "copying", { started: "2026-11-18T03:00:00Z" }),
+          row("NoStartB", "copying"),
+          row("SameA", "copying", { started: "2026-11-18T02:00:00Z" }),
+          row("SameB", "copying", { started: "2026-11-18T02:00:00Z" })
+        );
+
+        expect(order).toEqual(["New", "SameA", "SameB", "Old", "NoStartA", "NoStartB"]);
+      });
+
+      test("puts Done and Abandoned together by settled time, newest first", async () => {
+        const order = await orderOf(row("OldestDone", "done", { settled: "2026-11-17T01:00:00Z" }), row("Abandoned", "abandoned", { settled: "2026-11-18T05:00:00Z" }), row("NewDone", "done", { settled: "2026-11-18T06:00:00Z" }));
+
+        expect(order).toEqual(["NewDone", "Abandoned", "OldestDone"]);
+      });
+
+      test("lists the oldest Done required category at the bottom of a finished migration", async () => {
+        const { store } = await setup(precondition.hasDataMigrationFinished());
+
+        await store.refresh();
+
+        const order = store.orderedCategories.map((entry) => entry.category_id);
+        expect(order).toHaveLength(store.response!.categories.length);
+        expect(order[0]).toBe("RetryBatchHistory");
+        expect(order[order.length - 1]).toBe("KnownEndpoints");
+      });
+    });
+
+    describe("optional records", () => {
+      test("sums processed rows and totals over the optional categories", async () => {
+        const { store } = await setup(precondition.hasDataMigrationCopying());
+
+        await store.refresh();
+
+        const optional = store.optionalCategories;
+        expect(store.optionalRecords).toEqual({
+          processed: optional.reduce((sum, entry) => sum + entry.copied_count + entry.skipped_count + entry.already_present_count, 0),
+          total: optional.reduce((sum, entry) => sum + (entry.source_total ?? 0), 0),
+          hasTotal: true,
+          atLeast: false,
+          visible: true,
+        });
+      });
+
+      test("reports at least when an optional category has no total", async () => {
+        const { store } = await setup(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("copying-missing-total")));
+
+        await store.refresh();
+
+        expect(store.optionalRecords).toMatchObject({ hasTotal: true, atLeast: true, visible: true });
+        expect(store.optionalRecords.total).toBeGreaterThanOrEqual(store.optionalRecords.processed);
+      });
+
+      test("is hidden when no optional category has a total and nothing was processed", async () => {
+        const { store } = await setup(precondition.hasDataMigrationNotStarted());
+
+        await store.refresh();
+
+        expect(store.optionalRecords).toMatchObject({ processed: 0, hasTotal: false, visible: false });
+      });
     });
 
     test("lists the outstanding optional categories", async () => {
@@ -295,6 +393,27 @@ describe("DataMigrationStore", () => {
       await store.refresh();
 
       expect(store.canCancel).toBe(false);
+    });
+
+    test("offers acknowledge only while the API lists it", async () => {
+      const { driver, store } = await setup(precondition.hasDataMigrationFinished());
+      await store.refresh();
+
+      expect(store.canAcknowledge).toBe(false);
+
+      await driver.setUp(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
+      await store.refresh();
+
+      expect(store.canAcknowledge).toBe(true);
+    });
+
+    test("withholds acknowledge when the manifest does not grant the route", async () => {
+      const { store } = await setup(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
+      gateWithRoutes(["GET /api/migration"]);
+
+      await store.refresh();
+
+      expect(store.canAcknowledge).toBe(false);
     });
 
     test("keeps the actions each category lists", async () => {
@@ -604,6 +723,63 @@ describe("DataMigrationStore", () => {
       expect(store.response?.phase).toBe("finished");
       expect(category(store, archived).operator_state).toBe("abandoned");
       expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Migration cancelled", "The remaining optional categories were abandoned.");
+    });
+
+    test("acknowledge posts, refreshes into not applicable and confirms with a toast", async () => {
+      const { driver, store } = await setup(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
+      const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
+      await store.refresh();
+
+      const result = await store.acknowledge();
+
+      expect(result).toBe(true);
+      expect(requests).toEqual([{ action: "acknowledge", categoryId: null, body: null }]);
+      expect(store.availability).toBe("not-applicable");
+      expect(store.showNavItem).toBe(false);
+      expect(store.showDashboardBanner).toBe(false);
+      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Migration marked complete", "The Data migration page and its nav item are removed.");
+    });
+
+    test("acknowledge is in flight without a category", async () => {
+      const { driver, store } = await setup(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
+      await store.refresh();
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      driver.mockEndpointDynamic(`${migrationUrl()}/acknowledge`, "post", async () => {
+        await released;
+        return { status: 202, body: { outcome: "accepted" } };
+      });
+
+      const acknowledging = store.acknowledge();
+
+      expect(store.isInFlight("acknowledge")).toBe(true);
+      release();
+      await acknowledging;
+      expect(store.isInFlight("acknowledge")).toBe(false);
+    });
+
+    test("an acknowledge that is not available refreshes and shows the reason as information", async () => {
+      const { store } = await setup(
+        precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")),
+        precondition.hasDataMigrationActionFailing("acknowledge", 409, { outcome: "notAvailable", reason: "The migration is not finished." })
+      );
+      await store.refresh();
+      const requestsBefore = statusRequests;
+
+      const result = await store.acknowledge();
+
+      expect(result).toBe(false);
+      expect(statusRequests).toBe(requestsBefore + 1);
+      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.INFO, "Could not mark the migration complete", "The migration is not finished.");
+    });
+
+    test("an acknowledge that cannot reach ServiceControl shows an error", async () => {
+      const { store } = await setup(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")), precondition.hasDataMigrationActionUnconfirmed("acknowledge"));
+      await store.refresh();
+
+      await store.acknowledge();
+
+      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not mark the migration complete", "ServiceControl could not be reached. Try again.");
     });
 
     test("marks the action and its category in flight until the request completes", async () => {

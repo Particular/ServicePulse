@@ -65,7 +65,7 @@ describe("FEATURE: Cancelling the data migration", () => {
       await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Migration cancelled", message: "The remaining optional categories were abandoned." }));
     });
 
-    test("EXAMPLE: The Dashboard banner goes away once the migration finished", async ({ driver }) => {
+    test("EXAMPLE: The Dashboard banner asks to check the result once the migration finished", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationActions());
@@ -75,7 +75,11 @@ describe("FEATURE: Cancelling the data migration", () => {
       await waitFor(async () => expect((await queryMigrationOverview()).phase).toBe("Migration finished"));
       await driver.goTo("dashboard");
 
-      await waitFor(() => expect(queryDashboardBanner()?.isShown).toBe(false));
+      await waitFor(() => {
+        const banner = queryDashboardBanner();
+        expect(banner?.title).toBe("Data migration finished");
+        expect(banner?.severity).toBe("info");
+      });
     });
   });
 

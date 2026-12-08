@@ -2,6 +2,7 @@ import { processedCount, type MigrationAction, type MigrationCategoryStatus, typ
 import {
   applyCategoryAction,
   applyCopiesFromChange,
+  applyMigrationAcknowledge,
   applyMigrationCancel,
   completeMigrationCancel,
   createMigrationStatusFor,
@@ -125,7 +126,7 @@ export function respondToDataMigrationAction(action: MigrationAction, categoryId
     return { status: override.status, body: { outcome: override.outcome, reason: override.reason, status: structuredClone(state.status) } };
   }
 
-  const result = action === "cancel" || categoryId === null ? applyMigrationCancel(state.status, now()) : applyCategoryAction(state.status, categoryId, action, now(), copiesFrom);
+  const result = action === "acknowledge" ? applyMigrationAcknowledge(state.status) : action === "cancel" || categoryId === null ? applyMigrationCancel(state.status, now()) : applyCategoryAction(state.status, categoryId, action, now(), copiesFrom);
   return { status: result.httpStatus, body: result.body };
 }
 

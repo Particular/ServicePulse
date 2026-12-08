@@ -21,6 +21,7 @@ export const setupComplete = (async () => {
       });
     }
     driver.mockEndpointDynamic(`${migrationUrl}/cancel`, "post", () => Promise.resolve(respondToDataMigrationAction("cancel", null)));
+    driver.mockEndpointDynamic(`${migrationUrl}/acknowledge`, "post", () => Promise.resolve(respondToDataMigrationAction("acknowledge", null)));
     driver.mockEndpointDynamic(`${migrationUrl}/categories/:categoryId/copies-from`, "put", async (_url, params, request) => {
       const body = (await request.json().catch(() => null)) as { copies_from?: string | null } | null;
       if (!body || typeof body !== "object" || !("copies_from" in body)) {

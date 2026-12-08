@@ -88,6 +88,21 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
       });
     });
 
+    test("EXAMPLE: A finished migration asks to check the result and mark it complete", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
+
+      await driver.goTo("dashboard");
+
+      await waitFor(() => {
+        const banner = queryDashboardBanner();
+        expect(banner?.title).toBe("Data migration finished");
+        expect(banner?.description).toBe("Check the result and mark the migration complete on the Data migration page.");
+        expect(banner?.severity).toBe("info");
+        expect(banner?.link).not.toBeNull();
+      });
+    });
+
     test("EXAMPLE: A copier that cannot reach RavenDB is a warning", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
       await driver.setUp(precondition.hasDataMigrationSourceUnreachable());
@@ -117,7 +132,6 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
 
   describe("RULE: The banner hides when there is nothing to act on", () => {
     test.for([
-      ["a finished migration", precondition.hasDataMigrationFinished()],
       ["no migration", precondition.hasNoDataMigration()],
       ["an older ServiceControl", precondition.hasOlderServiceControlWithoutMigration()],
       ["a 403 from ServiceControl", precondition.hasDataMigrationForbidden()],

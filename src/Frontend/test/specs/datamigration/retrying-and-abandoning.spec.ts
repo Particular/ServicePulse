@@ -6,7 +6,7 @@ import { useTimestampZone } from "@/composables/timestampZone";
 import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
 import { queryCategoryActionNames, queryCategoryCard } from "./questions/queryCategoryCard";
 import { queryCategoryCopiesFrom } from "./questions/queryCategoryCopiesFrom";
-import { queryBackgroundCopySummary, queryMigrationOverview } from "./questions/queryMigrationOverview";
+import { queryCategoriesSummary, queryMigrationOverview } from "./questions/queryMigrationOverview";
 import { queryToasts } from "./questions/queryToasts";
 import { confirmAbandon, declineAbandon, openAbandonConfirmation, retryCategory } from "./actions/categoryActions";
 
@@ -117,7 +117,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
       const eventLog = await queryCategoryCopiesFrom("Event log");
       expect(eventLog.copiesFrom).toBe("Nothing: abandoned before it started");
       expect(eventLog.canChange).toBe(false);
-      expect(await queryBackgroundCopySummary()).toBe("0 of 4 Done, 3 Not started, 1 Abandoned");
+      expect(await queryCategoriesSummary()).toBe("15 of 19 Done, 3 Not started, 1 Abandoned");
     });
   });
 

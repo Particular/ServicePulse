@@ -19,6 +19,12 @@ vi.mock("@/composables/toast", () => ({
   useShowToast: vi.fn(),
 }));
 
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("vue-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("vue-router")>()),
+  useRouter: () => ({ replace }),
+}));
+
 type SetupFactory = Parameters<Driver["setUp"]>[0];
 
 const migrationUrl = () => `${window.defaultConfig.service_control_url}migration`;
@@ -58,6 +64,7 @@ function withCategory(status: MigrationStatusResponse, categoryId: string, patch
 describe("DataMigrationView", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    replace.mockClear();
     useTimestampZone().zone.value = "utc";
     const modalDisplay = document.createElement("div");
     modalDisplay.id = "modalDisplay";
@@ -77,16 +84,22 @@ describe("DataMigrationView", () => {
       expect(screen.getByText("This version of ServiceControl does not report data migration progress.")).toBeInTheDocument();
     });
 
-    test("an instance without a migration says there is none", async () => {
+    test("an instance without a migration redirects to the root", async () => {
       await renderView(precondition.hasNoDataMigration());
 
-      expect(screen.getByText("This ServiceControl instance has no data migration.")).toBeInTheDocument();
+      expect(replace).toHaveBeenCalledWith("/");
     });
 
-    test("a RavenDB primary that answers 501 says there is none", async () => {
+    test("a RavenDB primary that answers 501 redirects to the root", async () => {
       await renderView(precondition.hasDataMigrationNotSupported());
 
-      expect(screen.getByText("This ServiceControl instance has no data migration.")).toBeInTheDocument();
+      expect(replace).toHaveBeenCalledWith("/");
+    });
+
+    test("a live migration does not redirect", async () => {
+      await renderView(precondition.hasDataMigrationCopying());
+
+      expect(replace).not.toHaveBeenCalled();
     });
 
     test("a user without the view route is denied", async () => {
@@ -126,14 +139,13 @@ describe("DataMigrationView", () => {
 
   describe("overview", () => {
     test("shows the phase, the point of no return and the counts", async () => {
-      const { required } = migrationStatusTemplate("copying");
+      const { categories } = migrationStatusTemplate("copying");
       await renderView(precondition.hasDataMigrationCopying());
 
       expect(screen.getByRole("heading", { name: "Copying in the background" })).toBeInTheDocument();
       expect(screen.getByText(/^ServiceControl opened on SQL on .*: from here the migration can only finish or be cancelled\.$/)).toBeInTheDocument();
       expect(screen.getByText("ServiceControl keeps working as usual while it copies the remaining categories from RavenDB.")).toBeInTheDocument();
-      expect(screen.getByText("3 of 4 Done, 1 Copying")).toBeInTheDocument();
-      expect(screen.getByText(`${required.total} categories, all Done`)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: `Categories ${categories.length - 1} of ${categories.length} Done, 1 Copying` })).toBeInTheDocument();
     });
 
     test("names the abandoned categories once the migration finished", async () => {
@@ -141,7 +153,6 @@ describe("DataMigrationView", () => {
 
       expect(screen.getByRole("heading", { name: "Migration finished" })).toBeInTheDocument();
       expect(screen.getByText("Archived and resolved failed messages was abandoned. Copy dates can no longer change.")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: /ServiceControl documentation/ })).toHaveAttribute("href", "https://docs.particular.net/servicecontrol/");
       expect(screen.queryByRole("button", { name: /^(Start|Pause|Resume|Retry|Abandon) |Cancel migration/ })).not.toBeInTheDocument();
     });
 
@@ -150,7 +161,7 @@ describe("DataMigrationView", () => {
 
       expect(screen.getByRole("heading", { name: "Waiting to start" })).toBeInTheDocument();
       expect(screen.getByText("No background category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned.")).toBeInTheDocument();
-      expect(screen.getByText("0 of 4 Done, 4 Not started")).toBeInTheDocument();
+      expect(screen.getByText(/^15 of 19 Done, 4 Not started$/)).toBeInTheDocument();
       expect(within(card("Event log")).getByText("Not started")).toBeInTheDocument();
     });
 
@@ -159,7 +170,7 @@ describe("DataMigrationView", () => {
 
       expect(screen.getByRole("heading", { name: "Paused" })).toBeInTheDocument();
       expect(screen.getByText(/^Archived and resolved failed messages is paused\. RavenDB keeps deleting data older than its retention while a category is paused/)).toBeInTheDocument();
-      expect(screen.getByText("3 of 4 Done, 1 Paused")).toBeInTheDocument();
+      expect(screen.getByText("18 of 19 Done, 1 Paused")).toBeInTheDocument();
     });
 
     test("says this version cannot copy the categories that are left", async () => {
@@ -176,7 +187,7 @@ describe("DataMigrationView", () => {
 
       expect(screen.getByRole("heading", { name: "Needs attention" }).querySelector(".status-icon.text-warning")).not.toBeNull();
       expect(screen.getByText("Event log is Failed. Abandon it, or cancel the remaining migration. ServiceControl keeps copying the other categories in the background.")).toBeInTheDocument();
-      expect(screen.getByText("2 of 4 Done, 1 Copying, 1 Failed")).toBeInTheDocument();
+      expect(screen.getByText("17 of 19 Done, 1 Copying, 1 Failed")).toBeInTheDocument();
     });
 
     test("says a cancelling migration can no longer change dates", async () => {
@@ -505,33 +516,205 @@ describe("DataMigrationView", () => {
     });
   });
 
-  describe("offline categories", () => {
-    test("are collapsed when every row is Done", async () => {
-      const { required } = migrationStatusTemplate("copying");
+  describe("one list of categories", () => {
+    const rowNames = () =>
+      screen.getAllByRole("article").map((row) =>
+        row
+          .getAttribute("aria-labelledby")!
+          .replace(/^migration-category-/, "")
+          .replace(/-heading$/, "")
+      );
+
+    test("renders every category under one heading and has no separate sections", async () => {
       await renderView(precondition.hasDataMigrationCopying());
 
-      const toggle = screen.getByRole("button", { name: /Offline copy/ });
-
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      expect(toggle).toHaveTextContent(`${required.total} categories, all Done`);
+      expect(screen.getByRole("heading", { level: 2, name: /^Categories/ })).toBeInTheDocument();
+      expect(screen.queryByText("Background copy")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Offline copy/ })).not.toBeInTheDocument();
+      expect(rowNames()).toHaveLength(migrationStatusTemplate("copying").categories.length);
     });
 
-    test("expand to a table of every row", async () => {
-      const { user } = await renderView(precondition.hasDataMigrationCopying());
-      const toggle = screen.getByRole("button", { name: /Offline copy/ });
+    test("lists a Failed category above a Copying one and the Done categories last", async () => {
+      await renderView(precondition.hasDataMigrationFailedWhileCopying());
 
-      await user.click(toggle);
-
-      expect(toggle).toHaveAttribute("aria-expanded", "true");
-      expect(screen.getByRole("rowheader", { name: "Known endpoints" })).toBeVisible();
+      const names = rowNames();
+      expect(names.slice(0, 2)).toEqual(["EventLog", "ArchivedAndResolvedFailedMessages"]);
+      expect(within(card("Event log")).getByText("Failed")).toBeInTheDocument();
+      expect(within(card("Archived and resolved failed messages")).getByText("Copying")).toBeInTheDocument();
     });
 
-    test("are expanded when a row is Abandoned and include rows without a kind", async () => {
-      const status = withCategory(precondition.createMigrationStatusFor("finished"), "KnownEndpoints", { operator_state: "abandoned", stored_state: "abandoned" });
-      await renderView(precondition.hasDataMigrationStatus(status));
+    test("lists Done and Abandoned categories by settled time, newest first", async () => {
+      await renderView(precondition.hasDataMigrationFinished());
 
-      expect(screen.getByRole("button", { name: /Offline copy/ })).toHaveAttribute("aria-expanded", "true");
-      expect(screen.getByRole("rowheader", { name: "RetryBatchHistory" })).toBeVisible();
+      const names = rowNames();
+      const settled = migrationStatusTemplate("finished")
+        .categories.filter((category) => category.settled_at)
+        .sort((first, second) => Date.parse(second.settled_at!) - Date.parse(first.settled_at!))
+        .map((category) => category.category_id);
+      expect(names).toEqual(settled);
+      expect(names[names.length - 1]).toBe("KnownEndpoints");
+    });
+
+    test("shows a required category with its label, Done badge and Details only", async () => {
+      await renderView(precondition.hasDataMigrationCopying());
+
+      const row = card("Known endpoints");
+
+      expect(within(row).getByText("Done")).toBeInTheDocument();
+      expect(
+        within(row)
+          .getAllByRole("button")
+          .map((button) => button.getAttribute("aria-label"))
+      ).toEqual(["Details for Known endpoints"]);
+      expect(within(row).queryByText(/copied|of \d/)).not.toBeInTheDocument();
+      expect(within(row).queryByRole("progressbar")).not.toBeInTheDocument();
+    });
+
+    test("reveals the counts and settled time of a required category in Details", async () => {
+      await renderView(precondition.hasDataMigrationCopying());
+
+      await userEvent.click(screen.getByRole("button", { name: "Details for Known endpoints" }));
+
+      const row = card("Known endpoints");
+      expect(within(row).getByText("Copied")).toBeVisible();
+      expect(within(row).getByText("Settled")).toBeVisible();
+    });
+
+    test("shows a category without a kind the same way", async () => {
+      await renderView(precondition.hasDataMigrationFinished());
+
+      const row = card("RetryBatchHistory");
+
+      expect(within(row).getByText("Done")).toBeInTheDocument();
+      expect(
+        within(row)
+          .getAllByRole("button")
+          .map((button) => button.getAttribute("aria-label"))
+      ).toEqual(["Details for RetryBatchHistory"]);
+    });
+  });
+
+  describe("counts", () => {
+    test("shows processed of the total on a copying row", async () => {
+      await renderView(precondition.hasDataMigrationCopying());
+
+      expect(within(card("Archived and resolved failed messages")).getByText("64,283 of 1,900,000")).toBeInTheDocument();
+    });
+
+    test("shows only the skipped count on a Done row", async () => {
+      await renderView(precondition.hasDataMigrationCopying());
+
+      expect(within(card("Event log")).getByText("12 skipped")).toBeInTheDocument();
+      expect(within(card("Group comments")).queryByText(/copied|of \d|skipped/)).not.toBeInTheDocument();
+    });
+
+    test("shows zero of the total on a not started row that has a total", async () => {
+      await renderView(precondition.hasDataMigrationStatus(withCategory(precondition.createMigrationStatusFor("not-started"), "EventLog", { source_total: 118000 })));
+
+      expect(within(card("Event log")).getByText("0 of 118,000")).toBeInTheDocument();
+    });
+
+    test("falls back to processed copied when the category has no total", async () => {
+      await renderView(precondition.hasDataMigrationCopying({ withTotals: false }));
+
+      expect(within(card("Archived and resolved failed messages")).getByText("64,283 copied")).toBeInTheDocument();
+    });
+
+    test("shows nothing for a category that has not started", async () => {
+      await renderView(precondition.hasDataMigrationNotStarted());
+
+      expect(within(card("Event log")).queryByText(/copied|of \d/)).not.toBeInTheDocument();
+    });
+
+    test("states the records over all optional categories", async () => {
+      await renderView(precondition.hasDataMigrationCopying());
+
+      const optional = migrationStatusTemplate("copying").categories.filter((category) => category.kind === "optional");
+      expect(optional.length).toBeGreaterThan(0);
+      expect(screen.getByText(/^187,710 of 2,023,\d{3} records$/)).toBeInTheDocument();
+    });
+
+    test("says at least when an optional category has no total", async () => {
+      await renderView(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("copying-missing-total")));
+
+      expect(screen.getByText(/^187,710 of at least 188,\d{3} records$/)).toBeInTheDocument();
+    });
+
+    test("shows no records line when nothing has a total and nothing was processed", async () => {
+      await renderView(precondition.hasDataMigrationNotStarted());
+
+      expect(screen.queryByText(/records/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("acknowledge", () => {
+    const finishedToAcknowledge = () => precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge"));
+
+    test("is offered when the API lists it", async () => {
+      await renderView(finishedToAcknowledge());
+
+      const overview = screen.getByRole("region", { name: /Migration finished/ });
+      expect(within(overview).getByRole("button", { name: "Mark migration complete" })).toBeEnabled();
+      expect(screen.queryByRole("button", { name: "Cancel migration" })).not.toBeInTheDocument();
+    });
+
+    test("is not offered when the API does not list it", async () => {
+      await renderView(precondition.hasDataMigrationFinished());
+
+      expect(screen.queryByRole("button", { name: "Mark migration complete" })).not.toBeInTheDocument();
+    });
+
+    test("asks first and says what goes away", async () => {
+      const { user } = await renderView(finishedToAcknowledge(), precondition.hasDataMigrationActions());
+
+      await user.click(screen.getByRole("button", { name: "Mark migration complete" }));
+
+      const panel = screen.getByRole("group", { name: "Mark the migration complete?" });
+      expect(within(panel).getByText("The Data migration page and its nav item will no longer be available.")).toBeInTheDocument();
+      expect(within(panel).getByRole("button", { name: "Yes, mark it complete" })).toBeInTheDocument();
+      await waitFor(() => expect(document.activeElement).toBe(within(panel).getByRole("heading", { name: "Mark the migration complete?" })));
+    });
+
+    test.each([
+      ["Not yet", (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Not yet" }))],
+      ["Escape", (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+    ])("backing out with %s keeps the page and returns focus to the button", async (_name, backOut) => {
+      const { user, store } = await renderView(finishedToAcknowledge(), precondition.hasDataMigrationActions());
+      await user.click(screen.getByRole("button", { name: "Mark migration complete" }));
+
+      await backOut(user);
+
+      expect(screen.queryByRole("group", { name: "Mark the migration complete?" })).not.toBeInTheDocument();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mark migration complete" })));
+      expect(store.response?.phase).toBe("finished");
+    });
+
+    test("confirming redirects to the root", async () => {
+      const { user, store } = await renderView(finishedToAcknowledge(), precondition.hasDataMigrationActions());
+
+      await user.click(screen.getByRole("button", { name: "Mark migration complete" }));
+      await user.click(screen.getByRole("button", { name: "Yes, mark it complete" }));
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+      expect(store.availability).toBe("not-applicable");
+      expect(screen.queryByRole("button", { name: "Mark migration complete" })).not.toBeInTheDocument();
+    });
+
+    test("a refused acknowledge keeps the section and returns focus to the button", async () => {
+      const { user } = await renderView(finishedToAcknowledge(), precondition.hasDataMigrationActionFailing("acknowledge", 409, { outcome: "notAvailable", reason: "The migration is not finished." }));
+
+      await user.click(screen.getByRole("button", { name: "Mark migration complete" }));
+      await user.click(screen.getByRole("button", { name: "Yes, mark it complete" }));
+
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mark migration complete" })));
+    });
+
+    test("is disabled without the route", async () => {
+      await renderView(finishedToAcknowledge());
+      grantOnly([ApiRoutes.viewMigration]);
+      await useDataMigrationStore().refresh();
+
+      await waitFor(() => expect(screen.getByRole("button", { name: "Mark migration complete" })).toBeDisabled());
     });
   });
 });

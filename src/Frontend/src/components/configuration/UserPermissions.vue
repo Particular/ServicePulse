@@ -14,6 +14,7 @@ export const dataMigrationGroup: ApplicationCapabilityGroup = {
     { label: "Retry", ref: ApiRoutes.retryMigrationCategory },
     { label: "Abandon", ref: ApiRoutes.abandonMigrationCategory },
     { label: "Cancel", ref: ApiRoutes.cancelMigration },
+    { label: "Mark complete", ref: ApiRoutes.acknowledgeMigration },
     { label: "Change dates", ref: ApiRoutes.changeMigrationCopiesFrom },
   ],
 };

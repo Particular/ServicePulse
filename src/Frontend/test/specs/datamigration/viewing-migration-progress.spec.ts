@@ -1,16 +1,21 @@
 import { afterEach, beforeEach, expect } from "vitest";
 import { screen, waitFor } from "@testing-library/vue";
-import userEvent from "@testing-library/user-event";
 import { test, describe } from "../../drivers/vitest/driver";
 import * as precondition from "../../preconditions";
 import { migrationStatusTemplate } from "../../mocks/data-migration-template";
+import { categoryLabel } from "@/resources/DataMigration";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
-import { queryBackgroundCopySummary, queryCancelSection, queryMigrationOverview } from "./questions/queryMigrationOverview";
+import { queryCategoriesSummary, queryCancelSection, queryMigrationOverview } from "./questions/queryMigrationOverview";
 import { queryCategoryCard, queryCategoryCardNames } from "./questions/queryCategoryCard";
 import { queryCategoryCopiesFrom } from "./questions/queryCategoryCopiesFrom";
 
 const utc = (iso: string) => formatCopiesFrom(iso, "utc");
+
+async function summaryOf(name: string) {
+  const row = await screen.findByRole("article", { name });
+  return row.querySelector(".category-summary")?.textContent?.trim() ?? null;
+}
 
 describe("FEATURE: Viewing migration progress", () => {
   beforeEach(() => {
@@ -19,6 +24,18 @@ describe("FEATURE: Viewing migration progress", () => {
 
   afterEach(() => {
     useTimestampZone().zone.value = "local";
+  });
+
+  describe("RULE: An instance without a migration has no Data migration page", () => {
+    test("EXAMPLE: Opening the page redirects to the root", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasNoDataMigration());
+
+      await driver.goTo("data-migration");
+
+      await waitFor(() => expect(window.location.hash).not.toContain("data-migration"));
+      expect(screen.queryByRole("heading", { name: "Data migration" })).not.toBeInTheDocument();
+    });
   });
 
   describe("RULE: The overview says what the migration is doing", () => {
@@ -34,9 +51,9 @@ describe("FEATURE: Viewing migration progress", () => {
       expect(overview.meta).toHaveLength(2);
       expect(overview.meta[0]).toMatch(/^Started /);
       expect(overview.meta[1]).toMatch(/^Last progress /);
-      expect(await queryBackgroundCopySummary()).toBe("3 of 4 Done, 1 Copying");
-      const { required } = migrationStatusTemplate("copying");
-      expect(await screen.findByRole("button", { name: /Offline copy/ })).toHaveTextContent(`${required.total} categories, all Done`);
+      const { categories } = migrationStatusTemplate("copying");
+      expect(await queryCategoriesSummary()).toBe(`${categories.length - 1} of ${categories.length} Done, 1 Copying`);
+      expect(overview.records).toBe("187,710 of 2,023,815 records");
       const cancel = await queryCancelSection();
       expect(cancel.texts[0]).toMatch(/^ServiceControl opened on SQL on .*: from here the migration can only finish or be cancelled\.$/);
       expect(cancel.texts[1]).toBe("Cancel abandons every category that is still outstanding.");
@@ -53,10 +70,11 @@ describe("FEATURE: Viewing migration progress", () => {
       const overview = await queryMigrationOverview();
       expect(overview.phase).toBe("Waiting to start");
       expect(overview.details[0]).toBe("No background category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned.");
-      expect(await queryBackgroundCopySummary()).toBe("0 of 4 Done, 4 Not started");
+      expect(await queryCategoriesSummary()).toBe("15 of 19 Done, 4 Not started");
       expect((await queryCancelSection()).button).toEqual({ name: "Cancel migration", disabled: false });
       const names = ["Unresolved failed messages", "Group comments", "Event log", "Archived and resolved failed messages"];
-      expect(queryCategoryCardNames()).toEqual(names);
+      expect(overview.records).toBeNull();
+      expect(queryCategoryCardNames().slice(0, 4)).toEqual(names);
       const cards = await Promise.all(names.map((name) => queryCategoryCard(name)));
       expect(cards.map((card) => ({ state: card.state, actions: card.actions.map((action) => action.name) }))).toEqual(names.map(() => ({ state: "Not started", actions: ["Start", "Abandon"] })));
     });
@@ -70,7 +88,7 @@ describe("FEATURE: Viewing migration progress", () => {
       const overview = await queryMigrationOverview();
       expect(overview.phase).toBe("Paused");
       expect(overview.details[0]).toBe("Archived and resolved failed messages is paused. RavenDB keeps deleting data older than its retention while a category is paused; whatever expires before the copy reaches it is not copied.");
-      expect(await queryBackgroundCopySummary()).toBe("3 of 4 Done, 1 Paused");
+      expect(await queryCategoriesSummary()).toBe("18 of 19 Done, 1 Paused");
     });
 
     test("EXAMPLE: Categories this version cannot copy leave the migration waiting", async ({ driver }) => {
@@ -82,7 +100,7 @@ describe("FEATURE: Viewing migration progress", () => {
       const overview = await queryMigrationOverview();
       expect(overview.phase).toBe("Waiting to copy");
       expect(overview.details[0]).toBe("This version of ServiceControl cannot copy the categories that are left.");
-      expect(await queryBackgroundCopySummary()).toBe("0 of 4 Done, 2 Not started, 2 Copying");
+      expect(await queryCategoriesSummary()).toBe("15 of 19 Done, 2 Not started, 2 Copying");
     });
 
     test("EXAMPLE: A finished migration names what was abandoned", async ({ driver }) => {
@@ -94,31 +112,85 @@ describe("FEATURE: Viewing migration progress", () => {
       const overview = await queryMigrationOverview();
       expect(overview.phase).toBe("Migration finished");
       expect(overview.details[0]).toBe("Archived and resolved failed messages was abandoned. Copy dates can no longer change.");
-      expect(overview.details[1]).toContain("--migration-verify");
+      expect(overview.details).toHaveLength(1);
       expect(overview.actions).toEqual([]);
     });
   });
 
-  describe("RULE: Background categories come first, in the order the API reports them", () => {
-    test("EXAMPLE: Every background category gets a card", async ({ driver }) => {
+  describe("RULE: Every category sits in one list, with problems first and settled categories last", () => {
+    test("EXAMPLE: A Failed category is listed above the Copying one and Done categories come last, newest first", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
-      await driver.setUp(precondition.hasDataMigrationCopying());
+      await driver.setUp(precondition.hasDataMigrationFailedWhileCopying());
 
       await driver.goTo("data-migration");
 
-      await waitFor(() => expect(queryCategoryCardNames()).toEqual(["Unresolved failed messages", "Group comments", "Event log", "Archived and resolved failed messages"]));
+      await waitFor(() => expect(queryCategoryCardNames().slice(0, 2)).toEqual(["Event log", "Archived and resolved failed messages"]));
+      const names = queryCategoryCardNames();
+      const settled = migrationStatusTemplate("copying")
+        .categories.filter((category) => category.operator_state === "done" && category.category_id !== "EventLog")
+        .sort((first, second) => Date.parse(second.settled_at!) - Date.parse(first.settled_at!))
+        .map((category) => categoryLabel(category.category_id));
+      expect(names.slice(2)).toEqual(settled);
+      expect(await queryCategoriesSummary()).toBe("17 of 19 Done, 1 Copying, 1 Failed");
     });
 
-    test("EXAMPLE: The offline categories are collapsed when every one is Done", async ({ driver }) => {
+    test("EXAMPLE: A finished migration lists the most recently settled category first and the oldest Done last", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationFinished());
+
+      await driver.goTo("data-migration");
+
+      await waitFor(() => expect(queryCategoryCardNames()).toHaveLength(20));
+      const names = queryCategoryCardNames();
+      expect(names[0]).toBe("RetryBatchHistory");
+      expect(names[names.length - 1]).toBe("Known endpoints");
+    });
+
+    test("EXAMPLE: Required categories show their label, Done and Details", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
 
-      const toggle = await screen.findByRole("button", { name: /Offline copy/ });
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await userEvent.click(toggle);
-      expect(screen.getByRole("rowheader", { name: "Known endpoints" })).toBeVisible();
+      const knownEndpoints = await queryCategoryCard("Known endpoints");
+      expect(knownEndpoints.state).toBe("Done");
+      expect(knownEndpoints.actions).toEqual([]);
+      expect(knownEndpoints.progress).toBeNull();
+      expect(await summaryOf("Known endpoints")).toBeNull();
+      expect(screen.getByRole("button", { name: "Details for Known endpoints" })).toBeInTheDocument();
+      expect(Object.keys(knownEndpoints.counts)).toEqual(expect.arrayContaining(["Copied", "Skipped", "Already present", "Settled"]));
+      expect(screen.queryByRole("button", { name: /Offline copy/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("RULE: Optional rows say how many records are processed of the total", () => {
+    test("EXAMPLE: A category with a total reads processed of total and skipped", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationCopying());
+
+      await driver.goTo("data-migration");
+
+      expect(await summaryOf("Archived and resolved failed messages")).toBe("64,283 of 1,900,000");
+      expect(await summaryOf("Event log")).toBe("12 skipped");
+    });
+
+    test("EXAMPLE: A category without a total reads processed copied", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("copying-missing-total")));
+
+      await driver.goTo("data-migration");
+
+      expect(await summaryOf("Archived and resolved failed messages")).toBe("64,283 copied");
+      expect((await queryMigrationOverview()).records).toMatch(/^187,710 of at least 188,\d{3} records$/);
+    });
+
+    test("EXAMPLE: With every total known the overview states the records without at least", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationCopying());
+
+      await driver.goTo("data-migration");
+
+      expect((await queryMigrationOverview()).records).toBe("187,710 of 2,023,815 records");
     });
   });
 
@@ -215,14 +287,14 @@ describe("FEATURE: Viewing migration progress", () => {
       expect((await queryCategoryCard("Event log")).note).toBe("This version of ServiceControl cannot copy this category, so it waits for a version that can.");
     });
 
-    test("EXAMPLE: An offline category has no date", async ({ driver }) => {
+    test("EXAMPLE: A required category has no date", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
 
-      await screen.findByRole("button", { name: /Offline copy/ });
-      expect(document.querySelectorAll(".required-categories .copies-from")).toHaveLength(0);
+      const row = await screen.findByRole("article", { name: "Known endpoints" });
+      expect(row.querySelector(".copies-from")).toBeNull();
     });
   });
 });

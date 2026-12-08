@@ -3,10 +3,10 @@ import { computed } from "vue";
 import StatusIcon, { type StatusType } from "@/components/StatusIcon.vue";
 import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
 import TimeSince from "@/components/TimeSince.vue";
-import ExternalLink from "@/components/ExternalLink.vue";
 import FAIcon from "@/components/FAIcon.vue";
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+import AcknowledgeMigrationSection from "@/components/datamigration/AcknowledgeMigrationSection.vue";
 import { errorRecordedText, failedSentence, failedWhileCopyingSentence, joinNames, pausedSentence, stoppedCopierAdvice } from "@/components/datamigration/migrationText";
 
 const store = useDataMigrationStore();
@@ -15,6 +15,7 @@ const status = computed(() => store.response);
 const phase = computed(() => status.value?.phase ?? null);
 const labelsOf = (rows: typeof store.optionalCategories) => rows.map((category) => store.labelFor(category.category_id));
 const anyCopyRange = computed(() => (status.value?.categories ?? []).some((category) => category.copy_range !== null));
+const offersAcknowledge = computed(() => status.value?.available_actions.includes("acknowledge") ?? false);
 const datesLocked = computed(() => (anyCopyRange.value ? " Copy dates can no longer change." : ""));
 const namesIn = (state: string) => labelsOf(store.optionalCategories.filter((category) => category.operator_state === state));
 
@@ -49,6 +50,17 @@ const phaseState = computed<{ icon: StatusType; title: string; detail: string }>
   }
 });
 
+const recordsText = computed(() => {
+  const { processed, total, hasTotal, atLeast, visible } = store.optionalRecords;
+  if (!visible) {
+    return "";
+  }
+  if (!hasTotal) {
+    return `${processed.toLocaleString()} records copied`;
+  }
+  return `${processed.toLocaleString()} of ${atLeast ? "at least " : ""}${total.toLocaleString()} records`;
+});
+
 const startedAt = computed(() => earliest((status.value?.categories ?? []).map((category) => category.started_at)));
 const lastProgressAt = computed(() => latest(store.optionalCategories.map((category) => category.last_progress_at)));
 
@@ -68,9 +80,7 @@ function latest(values: (string | null)[]) {
       <span>{{ phaseState.title }}</span>
     </h2>
     <p v-if="phaseState.detail" class="phase-detail">{{ phaseState.detail }}</p>
-    <p v-if="phase === 'finished'" class="phase-detail">
-      To compare the copied data with RavenDB, run ServiceControl with <code>--migration-verify</code>. See the <ExternalLink href="https://docs.particular.net/servicecontrol/" :show-icon="true">ServiceControl documentation</ExternalLink>.
-    </p>
+    <p v-if="recordsText" class="phase-records">{{ recordsText }}</p>
     <p v-if="startedAt || lastProgressAt" class="phase-meta">
       <span v-if="startedAt">Started <AdaptiveTimestamp :date-utc="startedAt" part="absolute" /></span>
       <span v-if="lastProgressAt">Last progress <TimeSince :date-utc="lastProgressAt" /></span>
@@ -80,6 +90,8 @@ function latest(values: (string | null)[]) {
       <h3 id="copier-error-heading"><FAIcon :icon="faTriangleExclamation" class="copier-error-icon" /> Background copy error</h3>
       <p>{{ status.copier.last_error ?? errorRecordedText }}</p>
     </section>
+
+    <AcknowledgeMigrationSection v-if="offersAcknowledge" />
   </section>
 </template>
 
@@ -121,6 +133,12 @@ function latest(values: (string | null)[]) {
   margin: 0;
   color: #354243;
   max-width: 60rem;
+}
+
+.phase-records {
+  margin: 0;
+  color: #354243;
+  font-variant-numeric: tabular-nums;
 }
 
 .phase-meta {

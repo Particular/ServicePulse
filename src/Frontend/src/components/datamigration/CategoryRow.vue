@@ -15,7 +15,7 @@ import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { partsText, progressParts } from "@/components/datamigration/copiesFrom";
 import { categoryBadge, errorRecordedText, notCopyableText, skipReasonLabel, timeLeftText } from "@/components/datamigration/migrationText";
-import type { MigrationCategoryAction, NormalizedMigrationCategory, NormalizedMigrationCopyRange } from "@/resources/DataMigration";
+import { processedCount, type MigrationCategoryAction, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";
 
 const props = defineProps<{ category: NormalizedMigrationCategory }>();
 
@@ -32,6 +32,7 @@ const id = computed(() => `migration-category-${props.category.category_id}`);
 const headingId = computed(() => `${id.value}-heading`);
 const label = computed(() => store.labelFor(props.category.category_id));
 const badge = computed(() => categoryBadge(props.category));
+const required = computed(() => props.category.kind !== "optional");
 const settled = computed(() => props.category.operator_state === "done" || props.category.operator_state === "abandoned");
 const percent = computed(() => (settled.value ? undefined : store.percentFor(props.category)));
 const timeLeft = computed(() => store.timeLeftFor(props.category));
@@ -43,11 +44,21 @@ const progressText = computed(() => {
 });
 const notCopyable = computed(() => notCopyableText(props.category));
 const summary = computed(() => {
-  const { copied_count, skipped_count, operator_state, started_at } = props.category;
-  if (operator_state === "notStarted" || (operator_state === "abandoned" && !started_at)) {
+  const { skipped_count, source_total, operator_state, started_at } = props.category;
+  const hasTotal = typeof source_total === "number" && source_total > 0;
+  if (operator_state === "notStarted") {
+    return hasTotal ? `0 of ${source_total.toLocaleString()}` : "";
+  }
+  if (operator_state === "abandoned" && !started_at) {
     return "";
   }
-  return [`${copied_count.toLocaleString()} copied`, skipped_count > 0 ? `${skipped_count.toLocaleString()} skipped` : ""].filter(Boolean).join(", ");
+  const skipped = skipped_count > 0 ? `${skipped_count.toLocaleString()} skipped` : "";
+  if (operator_state === "done") {
+    return skipped;
+  }
+  const processed = processedCount(props.category).toLocaleString();
+  const progress = hasTotal ? `${processed} of ${source_total.toLocaleString()}` : `${processed} copied`;
+  return [progress, skipped].filter(Boolean).join(", ");
 });
 const actions = computed(() =>
   actionOrder
@@ -116,14 +127,14 @@ async function keepCategory() {
       <div class="category-title">
         <h3 :id="headingId" class="category-name" tabindex="-1">{{ label }}</h3>
         <StateBadge :variant="badge.variant" :label="badge.label" />
-        <span v-if="summary" class="category-summary">{{ summary }}</span>
+        <span v-if="summary && !required" class="category-summary">{{ summary }}</span>
       </div>
       <div class="category-tools">
         <button type="button" class="details-toggle" :aria-expanded="showDetails" :aria-controls="`${id}-details`" :aria-label="`Details for ${label}`" @click="showDetails = !showDetails">
           <span>Details</span>
           <FAIcon class="toggle-chevron" :class="{ expanded: showDetails }" :icon="faChevronDown" />
         </button>
-        <div v-if="actions.length > 0 && !confirmingAbandon" class="category-actions">
+        <div v-if="!required && actions.length > 0 && !confirmingAbandon" class="category-actions">
           <PermissionGate v-for="entry in actions" :key="entry.action" :allowed="entry.allowed" :reason="`You don't have permission to ${entry.action} migration categories.`">
             <ActionButton :id="entry.buttonId" size="sm" :aria-label="`${entry.text} ${label}`" :disabled="!entry.allowed" :loading="entry.loading" @click="run(entry.action)">{{ entry.text }}</ActionButton>
           </PermissionGate>
@@ -131,35 +142,37 @@ async function keepCategory() {
       </div>
     </header>
 
-    <InlineConfirm
-      v-if="confirmingAbandon"
-      :heading="`Abandon ${label}?`"
-      :heading-level="4"
-      confirm-label="Yes, abandon it"
-      cancel-label="Don't abandon"
-      :loading="store.isInFlight('abandon', category.category_id)"
-      @confirm="confirmAbandon"
-      @cancel="keepCategory"
-    >
-      <p>The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.</p>
-    </InlineConfirm>
+    <template v-if="!required">
+      <InlineConfirm
+        v-if="confirmingAbandon"
+        :heading="`Abandon ${label}?`"
+        :heading-level="4"
+        confirm-label="Yes, abandon it"
+        cancel-label="Don't abandon"
+        :loading="store.isInFlight('abandon', category.category_id)"
+        @confirm="confirmAbandon"
+        @cancel="keepCategory"
+      >
+        <p>The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.</p>
+      </InlineConfirm>
 
-    <p v-if="notCopyable" class="category-note">{{ notCopyable }}</p>
+      <p v-if="notCopyable" class="category-note">{{ notCopyable }}</p>
 
-    <div v-if="percent !== undefined" class="progress-row">
-      <ProgressBar :value="percent" :label="`${label} progress`" />
-      <span class="progress-text">
-        <span>{{ percent }}%</span>
-        <span v-if="timeLeft !== undefined" class="time-left">{{ timeLeftText(timeLeft) }}</span>
-      </span>
-    </div>
+      <div v-if="percent !== undefined" class="progress-row">
+        <ProgressBar :value="percent" :label="`${label} progress`" />
+        <span class="progress-text">
+          <span>{{ percent }}%</span>
+          <span v-if="timeLeft !== undefined" class="time-left">{{ timeLeftText(timeLeft) }}</span>
+        </span>
+      </div>
 
-    <CategoryCopiesFrom v-if="withRange" :show-progress="false" :category="withRange" :label="label" :change-allowed="store.canChangeCopiesFromRoute" :heading-id="headingId" />
+      <CategoryCopiesFrom v-if="withRange" :show-progress="false" :category="withRange" :label="label" :change-allowed="store.canChangeCopiesFromRoute" :heading-id="headingId" />
 
-    <section v-if="category.has_error" class="error-note" :aria-labelledby="`${id}-error`">
-      <h4 :id="`${id}-error`"><FAIcon :icon="faTriangleExclamation" class="note-icon" /> Error</h4>
-      <p class="error-text">{{ category.last_error ?? errorRecordedText }}</p>
-    </section>
+      <section v-if="category.has_error" class="error-note" :aria-labelledby="`${id}-error`">
+        <h4 :id="`${id}-error`"><FAIcon :icon="faTriangleExclamation" class="note-icon" /> Error</h4>
+        <p class="error-text">{{ category.last_error ?? errorRecordedText }}</p>
+      </section>
+    </template>
 
     <div v-show="showDetails" :id="`${id}-details`" class="details-body">
       <p v-if="progressText" class="progress-sentence">{{ progressText }}</p>
@@ -199,9 +212,11 @@ async function keepCategory() {
       </div>
     </div>
 
-    <Teleport to="#modalDisplay">
-      <StartCategoryDialog v-if="showStartDialog" :category-id="category.category_id" :label="label" @close="closeStartDialog(false)" @started="closeStartDialog(true)" />
-    </Teleport>
+    <template v-if="!required">
+      <Teleport to="#modalDisplay">
+        <StartCategoryDialog v-if="showStartDialog" :category-id="category.category_id" :label="label" @close="closeStartDialog(false)" @started="closeStartDialog(true)" />
+      </Teleport>
+    </template>
   </article>
 </template>
 

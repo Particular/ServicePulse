@@ -66,6 +66,16 @@ describe("DataMigrationBanner", () => {
     expect(region()).toHaveTextContent("Data migration is being cancelled");
   });
 
+  test.each(["finished", "finished-to-acknowledge"] as const)("asks the user to check the result and mark %s complete at info severity", (scenario) => {
+    const { getByRole } = renderBanner(scenario);
+
+    expect(region()).toHaveTextContent("Data migration finished");
+    expect(region().querySelector(".banner-text p")).toHaveTextContent(/^Check the result and mark the migration complete on the Data migration page\.$/);
+    expect(getByRole("link", { name: "View data migration" })).toHaveAttribute("href", "/data-migration");
+    expect(document.querySelector(".banner-info")).not.toBeNull();
+    expect(document.querySelector(".banner-warning")).toBeNull();
+  });
+
   test("warns about Failed categories by name", () => {
     renderBanner("failed");
 
@@ -91,7 +101,6 @@ describe("DataMigrationBanner", () => {
   });
 
   test.each([
-    ["finished", "finished" as const, "available" as const],
     ["no migration", "none" as const, "not-applicable" as const],
     ["an older ServiceControl", null, "unsupported" as const],
     ["no permission", null, "forbidden" as const],

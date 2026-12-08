@@ -4,7 +4,7 @@ import { render, screen, within } from "@testing-library/vue";
 import userEvent from "@testing-library/user-event";
 import InlineConfirm from "@/components/InlineConfirm.vue";
 
-type Props = { heading?: string; confirmLabel?: string; cancelLabel?: string; headingLevel?: 2 | 3 | 4; loading?: boolean };
+type Props = { heading?: string; confirmLabel?: string; cancelLabel?: string; headingLevel?: 2 | 3 | 4; loading?: boolean; tone?: "danger" | "neutral" };
 
 function renderConfirm(props: Props = {}, body = "<p>This cannot be undone.</p>") {
   return render(InlineConfirm, {
@@ -52,6 +52,22 @@ describe("FEATURE: Inline confirmation", () => {
 
       const group = screen.getByRole("group", { name: "Delete it?" });
       expect(within(group).getAllByRole("button")).toHaveLength(2);
+    });
+  });
+
+  describe("RULE: The tone sets the confirm button's variant", () => {
+    test("EXAMPLE: The confirm button is danger by default", () => {
+      renderConfirm();
+
+      expect(screen.getByRole("button", { name: "Yes, delete" })).toHaveClass("btn-danger");
+    });
+
+    test("EXAMPLE: The confirm button is primary for the neutral tone", () => {
+      renderConfirm({ tone: "neutral" });
+
+      const confirm = screen.getByRole("button", { name: "Yes, delete" });
+      expect(confirm).toHaveClass("btn-primary");
+      expect(confirm).not.toHaveClass("btn-danger");
     });
   });
 

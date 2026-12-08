@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watch } from "vue";
+import { useRouter } from "vue-router";
 import LicenseNotExpired from "@/components/LicenseNotExpired.vue";
-import NoData from "@/components/NoData.vue";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import ExternalLink from "@/components/ExternalLink.vue";
 import FAIcon from "@/components/FAIcon.vue";
 import MigrationOverview from "@/components/datamigration/MigrationOverview.vue";
 import CategoryRow from "@/components/datamigration/CategoryRow.vue";
-import RequiredCategoryTable from "@/components/datamigration/RequiredCategoryTable.vue";
 import CancelMigrationSection from "@/components/datamigration/CancelMigrationSection.vue";
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
@@ -16,10 +15,22 @@ import { formatInstant } from "@/components/datamigration/copiesFrom";
 
 const store = useDataMigrationStore();
 const { zone } = useTimestampZone();
+const router = useRouter();
+
+const noMigration = computed(() => store.availability === "not-applicable" || store.response?.phase === "none");
+watch(
+  noMigration,
+  (none) => {
+    if (none) {
+      router.replace("/");
+    }
+  },
+  { immediate: true }
+);
 
 const offersCancel = computed(() => store.response?.available_actions.includes("cancel") ?? false);
-const backgroundSummary = computed(() => {
-  const counts = store.optionalCounts;
+const categoriesSummary = computed(() => {
+  const counts = store.allCounts;
   return [
     `${counts.done} of ${counts.total} Done`,
     counts.not_started ? `${counts.not_started} Not started` : "",
@@ -55,7 +66,7 @@ const staleText = computed(() => (store.isStale && store.lastLoadError ? `Last u
             </div>
           </div>
 
-          <NoData v-else-if="store.availability === 'not-applicable' || store.response?.phase === 'none'" message="This ServiceControl instance has no data migration." />
+          <template v-else-if="noMigration" />
 
           <section v-else-if="store.availability === 'forbidden'" class="state-panel" aria-labelledby="migration-forbidden">
             <h2 id="migration-forbidden">Access denied</h2>
@@ -71,17 +82,15 @@ const staleText = computed(() => (store.isStale && store.lastLoadError ? `Last u
           <div v-else-if="store.response" class="migration-page">
             <MigrationOverview />
 
-            <section v-if="store.optionalCategories.length > 0" class="background-copy" aria-labelledby="background-copy-heading">
-              <h2 id="background-copy-heading" class="section-heading">
-                <span>Background copy</span>
-                <span class="section-summary">{{ backgroundSummary }}</span>
+            <section v-if="store.orderedCategories.length > 0" class="categories" aria-labelledby="categories-heading">
+              <h2 id="categories-heading" class="section-heading">
+                <span>Categories</span>
+                <span class="section-summary">{{ categoriesSummary }}</span>
               </h2>
               <div class="category-list">
-                <CategoryRow v-for="category in store.optionalCategories" :key="category.category_id" :category="category" />
+                <CategoryRow v-for="category in store.orderedCategories" :key="category.category_id" :category="category" />
               </div>
             </section>
-
-            <RequiredCategoryTable v-if="store.requiredCategories.length > 0" />
 
             <CancelMigrationSection v-if="offersCancel" />
           </div>

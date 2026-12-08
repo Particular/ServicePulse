@@ -36,6 +36,8 @@ const message = computed<BannerMessage | null>(() => {
       return { title: "Data migration is being cancelled", description: "The remaining categories are being abandoned." };
     case "failed":
       return { title: needsAttention, description: failedSentence(namesIn("failed"), store.failedCanRetry) };
+    case "finished":
+      return { title: "Data migration finished", description: "Check the result and mark the migration complete on the Data migration page." };
     default:
       return null;
   }

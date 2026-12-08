@@ -158,7 +158,7 @@ Icon (16px) and label in one row, at least 40px high. States: default (chrome in
 
 ### Count badge and warning mark
 
-A danger pill with a number sits at the end of an item when that area has something needing action. A warning triangle marks degraded or misconfigured areas, such as Platform health, Configuration, and Usage. Data migration has an info mark until the migration finishes, or a warning mark when it needs attention. In the rail both move to the icon's top right corner.
+A danger pill with a number sits at the end of an item when that area has something needing action. A warning triangle marks degraded or misconfigured areas, such as Platform health, Configuration, and Usage. Data migration has an info mark until the user marks the finished migration complete, or a warning mark when it needs attention. In the rail both move to the icon's top right corner.
 
 ### Version strip
 
@@ -170,7 +170,7 @@ Carries license information only: for a valid trial license, a trial bar reading
 
 ### In-place confirmation
 
-A final action, one that cannot be undone, such as cancelling the data migration or abandoning a migration category, confirms in place. The control that starts it gives way to a panel in the same spot. The panel names what will happen and offers the action and a way back. Focus moves to the panel's heading, and the way back, or Escape, returns focus to the control. The rest of the page stays visible, so the user decides with its context in front of them. A confirmation that needs input, such as picking a date, uses a dialog. The component is `InlineConfirm`.
+A final action, one that cannot be undone, such as cancelling the data migration or abandoning a migration category, confirms in place. The control that starts it gives way to a panel in the same spot. The panel names what will happen and offers the action and a way back. Focus moves to the panel's heading, and the way back, or Escape, returns focus to the control. The rest of the page stays visible, so the user decides with its context in front of them. A confirmation that needs input, such as picking a date, uses a dialog. The component is `InlineConfirm`. It has a danger tone for loss and a neutral tone, with a primary confirm button, for a step that loses nothing, such as marking the migration complete.
 
 A final action that affects a whole page sits at the end of that page, after the content it affects, so the user reaches it only after reading that content.
 

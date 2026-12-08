@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { nextTick, ref } from "vue";
+import ActionButton from "@/components/ActionButton.vue";
+import InlineConfirm from "@/components/InlineConfirm.vue";
+import PermissionGate from "@/components/PermissionGate.vue";
+import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+
+const store = useDataMigrationStore();
+const confirming = ref(false);
+
+async function backOut() {
+  confirming.value = false;
+  await nextTick();
+  document.getElementById("migration-acknowledge")?.focus();
+}
+
+async function confirmAcknowledge() {
+  const succeeded = await store.acknowledge();
+  if (!succeeded) {
+    await backOut();
+    return;
+  }
+  confirming.value = false;
+}
+</script>
+
+<template>
+  <div class="acknowledge-section">
+    <InlineConfirm
+      v-if="confirming"
+      heading="Mark the migration complete?"
+      :heading-level="3"
+      tone="neutral"
+      confirm-label="Yes, mark it complete"
+      cancel-label="Not yet"
+      :loading="store.isInFlight('acknowledge')"
+      @confirm="confirmAcknowledge"
+      @cancel="backOut"
+    >
+      <p>The Data migration page and its nav item will no longer be available.</p>
+    </InlineConfirm>
+    <div v-else class="acknowledge-resting">
+      <p class="acknowledge-text">Once you have checked the result, mark the migration complete. That removes the Data migration page and its nav item.</p>
+      <PermissionGate :allowed="store.canAcknowledge" reason="You don't have permission to mark the migration complete.">
+        <ActionButton id="migration-acknowledge" variant="primary" :disabled="!store.canAcknowledge" :loading="store.isInFlight('acknowledge')" @click="confirming = true">Mark migration complete</ActionButton>
+      </PermissionGate>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.acknowledge-section {
+  margin-top: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e6ecec;
+}
+
+.acknowledge-resting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+}
+
+.acknowledge-text {
+  flex: 1 1 28rem;
+  min-width: 0;
+  margin: 0;
+  color: #354243;
+}
+</style>

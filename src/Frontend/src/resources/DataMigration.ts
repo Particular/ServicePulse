@@ -1,7 +1,7 @@
 export type MigrationPhase = "none" | "notStarted" | "waiting" | "copying" | "paused" | "cancelling" | "failed" | "finished";
 export type MigrationCopierRunState = "idle" | "running" | "stopping" | "stopped";
-export type MigrationAction = "start" | "pause" | "resume" | "retry" | "abandon" | "cancel";
-export type MigrationCategoryAction = Exclude<MigrationAction, "cancel">;
+export type MigrationAction = "start" | "pause" | "resume" | "retry" | "abandon" | "cancel" | "acknowledge";
+export type MigrationCategoryAction = Exclude<MigrationAction, "cancel" | "acknowledge">;
 export type MigrationCategoryKind = "required" | "optional";
 export type MigrationOperatorState = "notStarted" | "copying" | "paused" | "done" | "failed" | "abandoned";
 export type MigrationStoredState = "notStarted" | "inProgress" | "complete" | "completeWithErrors" | "halted" | "abandoned" | "blocked" | "paused";

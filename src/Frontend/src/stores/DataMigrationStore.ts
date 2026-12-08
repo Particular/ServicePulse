@@ -57,10 +57,10 @@ export const categoryActionRoutes = {
   abandon: ApiRoutes.abandonMigrationCategory,
 } as const satisfies Record<MigrationCategoryAction, unknown>;
 
-const migrationRoutes = [ApiRoutes.viewMigration, ...Object.values(categoryActionRoutes), ApiRoutes.cancelMigration, ApiRoutes.changeMigrationCopiesFrom];
+const migrationRoutes = [ApiRoutes.viewMigration, ...Object.values(categoryActionRoutes), ApiRoutes.cancelMigration, ApiRoutes.acknowledgeMigration, ApiRoutes.changeMigrationCopiesFrom];
 
-const emptyRequiredCounts: MigrationCategoryCounts = { total: 0, done: 0, abandoned: 0, failed: 0, copying: 0 };
-const emptyOptionalCounts: NormalizedMigrationStatus["optional"] = { ...emptyRequiredCounts, not_started: 0, paused: 0, copied_count: 0, skipped_count: 0, already_present_count: 0 };
+const emptyCategoryCounts: MigrationCategoryCounts = { total: 0, done: 0, abandoned: 0, failed: 0, copying: 0 };
+const emptyOptionalCounts: NormalizedMigrationStatus["optional"] = { ...emptyCategoryCounts, not_started: 0, paused: 0, copied_count: 0, skipped_count: 0, already_present_count: 0 };
 
 type ActionPostOutcome = { ok: true } | { ok: false; status: number | null; body: MigrationActionResponse | null };
 
@@ -78,7 +78,23 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const isStale = computed(() => availability.value === "unreachable" && response.value !== null);
   const categories = computed(() => response.value?.categories ?? []);
   const optionalCategories = computed(() => categories.value.filter((category) => category.kind === "optional"));
-  const requiredCategories = computed(() => categories.value.filter((category) => category.kind !== "optional"));
+  const orderedCategories = computed(() => orderCategories(categories.value));
+  const allCounts = computed(() => ({
+    total: categories.value.length,
+    done: countState(categories.value, "done"),
+    abandoned: countState(categories.value, "abandoned"),
+    failed: countState(categories.value, "failed"),
+    copying: countState(categories.value, "copying"),
+    paused: countState(categories.value, "paused"),
+    not_started: countState(categories.value, "notStarted"),
+  }));
+  const optionalRecords = computed(() => {
+    const rows = optionalCategories.value;
+    const processed = rows.reduce((sum, category) => sum + processedCount(category), 0);
+    const withTotal = rows.filter((category) => typeof category.source_total === "number" && category.source_total > 0);
+    const total = rows.reduce((sum, category) => sum + (withTotal.includes(category) ? (category.source_total as number) : processedCount(category)), 0);
+    return { processed, total, hasTotal: withTotal.length > 0, atLeast: withTotal.length < rows.length, visible: withTotal.length > 0 || processed > 0 };
+  });
   const outstanding = computed(() => optionalCategories.value.filter((category) => category.operator_state !== "done" && category.operator_state !== "abandoned"));
   const finished = computed(() => response.value?.phase === "finished");
   const copierStopped = computed(() => response.value?.copier.run_state === "stopped" && response.value.copier.has_error);
@@ -87,14 +103,14 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   // ServiceControl reports phase copying while any category copies, even when another is Failed
   const failedWhileCopying = computed(() => response.value?.phase === "copying" && failedCategories.value.length > 0);
   const severity = computed<MigrationSeverity>(() => {
-    if (!isLive.value || finished.value) {
+    if (!isLive.value) {
       return "none";
     }
 
     return response.value?.phase === "failed" || failedWhileCopying.value || copierStopped.value ? "warning" : "info";
   });
   const showNavItem = computed(() => isLive.value);
-  const showDashboardBanner = computed(() => isLive.value && !finished.value);
+  const showDashboardBanner = computed(() => isLive.value);
   const pollIntervalMs = computed(() => {
     if (availability.value === "forbidden") {
       return 0;
@@ -102,10 +118,10 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
 
     return isLive.value && !finished.value ? livePollIntervalMs : idlePollIntervalMs;
   });
-  const requiredCounts = computed(() => response.value?.required ?? emptyRequiredCounts);
   const optionalCounts = computed(() => response.value?.optional ?? emptyOptionalCounts);
 
   const canCancel = computed(() => (response.value?.available_actions.includes("cancel") ?? false) && canCall(ApiRoutes.cancelMigration));
+  const canAcknowledge = computed(() => (response.value?.available_actions.includes("acknowledge") ?? false) && canCall(ApiRoutes.acknowledgeMigration));
   const canCallCategoryAction = computed(() => (action: MigrationCategoryAction) => canCall(categoryActionRoutes[action]));
   const isInFlight = computed(
     () =>
@@ -274,6 +290,17 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     return false;
   }
 
+  async function acknowledge() {
+    const outcome = await postAction("migration/acknowledge", { action: "acknowledge", categoryId: null });
+    if (outcome.ok) {
+      useShowToast(TYPE.SUCCESS, "Migration marked complete", "The Data migration page and its nav item are removed.");
+      return true;
+    }
+
+    toastActionFailure("Could not mark the migration complete", outcome);
+    return false;
+  }
+
   const pause = (categoryId: string) => runCategoryAction(categoryId, "pause");
   const resume = (categoryId: string) => runCategoryAction(categoryId, "resume");
   const retry = (categoryId: string) => runCategoryAction(categoryId, "retry");
@@ -360,7 +387,9 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     isLive,
     isStale,
     optionalCategories,
-    requiredCategories,
+    orderedCategories,
+    allCounts,
+    optionalRecords,
     outstanding,
     finished,
     copierStopped,
@@ -371,9 +400,9 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     showNavItem,
     showDashboardBanner,
     pollIntervalMs,
-    requiredCounts,
     optionalCounts,
     canCancel,
+    canAcknowledge,
     canCallCategoryAction,
     isInFlight,
     canChangeCopiesFromRoute,
@@ -389,9 +418,50 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     retry,
     abandon,
     cancel,
+    acknowledge,
     changeCopiesFrom,
   };
 });
+
+function countState(categories: NormalizedMigrationCategory[], state: NormalizedMigrationCategory["operator_state"]) {
+  return categories.filter((category) => category.operator_state === state).length;
+}
+
+function orderRank(category: NormalizedMigrationCategory) {
+  switch (category.operator_state) {
+    case "failed":
+      return 0;
+    case "copying":
+      return 1;
+    case "paused":
+      return 2;
+    case "notStarted":
+      return 3;
+    default:
+      return 4;
+  }
+}
+
+function newestFirst(first: string | null, second: string | null) {
+  if (first === null || second === null) {
+    return first === second ? 0 : first === null ? 1 : -1;
+  }
+  return Date.parse(second) - Date.parse(first);
+}
+
+function orderCategories(categories: NormalizedMigrationCategory[]) {
+  return categories
+    .map((category, index) => ({ category, index, rank: orderRank(category) }))
+    .sort((first, second) => {
+      const byRank = first.rank - second.rank;
+      if (byRank !== 0) {
+        return byRank;
+      }
+      const byTime = first.rank === 4 ? newestFirst(first.category.settled_at, second.category.settled_at) : newestFirst(first.category.started_at, second.category.started_at);
+      return byTime !== 0 ? byTime : first.index - second.index;
+    })
+    .map((entry) => entry.category);
+}
 
 function copiesFromRefusalFallback(status: number) {
   switch (status) {

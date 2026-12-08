@@ -6,18 +6,19 @@ For the shared frontend mock and Vitest workflow, see `docs/frontend/testing-bas
 
 ## Overview
 
-A primary ServiceControl instance that moves from RavenDB to SQL copies its data in two phases. `--start-data-migration` copies the required categories while ServiceControl is stopped. ServiceControl then opens on SQL and copies the background categories (`kind: "optional"` in the API) while it runs. ServicePulse can reach ServiceControl only after the required phase, so the live work it shows is the background copy, and the required phase is history.
+A primary ServiceControl instance that moves from RavenDB to SQL copies its data in two phases. `--start-data-migration` copies the required categories while ServiceControl is stopped. ServiceControl then opens on SQL, starts the background categories (`kind: "optional"` in the API) itself, and copies them while it keeps running. ServicePulse can reach ServiceControl only after the required phase, so the live work it shows is the background copy, and the required phase is history. A category that ServiceControl has not started, for example one that this version cannot copy, stays Not started and offers Start or Abandon.
 
 ServicePulse:
 
 - reads `GET /api/migration`
-- acts on one background category with `POST /api/migration/categories/{categoryId}/start`, `/pause`, `/resume`, `/retry` and `/abandon`, on the whole migration with `POST /api/migration/cancel`, and on a category's copy date with `PUT /api/migration/categories/{categoryId}/copies-from`
+- acts on one background category with `POST /api/migration/categories/{categoryId}/start`, `/pause`, `/resume`, `/retry` and `/abandon`, on the whole migration with `POST /api/migration/cancel` and `POST /api/migration/acknowledge`, and on a category's copy date with `PUT /api/migration/categories/{categoryId}/copies-from`
 - calls these routes on the primary instance only, following `docs/platform-topology.md`
 - keeps the answer in `DataMigrationStore`, which derives availability, severity, the poll interval and what the user may do
 - polls from the side bar, so the nav item and the Dashboard banner work on every view
 - renders whatever `kind`, `copy_range` and `available_actions` the API reports, and never decides from a category id which categories are required, copied in the background, have a date, or offer an action
+- starts no category on its own: ServiceControl auto-starts them, and the page offers Start only when a category lists it
 
-An administrator controls each background category on its own row: Start, Pause, Resume, Retry and Abandon. Cancel, at the end of the page, abandons every unfinished category at once. ServiceControl lists the actions that apply to each category in its `available_actions`, and the page offers only those.
+An administrator controls each background category on its own row: Start, Pause, Resume, Retry and Abandon. Cancel, at the end of the page, abandons every unfinished category at once. Once the migration is finished, "Mark migration complete" takes the place of Cancel and removes the page and the nav item. ServiceControl lists the actions that apply to each category and to the migration in its `available_actions`, and the page offers only those.
 
 ## Availability
 
@@ -25,13 +26,13 @@ An administrator controls each background category on its own row: Start, Pause,
 
 | Answer | `availability` | Nav item | Dashboard banner | Page | Poll |
 |--------|----------------|----------|------------------|------|------|
-| 200 with a phase other than `none` | `available` | Shown | Shown until the phase is `finished` | The migration | 5 s, 60 s once finished |
-| 200 with phase `none` | `not-applicable` | Hidden | Hidden | `NoData` | 60 s |
-| 501, from a primary that stores data in RavenDB | `not-applicable` | Hidden | Hidden | `NoData` | 60 s |
+| 200 with a phase other than `none`, including `finished` until the user marks it complete | `available` | Shown | Shown | The migration | 5 s, 60 s once finished |
+| 200 with phase `none`, which includes a migration that was marked complete | `not-applicable` | Hidden | Hidden | Redirects to the root | 60 s |
+| 501, from a primary that stores data in RavenDB | `not-applicable` | Hidden | Hidden | Redirects to the root | 60 s |
 | 404, from a ServiceControl without the API | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
 | No request: the manifest lists none of the migration routes | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
 | 403, or no request because the manifest denies `GET /api/migration` and lists another migration route | `forbidden` | Hidden | Hidden | An access-denied message | Stopped |
-| Any other failure after an answer with a migration | `unreachable` | Shown | Shown until the phase is `finished` | The last known state with a stale-data line | 5 s, 60 s once finished |
+| Any other failure after an answer with a migration | `unreachable` | Shown | Shown | The last known state with a stale-data line | 5 s, 60 s once finished |
 | Any other failure with no earlier answer with a migration | `unreachable` | Hidden | Hidden | An error panel | 60 s |
 
 The nav item, the banner and the 5 s poll follow `isLive`: the last answer had a phase other than `none`, and `availability` is `available` or `unreachable`. A failed poll after a live answer keeps all three, and `isStale` shows the stale-data line (`role="status"`), so an operator can tell a stalled copy from a lost connection. After a 403 from ServiceControl, the store sends no further request until the page reloads.
@@ -45,18 +46,18 @@ Nothing shows before the first answer, so on an instance with a migration the na
 | Severity | When | Nav mark | Banner |
 |----------|------|----------|--------|
 | `warning` | Phase `failed`, phase `copying` with a Failed category, or the copier stopped with an error (`copier.run_state` is `stopped` and `copier.has_error` is true) | Warning | Warning style |
-| `info` | Phases `notStarted`, `waiting`, `paused` and `cancelling`, and phase `copying` with no Failed category | Info | Info style |
-| `none` | Phase `finished`, and every availability that is not live | No mark | Hidden |
+| `info` | Phases `notStarted`, `waiting`, `paused`, `cancelling` and `finished`, and phase `copying` with no Failed category | Info | Info style |
+| `none` | Every availability that is not live | No mark | Hidden |
 
 ServiceControl picks the phase from the unfinished background categories in this order: `copying` when any category it can copy is Copying, then `failed`, `paused`, `waiting` for categories that this version cannot copy, and `notStarted`. The phase stays `copying` when one category is Failed and another still copies. The store's `failedWhileCopying` detects that case, so the nav item, the banner and the overview warn about the Failed category before the remaining copy finishes. While a cancel is pending, a Failed category stays at info, because the cancel abandons it.
 
-There is no danger level. Nothing in the migration makes ServiceControl unavailable, and Platform health reserves danger for that. The nav item stays visible without a mark after the migration finishes.
+There is no danger level. Nothing in the migration makes ServiceControl unavailable, and Platform health reserves danger for that. A finished migration keeps the info mark and the banner until the user marks it complete, because the user still has to check the result. After that ServiceControl answers with phase `none`, and both disappear.
 
 ## Nav item and Dashboard banner
 
 `DataMigrationMenuItem` follows Platform health in `NavigationSideBar.vue`. It renders when `showNavItem` is true and the user may call `GET /api/migration`. It has the `faDatabase` icon and the label "Data migration" in a `.side-bar-label`, so it follows the rail and drawer rules in `docs/frontend/navigation-shell.md`. The severity mark has a tooltip, and a hidden element that the link references with `aria-describedby` names the state, because the `ExclamationMark` icon has no text.
 
-`DataMigrationBanner` is the first element in the first row inside `LicenseNotExpired` on the Dashboard. It is a wrapper with `role="status"` that stays mounted and swaps its content, because screen readers often do not announce a live region that is inserted together with its content. It renders `PageBanner` with the severity above and `actionTo` set to the Data migration page. It cannot be dismissed, and it hides when the migration finishes.
+`DataMigrationBanner` is the first element in the first row inside `LicenseNotExpired` on the Dashboard. It is a wrapper with `role="status"` that stays mounted and swaps its content, because screen readers often do not announce a live region that is inserted together with its content. It renders `PageBanner` with the severity above and `actionTo` set to the Data migration page. It cannot be dismissed. It hides when ServiceControl answers with phase `none`, which happens once the user has marked the finished migration complete.
 
 | State | Severity | Title | Description |
 |-------|----------|-------|-------------|
@@ -65,15 +66,16 @@ There is no danger level. Nothing in the migration makes ServiceControl unavaila
 | `copying` | info | Data migration in progress | ServiceControl is copying data from RavenDB in the background. {done} of {total} categories done. |
 | `paused` | info | Data migration paused | {Categories} is paused. RavenDB keeps deleting data older than its retention while a category is paused; whatever expires before the copy reaches it is not copied. |
 | `cancelling` | info | Data migration is being cancelled | The remaining categories are being abandoned. |
+| `finished` | info | Data migration finished | Check the result and mark the migration complete on the Data migration page. |
 | `failed` | warning | Data migration needs attention | {Categories} is Failed. Retry or abandon it, or cancel the remaining migration. |
 | `copying` with a Failed category | warning | Data migration needs attention | {Categories} is Failed. Retry or abandon it, or cancel the remaining migration. ServiceControl keeps copying the other categories in the background. |
 | Copier stopped with an error | warning | Data migration cannot reach RavenDB | The background copy stopped. Resume the category to try again, or cancel the remaining migration. |
 
-`{Categories}` names the categories in that state, and the verb and pronoun agree with their number: "Event log and Archived and resolved failed messages are Failed. Retry or abandon them". The Failed sentence offers Retry only when a Failed category lists `retry` in `available_actions`. The event log cannot be retried, so a Failed event log on its own reads "Event log is Failed. Abandon it, or cancel the remaining migration." `{done}`, `{not started}` and `{total}` come from the background category counts. An earlier copy date that reopens a Done category lowers `{done}` by one. In `waiting`, no remaining background category can be copied with the running build or configuration, so the banner does not say that ServiceControl is copying.
+`{Categories}` names the categories in that state, and the verb and pronoun agree with their number: "Event log and Archived and resolved failed messages are Failed. Retry or abandon them". The Failed sentence offers Retry only when a Failed category lists `retry` in `available_actions`. The event log cannot be retried, so a Failed event log on its own reads "Event log is Failed. Abandon it, or cancel the remaining migration." `{done}`, `{not started}` and `{total}` come from the background (optional) category counts. An earlier copy date that reopens a Done category lowers `{done}` by one. In `waiting`, no remaining background category can be copied with the running build or configuration, so the banner does not say that ServiceControl is copying.
 
 ## Page behavior
 
-`DataMigrationView.vue` follows `PlatformHealthView.vue`: a container and a header row that stacks under 600 px. When a migration is live, the page shows the overview, the background copy, the offline copy and, when ServiceControl offers it, the cancel section, in that order. Live work comes first, following "problems first" in `docs/PRODUCT.md`. Cancel comes last because it is final and should be a considered step, not the first control on the page.
+`DataMigrationView.vue` follows `PlatformHealthView.vue`: a container and a header row that stacks under 600 px. When a migration is live, the page shows the overview, the list of categories and, when ServiceControl offers it, the cancel section, in that order. Live work comes first, following "problems first" in `docs/PRODUCT.md`. Cancel comes last because it is final and should be a considered step, not the first control. Acknowledge sits in the overview instead, because once the migration is finished it is the only step left.
 
 ### Overview
 
@@ -81,6 +83,7 @@ There is no danger level. Nothing in the migration makes ServiceControl unavaila
 
 - the phase line, with `StatusIcon` and text
 - the detail sentence from the table below, when the phase has one
+- the records line, when it applies (see "Counts and the records line")
 - one line with the start time and the last progress
 - the copier's error, when `copier.has_error` is true
 
@@ -96,7 +99,7 @@ There is no danger level. Nothing in the migration makes ServiceControl unavaila
 | `finished` | Migration finished | Every category was copied, or {names} was abandoned |
 | Copier stopped with an error, in any phase | The background copy stopped | It stopped on an error. Resume the category to try again, or cancel the remaining migration. |
 
-The finished and cancelling texts add "Copy dates can no longer change." when any category has `copy_range`. When the phase is `finished`, the overview also links to the ServiceControl documentation for `--migration-verify`.
+The finished and cancelling texts add "Copy dates can no longer change." when any category has `copy_range`.
 
 ### Cancel
 
@@ -111,13 +114,43 @@ Cancel sits in `PermissionGate`, with the inner button disabled when the user ma
 
 Focus moves to the warning's heading when it appears. "Keep migrating" or Escape restores the section and returns focus to the Cancel button. While the request runs, the confirm button shows its loading state. After a successful cancel, focus moves to the phase line, because the section unmounts. After a failure, the section returns and focus moves to the Cancel button.
 
-### Background copy
+### Acknowledge
 
-The section heading "Background copy" carries the background category counts, for example "0 of 4 Done, 4 Not started" or "3 of 4 Done, 1 Paused". Below it, the page renders one `CategoryRow` per category with `kind: "optional"`, in server order, as rows of one list. A row shows only what its state needs, so a Done category takes one line, and the rest sits behind a Details toggle.
+`MigrationOverview` renders `AcknowledgeMigrationSection` at the bottom of the overview box, below a divider, when `available_actions` lists `acknowledge`. ServiceControl lists it when the phase is `finished` and the user has not yet marked it complete, and it does not offer cancel then, so the page never shows both. The overview's phase line "Migration finished" heads it, so the section has no heading of its own. It reads "Once you have checked the result, mark the migration complete. That removes the Data migration page and its nav item.", next to a primary `ActionButton` "Mark migration complete".
 
-Each row always shows:
+It sits in `PermissionGate`, with the button disabled when the user may not call `POST /api/migration/acknowledge`. It confirms in place with a neutral `InlineConfirm`, because nothing is lost:
 
-- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Paused, Done, Failed or Abandoned), a summary such as "3,410 copied, 12 skipped" once the category has started, the Details toggle and the category actions (see "Category actions"); `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it
+- heading: "Mark the migration complete?"
+- body: "The Data migration page and its nav item will no longer be available."
+- buttons: "Yes, mark it complete" and "Not yet"
+
+Focus moves to the warning's heading when it appears. "Not yet" or Escape restores the section and returns focus to the button. While the request runs, the confirm button shows its loading state. After a failure, the section returns and focus moves to the button. After a success, the store refreshes, ServiceControl answers with phase `none`, and the page redirects to the root.
+
+### Categories
+
+One section lists every category the API reports, required and optional, under the heading "Categories". The heading carries the counts over all categories, for example "18 of 19 Done, 1 Copying" (Done, Not started, Copying, Paused, Failed and Abandoned, in that order, leaving out zero counts). Each category is a `CategoryRow` in one list. A row takes the state it needs, so a Done category takes one line.
+
+#### Order
+
+The list orders rows by state, then by time:
+
+1. Failed
+2. Copying
+3. Paused
+4. Not started
+5. Done and Abandoned together
+
+Rows in the first four groups sort by `started_at`, newest first, with rows without one last. Done and Abandoned rows sort by `settled_at`, newest first, so the oldest Done category is at the bottom. Rows that tie keep the server order. `DataMigrationStore.orderedCategories` holds the order, so a poll that changes a state moves the row.
+
+#### Required rows
+
+A row for a category without `kind: "optional"`, including one without a `kind` such as `RetryBatchHistory`, shows its label, its `StateBadge`, normally Done, and the Details toggle, with the same counts and times as an optional row. It has no summary, no progress bar and no actions, because ServiceControl copied it before ServicePulse could reach it.
+
+#### Optional rows
+
+An optional row always shows:
+
+- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Paused, Done, Failed or Abandoned), a summary once the category has started (see "Counts and the records line"), the Details toggle and the category actions (see "Category actions"); `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it
 - the "Copies from" row of the copy dates section when the category has `copy_range` (see "Copy dates")
 
 It adds, when they apply:
@@ -131,6 +164,30 @@ The Details toggle is a button named "Details for {label}" with `aria-expanded` 
 - the progress sentence from the "Progress" table in "Copy dates"
 - the copied, skipped and already present counts, and the started, last progress and settled times, with `AdaptiveTimestamp` and `TimeSince`
 - the skip reasons, when there are any; a benign reason reads "(harmless)"
+
+#### Counts and the records line
+
+`processed` is `copied_count + skipped_count + already_present_count`, as `processedCount()` computes it. Numbers use the locale format.
+
+The summary of an optional row depends on its state:
+
+| State | Summary |
+|-------|---------|
+| Copying, Paused, Failed, or Abandoned after it started | "{processed} of {source_total}" when `source_total` is a number above zero, "{processed} copied" otherwise |
+| Not started | "0 of {source_total}" when `source_total` is a number above zero, nothing otherwise |
+| Done | Only the skipped count, since the copy is complete |
+| Abandoned before it started | Nothing |
+
+Every summary that shows a count appends ", {skipped} skipped" when `skipped_count` is above zero, and a Done row shows "{skipped} skipped" on its own. The counts stay in Details for every row.
+
+`MigrationOverview` adds one records line over the optional categories: `DataMigrationStore.optionalRecords` sums `processed` over every optional row. The total adds each row's `source_total`, or its `processed` count when it has none, so the total is never below what was processed.
+
+| Optional rows | Line |
+|---------------|------|
+| Every row has a total | {processed} of {total} records |
+| Some row has no total | {processed} of at least {total} records |
+| No row has a total, and something was processed | {processed} records copied |
+| No row has a total, and nothing was processed | No line |
 
 ### Category actions
 
@@ -150,7 +207,7 @@ No category offers an action while the migration is cancelling or finished.
 
 What each button does:
 
-- Start, on a category without `copy_range`, starts it at once. On a category with `copy_range`, it opens the start dialog to pick the day it copies from (see "The start dialog").
+- Start appears only on a category that ServiceControl has not started. Start, on a category without `copy_range`, starts it at once. On a category with `copy_range`, it opens the start dialog to pick the day it copies from (see "The start dialog").
 - Pause, Resume and Retry run at once. Retry copies a Failed category again from the start and keeps its date.
 - Abandon confirms in place. The row's action buttons give way to an `InlineConfirm` below the row header, with the heading "Abandon {label}?", the body "The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.", and the buttons "Yes, abandon it" and "Don't abandon". Focus moves to its heading. "Don't abandon" or Escape restores the buttons and returns focus to Abandon.
 
@@ -160,7 +217,8 @@ The store posts to `migration/categories/{categoryId}/{action}`, with the id URL
 
 - A successful Abandon shows the success toast "Category abandoned" with "{label} is abandoned. The rows it copied stay in SQL." Start, Pause, Resume and Retry show no toast, because the row shows the new state.
 - A successful Cancel shows the success toast "Migration cancelled".
-- A 409 refreshes the status and shows an info toast with the server's reason, or "The migration changed before the request arrived." when it has none. The title is "Could not {action} {label}", or "Could not cancel the migration".
+- A successful acknowledge shows the success toast "Migration marked complete".
+- A 409 refreshes the status and shows an info toast with the server's reason, or "The migration changed before the request arrived." when it has none. The title is "Could not {action} {label}", "Could not cancel the migration" or "Could not mark the migration complete".
 - A network error, and any 5xx except 501, refresh the status. A network error shows the error toast "ServiceControl could not be reached. Try again." under the same title.
 - Any other failure shows an error toast with the server's reason, or "ServiceControl did not accept the request. Try again."
 - A 403 shows only the "Forbidden" toast that `authFetch` raises.
@@ -187,10 +245,6 @@ The row renders the `ProgressBar` (`role="progressbar"` with `aria-valuemin`, `a
 
 The row shows "About {duration} left" next to the percentage, "Less than a minute left" under a minute, and nothing when the store returns undefined. Rows cost differently per category, so the running category's rate gives no estimate for the others, including those that have not started. The text has no live region of its own, so screen readers are not interrupted on every poll.
 
-### Offline copy
-
-`RequiredCategoryTable` lists every category without `kind: "optional"`, including rows without a `kind` such as `RetryBatchHistory`, with state, counts and settled time. A button with `aria-expanded` and `aria-controls` collapses it. It starts collapsed when every row is Done and expanded otherwise.
-
 ## Copy dates
 
 A background category with a window, such as the event log or archived and resolved failed messages, has a copies-from date: rows older than it are not copied. The administrator picks the date when they start the category. The default is the earliest date ServiceControl accepts, one retention period before the current UTC day. After the start, an administrator moves the date in either direction until the whole background copy is finished.
@@ -199,7 +253,7 @@ The copy walks each background category from the newest row to the oldest, and n
 
 ### Where it shows
 
-`CategoryCopiesFrom` renders on a background category row when the category has `copy_range`, below the progress bar. That field alone decides it. ServiceControl sends it only for categories with a window. Other background categories, required categories, rows without a `kind`, and every category from a ServiceControl that predates the field have no `copy_range`, so they show no section and need no version check. The section is not on the Dashboard banner, the nav item or the required categories table.
+`CategoryCopiesFrom` renders on an optional category row when the category has `copy_range`, below the progress bar. That field alone decides it. ServiceControl sends it only for categories with a window. Other optional categories, required categories, rows without a `kind`, and every category from a ServiceControl that predates the field have no `copy_range`, so they show no section and need no version check. The section is not on the Dashboard banner, the nav item or the required rows.
 
 The section is a `<dl>` with a "Copies from" row. The row passes `show-progress="false"`, so the "Progress" sentence below shows in the row's Details instead. Each date is a `<time datetime>` whose tooltip shows both zones. At phone width each label stacks above its value, and the button wraps below the date.
 
@@ -382,11 +436,12 @@ ServicePulse gates each control on its route with `canCall` and the `my/routes` 
 | `POST /api/migration/categories/{categoryId}/retry` | `retryMigrationCategory` | `error:migration:manage` | admin | Retry |
 | `POST /api/migration/categories/{categoryId}/abandon` | `abandonMigrationCategory` | `error:migration:manage` | admin | Abandon |
 | `POST /api/migration/cancel` | `cancelMigration` | `error:migration:manage` | admin | Cancel |
+| `POST /api/migration/acknowledge` | `acknowledgeMigration` | `error:migration:manage` | admin | Mark migration complete |
 | `PUT /api/migration/categories/{categoryId}/copies-from` | `changeMigrationCopiesFrom` | `error:migration:manage` | admin | Change date |
 
 ServiceControl sends `last_error` and `copier.last_error` only to callers with `error:migration:manage`, because the text can contain the RavenDB URL and data directory. Every caller gets `has_error`.
 
-The User Permissions page under Configuration has a "Data migration" group after "Event log", with View, Start, Pause, Resume, Retry, Abandon, Cancel and Change dates. The group is hidden when `availability` is `not-applicable` or `unsupported`. The manifest lists the routes on instances without a migration too, and a manifest from a ServiceControl that predates the API lists none of them, which would otherwise show every capability as not allowed.
+The User Permissions page under Configuration has a "Data migration" group after "Event log", with View, Start, Pause, Resume, Retry, Abandon, Cancel, Mark complete and Change dates. The group is hidden when `availability` is `not-applicable` or `unsupported`. The manifest lists the routes on instances without a migration too, and a manifest from a ServiceControl that predates the API lists none of them, which would otherwise show every capability as not allowed.
 
 ## Polling
 
@@ -406,7 +461,7 @@ Start from the shared workflow in `docs/frontend/testing-basics.md`, then start 
 VITE_MOCK_SCENARIO=data-migration npm run dev:mocks
 ```
 
-The scenario starts in `copying`. On top of `serviceControlWithMonitoring` it serves `GET /api/migration`, the five category action routes, the cancel route and the PUT route from a mock state. Every other scenario answers `GET /api/migration` with phase `none`, so the nav item and the banner stay hidden there.
+The scenario starts in `copying`. On top of `serviceControlWithMonitoring` it serves `GET /api/migration`, the five category action routes, the cancel and acknowledge routes and the PUT route from a mock state. Every optional category that has started and can be copied gets a total in every scenario except `copying-without-totals` and `copying-missing-total`. Every other scenario answers `GET /api/migration` with phase `none`, so the nav item and the banner stay hidden there.
 
 ### Runtime helpers
 
@@ -447,8 +502,9 @@ window.__dataMigration.removeRetention("ArchivedAndResolvedFailedMessages")
 | `none` | No migration: 200 with phase `none` |
 | `not-started` | No background category started; each offers Start and Abandon, and the two with a window are locked with `categoryNotStarted` |
 | `waiting` | Four categories this version cannot copy: two started and waiting, two not started that offer only Abandon |
-| `copying` | Default: three categories Done, archived and resolved failed messages running with a total and a rate |
-| `copying-without-totals` | As `copying`, without `source_total` |
+| `copying` | Default: ServiceControl has auto-started every optional category, with dates from the earliest accepted. Three are Done and archived and resolved failed messages runs with a rate. Every started optional category has a total |
+| `copying-without-totals` | As `copying`, without `source_total` on any category |
+| `copying-missing-total` | As `copying`, but archived and resolved failed messages has no total, so the overview reads "of at least" and the row reads "copied" |
 | `paused` | Archived and resolved failed messages paused, with no rate |
 | `cancelling` | Cancel requested, dates locked with `copyCancelling` |
 | `failed` | Manager view: a Failed event log that offers only Abandon, locked with `categoryFailed` and showing `last_error`, and a Failed category that offers Retry |
@@ -456,8 +512,9 @@ window.__dataMigration.removeRetention("ArchivedAndResolvedFailedMessages")
 | `failed-while-copying` | As `copying`, but the event log is Failed and offers only Abandon, as in `failed` |
 | `source-unreachable` | Manager view: copier stopped with an error, and the running category offers Pause, Resume and Abandon |
 | `source-unreachable-reader` | As `source-unreachable`, without `copier.last_error` |
-| `finished` | Finished with one category abandoned, dates locked with `copyFinished` |
-| `finished-all-done` | Finished with every category Done |
+| `finished` | Finished with one category abandoned, dates locked with `copyFinished`, and no `acknowledge` listed |
+| `finished-to-acknowledge` | As `finished`, with `acknowledge` in `available_actions`; a successful acknowledge answers with phase `none` |
+| `finished-all-done` | Finished with every category Done; the mock lists `acknowledge`, as it does after any cancel or settle that finishes the migration |
 | `not-supported` | 501 |
 | `older-service-control` | 404 |
 | `forbidden` | 403 |
@@ -471,7 +528,10 @@ window.__dataMigration.removeRetention("ArchivedAndResolvedFailedMessages")
 | Start without a date, and the start dialog | `setScenario("not-started")`, then Start on group comments, which starts at once, and Start on the event log, which opens the dialog |
 | Abandon | Click Abandon on a row and confirm |
 | Retry | `setScenario("failed")`, then click Retry on archived and resolved failed messages |
-| Cancel dialog and the finished page | Click Cancel, confirm, then call `advance()` |
+| Cancel confirmation and the finished page | Click Cancel, confirm, then call `advance()` |
+| Order of the list | `setScenario("failed-while-copying")`: the Failed row is above the Copying one and the Done rows follow, newest first |
+| Counts and the records line | The default scenario, then `setScenario("copying-missing-total")` |
+| Acknowledge | `setScenario("finished-to-acknowledge")`, click Mark migration complete and confirm; the page redirects to the root and the nav item goes away. The Dashboard banner shows "Data migration finished" until then |
 | Percentage and time left | Call `advance()` a few times; `setSourceTotal(id, null)` hides both |
 | Failed categories and their actions | `setScenario("failed")`, and `setScenario("failed-reader")` for the text without `last_error` |
 | Warning for a Failed category while another copies | `setScenario("failed-while-copying")` |
@@ -496,7 +556,7 @@ A check against a real ServiceControl needs a Debug build started with `SERVICEC
 
 | File | Type | Description |
 |------|------|-------------|
-| `src/Frontend/src/stores/DataMigrationStore.spec.ts` | Component/unit | Availability, severity, poll intervals, category actions, cancel and their toasts, the start results, the PUT and its results, percentage, time left and `isLastOutstanding` |
+| `src/Frontend/src/stores/DataMigrationStore.spec.ts` | Component/unit | Availability, severity, poll intervals, the category order, the counts over all categories, the records line, category actions, cancel, acknowledge and their toasts, the start results, the PUT and its results, percentage, time left and `isLastOutstanding` |
 | `src/Frontend/src/components/datamigration/copiesFrom.spec.ts` | Unit | Days and instants per zone, the clamp to `earliest`, direction, validation, `formatCopiesFrom`, the row texts, the lock sentences and the "What happens" lines |
 | `src/Frontend/src/components/datamigration/migrationText.spec.ts` | Unit | The not-copyable notes and the phase sentences |
 | `src/Frontend/src/components/datamigration/CategoryCopiesFrom.spec.ts` | Component | Row texts, including a category not started or abandoned before it started, the sentences in place of the button, and focus to the heading |
@@ -504,20 +564,22 @@ A check against a real ServiceControl needs a Debug build started with `SERVICEC
 | `src/Frontend/src/components/datamigration/ChangeCopiesFromDialog.spec.ts` | Component | Focus, bounds, the unedited draft, the lines and labels, the sent instant, errors and the changed-underneath line |
 | `src/Frontend/src/components/datamigration/DataMigrationMenuItem.spec.ts` | Component | Visibility, marks and the hidden state text |
 | `src/Frontend/src/components/datamigration/DataMigrationBanner.spec.ts` | Component | Copy and severity per state, the link and the hidden states |
-| `src/Frontend/src/views/DataMigrationView.spec.ts` | Component | Availability states, the stale-data line, the overview per phase, progress ARIA, the percentage and time left rules, category actions and their permissions, the abandon and cancel dialogs, and focus after an action |
+| `src/Frontend/src/views/DataMigrationView.spec.ts` | Component | Availability states, the stale-data line, the overview per phase, the one list and its order, required rows, the counts and the records line, progress ARIA, the percentage and time left rules, category actions and their permissions, the abandon, cancel and acknowledge confirmations, and focus after an action |
+| `src/Frontend/src/components/InlineConfirm.spec.ts` | Component | The group and its heading, focus, confirm, cancel and Escape, loading, and the tone |
 | `src/Frontend/src/components/ProgressBar.spec.ts` | Component | ARIA values, clamping and value text |
 | `src/Frontend/src/components/StateBadge.spec.ts` | Component | Variants and button mode |
 | `src/Frontend/src/components/PageBanner.spec.ts` | Component | Severity, `actionTo` and `role` |
 | `src/Frontend/src/components/EventLogItem.spec.ts` | Component | The `Migration` icon and navigation |
-| `src/Frontend/test/specs/datamigration/menu-item.spec.ts` | Application | When the nav item shows, and its marks |
-| `src/Frontend/test/specs/datamigration/dashboard-banner.spec.ts` | Application | The banner per state and its link |
-| `src/Frontend/test/specs/datamigration/viewing-migration-progress.spec.ts` | Application | The page per state, including progress as dates and the not-copyable note |
+| `src/Frontend/test/specs/datamigration/menu-item.spec.ts` | Application | When the nav item shows, and its marks, including info once finished |
+| `src/Frontend/test/specs/datamigration/dashboard-banner.spec.ts` | Application | The banner per state, including finished, and its link |
+| `src/Frontend/test/specs/datamigration/viewing-migration-progress.spec.ts` | Application | The page per state, the order of the list, required rows, "x of y" and the records line, and progress as dates and the not-copyable note |
 | `src/Frontend/test/specs/datamigration/starting-categories.spec.ts` | Application | One-click Start, the start dialog, its refusals and the locked state |
 | `src/Frontend/test/specs/datamigration/pausing-and-resuming.spec.ts` | Application | Pause, Resume, Resume after the copier stopped on an error, and refused requests |
 | `src/Frontend/test/specs/datamigration/retrying-and-abandoning.spec.ts` | Application | Retry, the abandon dialog, and a category abandoned before it started |
-| `src/Frontend/test/specs/datamigration/cancelling-the-migration.spec.ts` | Application | The cancel dialog and the finished page |
+| `src/Frontend/test/specs/datamigration/cancelling-the-migration.spec.ts` | Application | The cancel confirmation and the finished page |
+| `src/Frontend/test/specs/datamigration/acknowledging-the-migration.spec.ts` | Application | Acknowledge offered only when listed, the in-place confirmation, backing out, success removing the page, the nav item and the banner, and a refused request |
 | `src/Frontend/test/specs/datamigration/changing-copy-dates.spec.ts` | Application | Later and earlier dates, locks, the finishing case, refusals and unconfirmed changes |
-| `src/Frontend/test/specs/datamigration/permissions.spec.ts` | Application | Denied routes, including users who see dates but cannot change them, users with only some actions, and a manifest from a ServiceControl that predates the API |
+| `src/Frontend/test/specs/datamigration/permissions.spec.ts` | Application | Denied routes, including the disabled acknowledge button and users who see dates but cannot change them, users with only some actions, and a manifest from a ServiceControl that predates the API |
 
 The application specs share questions and actions under `test/specs/datamigration/questions/` and `test/specs/datamigration/actions/`. The mock modules have no spec of their own, because CI runs only the specs under `src` and `test/specs`. The store and application specs exercise the status helpers in `test/preconditions/dataMigration.ts` through the preconditions.
 
@@ -526,9 +588,9 @@ The application specs share questions and actions under `test/specs/datamigratio
 Application specs build state with the preconditions in `test/preconditions/dataMigration.ts`. Each one is curried, so call it with parentheses, as in `driver.setUp(precondition.hasDataMigrationPaused())`.
 
 - `hasNoDataMigration()` is a default in `serviceControlWithMonitoring` and in the `platformCapabilities` scenarios that build their own handler lists. Without a migration precondition, a spec logs an unhandled `GET migration` and the store becomes unreachable.
-- Status: `hasDataMigrationStatus(status)`, `hasDataMigrationNotStarted()`, `hasDataMigrationWaiting()`, `hasDataMigrationCopying({ withTotals })`, `hasDataMigrationPaused()`, `hasDataMigrationCancelling()`, `hasDataMigrationFailedOptionalCategory({ reader })`, `hasDataMigrationFailedWhileCopying()`, `hasDataMigrationSourceUnreachable({ reader })` and `hasDataMigrationFinished({ abandoned })`.
+- Status: `hasDataMigrationStatus(status)`, `hasDataMigrationNotStarted()`, `hasDataMigrationWaiting()`, `hasDataMigrationCopying({ withTotals })`, `hasDataMigrationPaused()`, `hasDataMigrationCancelling()`, `hasDataMigrationFailedOptionalCategory({ reader })`, `hasDataMigrationFailedWhileCopying()`, `hasDataMigrationSourceUnreachable({ reader })` and `hasDataMigrationFinished({ abandoned })`. `hasDataMigrationStatus(createMigrationStatusFor("copying-missing-total"))` and `createMigrationStatusFor("finished-to-acknowledge")` build the scenarios with a missing total and with `acknowledge` listed.
 - Other answers: `hasDataMigrationNotSupported()` (501), `hasOlderServiceControlWithoutMigration()` (404) and `hasDataMigrationForbidden()` (403).
-- Actions: `hasDataMigrationActions()` records each request as `{ action, categoryId, body }` and changes a shared status, and a cancel finishes on the next GET. It offers and accepts the actions that ServiceControl's `MigrationCheckpointRules` gives for the phase, each category and a stopped copier, and refuses the others with the same outcomes. `hasDataMigrationActionFailing(action, status, body?)` refuses one action on every category, and `hasDataMigrationActionUnconfirmed(action, { status? })` answers with a 5xx, or fails with a network error when `status` is omitted.
+- Actions: `hasDataMigrationActions()` records each request as `{ action, categoryId, body }` and changes a shared status, a cancel finishes on the next GET, and an acknowledge on a status that lists it answers with phase `none`. It offers and accepts the actions that ServiceControl's `MigrationCheckpointRules` gives for the phase, each category and a stopped copier, and refuses the others with the same outcomes. `hasDataMigrationActionFailing(action, status, body?)` refuses one action on every category, and `hasDataMigrationActionUnconfirmed(action, { status? })` answers with a 5xx, or fails with a network error when `status` is omitted.
 - Dates: `hasDataMigrationCopyRanges(overrides)`, `hasDataMigrationCategoryWithoutRetention(categoryId?)`, `hasDataMigrationCopiesFromChanges()` (records each PUT and applies it as the API would), `hasDataMigrationCopiesFromRefused({ status, outcome, reason?, lockAs? })` and `hasDataMigrationCopiesFromUnconfirmed({ status? })`, which fails with a network error when `status` is omitted.
 - Permissions: `hasAllowedRoutes(routes, roles?)`, registered after `hasAuthenticationEnabled()`, which answers 404 for the manifest.
 
@@ -556,11 +618,12 @@ npx vitest run test/specs/datamigration
 |------|---------|
 | `src/Frontend/src/views/DataMigrationView.vue` | The page and its availability states |
 | `src/Frontend/src/components/datamigration/MigrationOverview.vue` | Phase, its sentence and the copier error |
-| `src/Frontend/src/components/datamigration/CategoryRow.vue` | One background category and its actions |
+| `src/Frontend/src/components/datamigration/CategoryRow.vue` | One category in the list: a label, badge and Details for every category, and the summary and actions of an optional one |
 | `src/Frontend/src/components/datamigration/CancelMigrationSection.vue` | The cancel section at the end of the page and its confirmation |
+| `src/Frontend/src/components/datamigration/AcknowledgeMigrationSection.vue` | The acknowledge action inside the overview of a finished migration, and its confirmation |
+| `src/Frontend/src/components/InlineConfirm.vue` | The in-place confirmation, with a danger and a neutral tone |
 | `src/Frontend/src/components/datamigration/StartCategoryDialog.vue` | The dialog that starts a category with a date |
 | `src/Frontend/src/components/datamigration/migrationText.ts` | State labels, phase sentences and the not-copyable notes |
-| `src/Frontend/src/components/datamigration/RequiredCategoryTable.vue` | The collapsible offline copy table |
 | `src/Frontend/src/components/datamigration/CategoryCopiesFrom.vue` | The copy dates section of a row |
 | `src/Frontend/src/components/datamigration/ChangeCopiesFromDialog.vue` | The dialog that changes a date |
 | `src/Frontend/src/components/datamigration/copiesFrom.ts` | Date, zone, direction, validation, row texts, lock sentences and "What happens" helpers |
@@ -588,7 +651,7 @@ Use `docs/frontend/testing-basics.md` for shared troubleshooting.
 1. Check the answer to `GET /api/migration` in the browser's network panel.
 2. Compare it with the availability table: phase `none`, 501, 404 and 403 hide both.
 3. Check the manifest for `GET /api/migration`. A denied route hides both and stops the poll. A manifest without any migration route hides both and reports an older ServiceControl.
-4. If only the banner is missing, check the phase. The banner hides once the migration finishes, and the nav item stays.
+4. If both are missing after the migration finished, check whether the user marked it complete. ServiceControl then answers with phase `none`.
 
 ### The page shows a stale-data line
 
@@ -599,6 +662,11 @@ The last poll failed after an answer with a migration. The page keeps the last a
 1. Check `source_total` on the category. Without it, or at zero, the row shows neither.
 2. For the time left, check that the category is Copying, `copier.run_state` is `running`, `copier.current_category_id` names the category, and `rows_per_second` is above zero.
 3. After a date change that makes a category read again, expect no total until the next run estimates it.
+
+### No Mark migration complete button
+
+1. Check the top-level `available_actions` in the answer. The section renders only when it lists `acknowledge`, which ServiceControl does when the phase is `finished` and the migration is not yet marked complete.
+2. A disabled button means the manifest denies `POST /api/migration/acknowledge`.
 
 ### No action button on a row
 

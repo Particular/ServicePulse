@@ -8,7 +8,7 @@ import { flushPromises } from "@vue/test-utils";
 import { test, describe } from "../../drivers/vitest/driver";
 import * as precondition from "../../preconditions";
 import { ApiRoutes, type RouteRef } from "@/composables/apiRoutes";
-import { queryCancelSection } from "./questions/queryMigrationOverview";
+import { queryAcknowledgeSection, queryCancelSection } from "./questions/queryMigrationOverview";
 import { queryCategoryCard } from "./questions/queryCategoryCard";
 import { queryDashboardBanner } from "./questions/queryDashboardBanner";
 import { queryCategoryCopiesFrom, queryChangeDateButtons } from "./questions/queryCategoryCopiesFrom";
@@ -25,6 +25,7 @@ const migrationRoutes: RouteRef[] = [
   ApiRoutes.retryMigrationCategory,
   ApiRoutes.abandonMigrationCategory,
   ApiRoutes.cancelMigration,
+  ApiRoutes.acknowledgeMigration,
   ApiRoutes.changeMigrationCopiesFrom,
 ];
 const routesBeforeMigration = allRoutes.filter((route) => !migrationRoutes.includes(route));
@@ -44,6 +45,17 @@ describe("FEATURE: Data migration permissions", () => {
         { name: "Pause", disabled: true },
         { name: "Abandon", disabled: true },
       ]);
+    });
+
+    test("EXAMPLE: Mark migration complete is shown disabled", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
+      await driver.setUp(precondition.hasAuthenticationEnabled());
+      await driver.setUp(precondition.hasAllowedRoutes(readerRoutes, ["reader"]));
+
+      await driver.goTo("data-migration");
+
+      await waitFor(async () => expect((await queryAcknowledgeSection()).button).toEqual({ name: "Mark migration complete", disabled: true }));
     });
 
     test("EXAMPLE: A user who may start but not abandon gets only Start", async ({ driver }) => {
@@ -161,6 +173,7 @@ describe("FEATURE: Data migration permissions", () => {
           { capability: "Retry", allowed: false },
           { capability: "Abandon", allowed: false },
           { capability: "Cancel", allowed: false },
+          { capability: "Mark complete", allowed: false },
           { capability: "Change dates", allowed: false },
         ])
       );

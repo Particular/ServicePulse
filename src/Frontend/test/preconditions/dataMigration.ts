@@ -20,7 +20,22 @@ import type {
 import { migrationActionOutcomeTemplate, migrationStatusTemplate } from "../mocks/data-migration-template";
 
 export type DataMigrationStatusScenario =
-  "none" | "not-started" | "waiting" | "copying" | "copying-without-totals" | "paused" | "cancelling" | "failed" | "failed-reader" | "failed-while-copying" | "source-unreachable" | "source-unreachable-reader" | "finished" | "finished-all-done";
+  | "none"
+  | "not-started"
+  | "waiting"
+  | "copying"
+  | "copying-without-totals"
+  | "copying-missing-total"
+  | "paused"
+  | "cancelling"
+  | "failed"
+  | "failed-reader"
+  | "failed-while-copying"
+  | "source-unreachable"
+  | "source-unreachable-reader"
+  | "finished"
+  | "finished-all-done"
+  | "finished-to-acknowledge";
 
 export interface MigrationMockResult<TBody> {
   httpStatus: number;
@@ -41,6 +56,7 @@ export interface MigrationActionRequestRecord {
 const migrationUrl = () => `${window.defaultConfig.service_control_url}migration`;
 const copiesFromUrl = () => `${migrationUrl()}/categories/:categoryId/copies-from`;
 const categoryActionUrl = (action: MigrationCategoryAction) => `${migrationUrl()}/categories/:categoryId/${action}`;
+const actionUrl = (action: MigrationAction) => (action === "cancel" || action === "acknowledge" ? `${migrationUrl()}/${action}` : categoryActionUrl(action));
 const categoryActions: MigrationCategoryAction[] = ["start", "pause", "resume", "retry", "abandon"];
 // ServiceControl decides these from the category registry; the mock keeps the same two facts by id.
 const windowedCategoryIds = new Set(["EventLog", "ArchivedAndResolvedFailedMessages"]);
@@ -92,6 +108,11 @@ export function createMigrationStatus(overrides: Partial<MigrationStatusResponse
 }
 
 export function createMigrationStatusFor(scenario: DataMigrationStatusScenario): MigrationStatusResponse {
+  const status = createScenarioStatus(scenario);
+  return scenario === "copying-without-totals" || scenario === "copying-missing-total" ? status : withOptionalTotals(status);
+}
+
+function createScenarioStatus(scenario: DataMigrationStatusScenario): MigrationStatusResponse {
   switch (scenario) {
     case "none":
     case "waiting":
@@ -104,6 +125,16 @@ export function createMigrationStatusFor(scenario: DataMigrationStatusScenario):
       return migrationStatusTemplate("notStarted");
     case "copying-without-totals":
       return withoutSourceTotals(migrationStatusTemplate("copying"));
+    case "copying-missing-total": {
+      const status = withOptionalTotals(migrationStatusTemplate("copying"));
+      delete findCategory(status, "ArchivedAndResolvedFailedMessages").source_total;
+      return status;
+    }
+    case "finished-to-acknowledge": {
+      const status = migrationStatusTemplate("finished");
+      status.available_actions = ["acknowledge"];
+      return status;
+    }
     case "failed":
       return migrationStatusTemplate("failed.manage");
     case "failed-reader":
@@ -126,6 +157,14 @@ export function createMigrationStatusFor(scenario: DataMigrationStatusScenario):
       return recomputeMigrationStatus(status);
     }
   }
+}
+
+function withOptionalTotals(status: MigrationStatusResponse) {
+  for (const category of status.categories.filter((row) => isOptional(row) && hasRow(row) && row.copyable && typeof row.source_total !== "number")) {
+    const processed = category.copied_count + category.skipped_count + category.already_present_count;
+    category.source_total = category.operator_state === "done" ? Math.max(processed, 1) : Math.max(processed * 2, 10000);
+  }
+  return status;
 }
 
 export function recomputeMigrationStatus(status: MigrationStatusResponse): MigrationStatusResponse {
@@ -190,6 +229,8 @@ export function availableMigrationActions(phase: MigrationPhase, copierStopped: 
       return ["cancel"];
     case "cancelling":
       return copierStopped ? ["cancel"] : [];
+    case "finished":
+      return ["acknowledge"];
     default:
       return [];
   }
@@ -282,6 +323,15 @@ export function applyMigrationCancel(status: MigrationStatusResponse, now: strin
   status.cancel_requested_at = now;
   status.copier = withoutNulls<MigrationCopierStatus>({ ...status.copier, run_state: status.copier.run_state === "running" ? "stopping" : "idle" });
   dropRates(status);
+  return acceptedAction(recomputeMigrationStatus(status));
+}
+
+export function applyMigrationAcknowledge(status: MigrationStatusResponse): MigrationMockResult<MigrationActionResponse> {
+  if (!status.available_actions.includes("acknowledge")) {
+    return refusedAction(409, "notAvailable", "The migration is not finished, so there is nothing to mark complete.", status);
+  }
+
+  status.categories = [];
   return acceptedAction(recomputeMigrationStatus(status));
 }
 
@@ -467,20 +517,25 @@ export const hasDataMigrationActions =
       cancelCompletesOnNextGet = result.httpStatus === 202;
       return Promise.resolve({ body: result.body, status: result.httpStatus });
     });
+    driver.mockEndpointDynamic(`${migrationUrl()}/acknowledge`, "post", () => {
+      requests.push({ action: "acknowledge", categoryId: null, body: null });
+      const result = applyMigrationAcknowledge(sharedStatus);
+      return Promise.resolve({ body: result.body, status: result.httpStatus });
+    });
     return { requests };
   };
 
 export const hasDataMigrationActionFailing =
   (action: MigrationAction, status: number, body?: unknown) =>
   ({ driver }: SetupFactoryOptions) => {
-    const url = action === "cancel" ? `${migrationUrl()}/cancel` : categoryActionUrl(action);
+    const url = actionUrl(action);
     driver.mockEndpoint(url, { method: "post", status, body: (body ?? actionFailureBody(status)) as Record<string, unknown> });
   };
 
 export const hasDataMigrationActionUnconfirmed =
   (action: MigrationAction, { status }: { status?: number } = {}) =>
   ({ driver }: SetupFactoryOptions) => {
-    const url = action === "cancel" ? `${migrationUrl()}/cancel` : categoryActionUrl(action);
+    const url = actionUrl(action);
     if (status === undefined) {
       driver.mockEndpoint(url, { method: "post", networkError: true });
     } else {

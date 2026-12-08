@@ -9,8 +9,9 @@ withDefaults(
     cancelLabel: string;
     headingLevel?: 2 | 3 | 4;
     loading?: boolean;
+    tone?: "danger" | "neutral";
   }>(),
-  { headingLevel: 3, loading: false }
+  { headingLevel: 3, loading: false, tone: "danger" }
 );
 
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
@@ -23,13 +24,13 @@ onMounted(() => headingElement.value?.focus());
 
 <template>
   <Transition name="inline-confirm" appear>
-    <div class="inline-confirm" role="group" :aria-labelledby="headingId" @keydown.esc.stop="!loading && emit('cancel')">
+    <div class="inline-confirm" :class="{ neutral: tone === 'neutral' }" role="group" :aria-labelledby="headingId" @keydown.esc.stop="!loading && emit('cancel')">
       <component :is="`h${headingLevel}`" :id="headingId" ref="headingElement" class="inline-confirm-heading" tabindex="-1">{{ heading }}</component>
       <div class="inline-confirm-body">
         <slot />
       </div>
       <div class="inline-confirm-actions">
-        <ActionButton variant="danger" :loading="loading" @click="emit('confirm')">{{ confirmLabel }}</ActionButton>
+        <ActionButton :variant="tone === 'neutral' ? 'primary' : 'danger'" :loading="loading" @click="emit('confirm')">{{ confirmLabel }}</ActionButton>
         <ActionButton :disabled="loading" @click="emit('cancel')">{{ cancelLabel }}</ActionButton>
       </div>
     </div>
@@ -45,6 +46,12 @@ onMounted(() => headingElement.value?.focus());
   border-left: 4px solid var(--bs-danger);
   border-radius: 6px;
   background: #fdf3f2;
+}
+
+.inline-confirm.neutral {
+  border-color: #cfe0e2;
+  border-left-color: var(--sp-blue);
+  background: #f6f9f9;
 }
 
 .inline-confirm-heading {

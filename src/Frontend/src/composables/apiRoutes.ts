@@ -44,5 +44,6 @@ export const ApiRoutes = {
   retryMigrationCategory: { method: "POST", path: "/api/migration/categories/{}/retry" }, // error:migration:manage (MigrationController)
   abandonMigrationCategory: { method: "POST", path: "/api/migration/categories/{}/abandon" }, // error:migration:manage (MigrationController)
   cancelMigration: { method: "POST", path: "/api/migration/cancel" }, // error:migration:manage (MigrationController)
+  acknowledgeMigration: { method: "POST", path: "/api/migration/acknowledge" }, // error:migration:manage (MigrationController)
   changeMigrationCopiesFrom: { method: "PUT", path: "/api/migration/categories/{}/copies-from" }, // error:migration:manage (MigrationController)
 } as const satisfies Record<string, RouteRef>;
