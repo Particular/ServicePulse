@@ -41,7 +41,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       await confirmCopiesFromChange();
 
       await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).progress).toBe(`Copied back to ${utc("2026-11-15T09:27:51Z")}, stopping at ${utc("2026-11-12T00:00:00Z")}.`));
-      expect(queryChangeCopiesFromDialog()).toBeNull();
+      await waitFor(() => expect(queryChangeCopiesFromDialog()).toBeNull());
       expect(requests).toEqual([{ categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: "2026-11-12T00:00:00Z" } }]);
       expect((await queryCategoryCard(archived)).counts.Copied).toBe("64,233");
       await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `${archived} copies from ${utc("2026-11-12T00:00:00Z")}. Rows already copied stay in SQL.` }));

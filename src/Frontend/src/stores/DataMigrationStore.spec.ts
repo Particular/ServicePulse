@@ -674,7 +674,7 @@ describe("DataMigrationStore", () => {
       expect(requests).toEqual([{ action: "pause", categoryId: archived, body: null }]);
       expect(category(store, archived).operator_state).toBe("paused");
       expect(store.response?.phase).toBe("paused");
-      expect(store.actionInFlight).toBeNull();
+      expect(store.isInFlight("pause", archived)).toBe(false);
       expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
@@ -795,13 +795,11 @@ describe("DataMigrationStore", () => {
 
       const pausing = store.pause(archived);
 
-      expect(store.actionInFlight).toEqual({ action: "pause", categoryId: archived });
       expect(store.isInFlight("pause", archived)).toBe(true);
       expect(store.isInFlight("pause", "EventLog")).toBe(false);
       expect(store.isInFlight("abandon", archived)).toBe(false);
       release();
       await pausing;
-      expect(store.actionInFlight).toBeNull();
       expect(store.isInFlight("pause", archived)).toBe(false);
     });
 
@@ -903,6 +901,81 @@ describe("DataMigrationStore", () => {
     });
   });
 
+  describe("concurrent requests", () => {
+    function gate() {
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      return { released, release };
+    }
+
+    test("a category action stays in flight when another action finishes first", async () => {
+      const { driver, store } = await setup(precondition.hasDataMigrationCopying());
+      await store.refresh();
+      const gates: Record<string, ReturnType<typeof gate>> = { [archived]: gate(), EventLog: gate() };
+      driver.mockEndpointDynamic(categoryActionUrl("pause"), "post", async (_url, params) => {
+        await gates[String(params.categoryId)].released;
+        return { status: 202, body: { outcome: "accepted" } };
+      });
+
+      const pausingArchived = store.pause(archived);
+      const pausingEventLog = store.pause("EventLog");
+      gates[archived].release();
+      await pausingArchived;
+
+      expect(store.isInFlight("pause", archived)).toBe(false);
+      expect(store.isInFlight("pause", "EventLog")).toBe(true);
+      gates.EventLog.release();
+      await pausingEventLog;
+      expect(store.isInFlight("pause", "EventLog")).toBe(false);
+    });
+
+    test("a copies-from change stays in flight when a category action finishes first", async () => {
+      const { driver, store } = await setup(precondition.hasDataMigrationCopying());
+      await store.refresh();
+      const pauseGate = gate();
+      const changeGate = gate();
+      driver.mockEndpointDynamic(categoryActionUrl("pause"), "post", async () => {
+        await pauseGate.released;
+        return { status: 202, body: { outcome: "accepted" } };
+      });
+      driver.mockEndpointDynamic(copiesFromUrl(), "put", async () => {
+        await changeGate.released;
+        return { status: 200, body: { outcome: "unchanged" } };
+      });
+
+      const pausing = store.pause(archived);
+      const changing = store.changeCopiesFrom("EventLog", "2026-11-10T00:00:00Z");
+      pauseGate.release();
+      await pausing;
+
+      expect(store.isInFlight("copiesFrom", "EventLog")).toBe(true);
+      changeGate.release();
+      await changing;
+      expect(store.isInFlight("copiesFrom", "EventLog")).toBe(false);
+    });
+
+    test("the same action on the same category stays in flight until its last request finishes", async () => {
+      const { driver, store } = await setup(precondition.hasDataMigrationCopying());
+      await store.refresh();
+      const gates = [gate(), gate()];
+      let calls = 0;
+      driver.mockEndpointDynamic(categoryActionUrl("pause"), "post", async () => {
+        await gates[calls++].released;
+        return { status: 202, body: { outcome: "accepted" } };
+      });
+
+      const first = store.pause(archived);
+      const second = store.pause(archived);
+      gates[0].release();
+      await first;
+
+      expect(store.isInFlight("pause", archived)).toBe(true);
+      gates[1].release();
+      await second;
+      expect(store.isInFlight("pause", archived)).toBe(false);
+    });
+  });
+
   describe("changing a copies-from date", () => {
     beforeEach(() => {
       useTimestampZone().zone.value = "utc";
@@ -943,7 +1016,7 @@ describe("DataMigrationStore", () => {
       expect(statusRequests).toBe(requestsBefore + 1);
       expect(category(store, "ArchivedAndResolvedFailedMessages").copy_range?.copies_from).toBe("2026-11-10T00:00:00Z");
       expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Archived and resolved failed messages copies from ${formatCopiesFrom("2026-11-10T00:00:00Z", "utc")}. Rows already copied stay in SQL.`);
-      expect(store.actionInFlight).toBeNull();
+      expect(store.isInFlight("copiesFrom", "ArchivedAndResolvedFailedMessages")).toBe(false);
     });
 
     test("an earlier date that reopens a Done category while another copies says it is waiting to copy again", async () => {
@@ -1149,11 +1222,10 @@ describe("DataMigrationStore", () => {
 
       const changing = store.changeCopiesFrom("EventLog", "2026-11-10T00:00:00Z");
 
-      expect(store.actionInFlight).toEqual({ action: "copiesFrom", categoryId: "EventLog" });
       expect(store.isInFlight("copiesFrom", "EventLog")).toBe(true);
       release();
       await changing;
-      expect(store.actionInFlight).toBeNull();
+      expect(store.isInFlight("copiesFrom", "EventLog")).toBe(false);
     });
   });
 });

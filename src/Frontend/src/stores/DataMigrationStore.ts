@@ -1,5 +1,5 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { TYPE } from "vue-toastification";
 import serviceControlClient from "@/components/serviceControlClient";
 import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
@@ -28,10 +28,7 @@ import {
 import { HttpError } from "@/utils/HttpError";
 
 export type DataMigrationAvailability = "unknown" | "available" | "not-applicable" | "unsupported" | "forbidden" | "unreachable";
-export interface DataMigrationActionInFlight {
-  action: MigrationAction | "copiesFrom";
-  categoryId: string | null;
-}
+export type DataMigrationInFlightAction = MigrationAction | "copiesFrom";
 
 export interface DataMigrationLoadError {
   at: string;
@@ -68,7 +65,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const response = ref<NormalizedMigrationStatus | null>(null);
   const availability = ref<DataMigrationAvailability>("unknown");
   const lastLoadError = ref<DataMigrationLoadError | null>(null);
-  const actionInFlight = ref<DataMigrationActionInFlight | null>(null);
+  const inFlight = reactive(new Map<string, number>());
   let refusedByServer = false;
 
   const { canCall, canAnyCall, ensureManifestLoaded } = useAllowedRoutes();
@@ -124,11 +121,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const canCancel = computed(() => (response.value?.available_actions.includes("cancel") ?? false) && canCall(ApiRoutes.cancelMigration));
   const canAcknowledge = computed(() => (response.value?.available_actions.includes("acknowledge") ?? false) && canCall(ApiRoutes.acknowledgeMigration));
   const canCallCategoryAction = computed(() => (action: MigrationCategoryAction) => canCall(categoryActionRoutes[action]));
-  const isInFlight = computed(
-    () =>
-      (action: DataMigrationActionInFlight["action"], categoryId: string | null = null) =>
-        actionInFlight.value?.action === action && actionInFlight.value.categoryId === categoryId
-  );
+  const isInFlight = (action: DataMigrationInFlightAction, categoryId: string | null = null) => inFlight.has(inFlightKey(action, categoryId));
   const canChangeCopiesFromRoute = computed(() => canCall(ApiRoutes.changeMigrationCopiesFrom));
 
   const labelFor = computed(() => (categoryId: string) => categoryLabel(categoryId));
@@ -198,30 +191,44 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     }
   }
 
-  async function postAction(suffix: string, inFlight: DataMigrationActionInFlight, body: object | null = null): Promise<ActionPostOutcome> {
-    actionInFlight.value = inFlight;
+  async function trackInFlight<T>(action: DataMigrationInFlightAction, categoryId: string | null, work: () => Promise<T>) {
+    const key = inFlightKey(action, categoryId);
+    inFlight.set(key, (inFlight.get(key) ?? 0) + 1);
     try {
-      let result: Response;
-      try {
-        result = await serviceControlClient.postToServiceControl(suffix, body);
-      } catch {
-        await refresh();
-        return { ok: false, status: null, body: null };
-      }
-
-      if (result.ok) {
-        await refresh();
-        return { ok: true };
-      }
-
-      const parsed = result.status === 403 ? null : await readJson<MigrationActionResponse>(result);
-      if (result.status === 409 || (result.status >= 500 && result.status !== 501)) {
-        await refresh();
-      }
-      return { ok: false, status: result.status, body: parsed };
+      return await work();
     } finally {
-      actionInFlight.value = null;
+      const remaining = (inFlight.get(key) ?? 1) - 1;
+      if (remaining > 0) {
+        inFlight.set(key, remaining);
+      } else {
+        inFlight.delete(key);
+      }
     }
+  }
+
+  function postAction(suffix: string, action: MigrationAction, categoryId: string | null, body: object | null = null): Promise<ActionPostOutcome> {
+    return trackInFlight(action, categoryId, () => sendAction(suffix, body));
+  }
+
+  async function sendAction(suffix: string, body: object | null): Promise<ActionPostOutcome> {
+    let result: Response;
+    try {
+      result = await serviceControlClient.postToServiceControl(suffix, body);
+    } catch {
+      await refresh();
+      return { ok: false, status: null, body: null };
+    }
+
+    if (result.ok) {
+      await refresh();
+      return { ok: true };
+    }
+
+    const parsed = result.status === 403 ? null : await readJson<MigrationActionResponse>(result);
+    if (result.status === 409 || (result.status >= 500 && result.status !== 501)) {
+      await refresh();
+    }
+    return { ok: false, status: result.status, body: parsed };
   }
 
   function toastActionFailure(title: string, outcome: Exclude<ActionPostOutcome, { ok: true }>) {
@@ -243,7 +250,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
 
   async function runCategoryAction(categoryId: string, action: Exclude<MigrationCategoryAction, "start">) {
     const label = categoryLabel(categoryId);
-    const outcome = await postAction(categoryActionSuffix(categoryId, action), { action, categoryId });
+    const outcome = await postAction(categoryActionSuffix(categoryId, action), action, categoryId);
     if (outcome.ok) {
       if (action === "abandon") {
         useShowToast(TYPE.SUCCESS, "Category abandoned", `${label} is abandoned. The rows it copied stay in SQL.`);
@@ -256,7 +263,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   }
 
   async function start(categoryId: string) {
-    const outcome = await postAction(categoryActionSuffix(categoryId, "start"), { action: "start", categoryId });
+    const outcome = await postAction(categoryActionSuffix(categoryId, "start"), "start", categoryId);
     if (outcome.ok) {
       return true;
     }
@@ -267,7 +274,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
 
   async function startFrom(categoryId: string, copiesFrom: string | null): Promise<MigrationActionResult> {
     const request: MigrationStartRequest = { copies_from: copiesFrom };
-    const outcome = await postAction(categoryActionSuffix(categoryId, "start"), { action: "start", categoryId }, request);
+    const outcome = await postAction(categoryActionSuffix(categoryId, "start"), "start", categoryId, request);
     if (outcome.ok) {
       return { ok: true };
     }
@@ -281,7 +288,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   }
 
   async function cancel() {
-    const outcome = await postAction("migration/cancel", { action: "cancel", categoryId: null });
+    const outcome = await postAction("migration/cancel", "cancel", null);
     if (outcome.ok) {
       useShowToast(TYPE.SUCCESS, "Migration cancelled", "The remaining optional categories were abandoned.");
       return true;
@@ -292,7 +299,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   }
 
   async function acknowledge() {
-    const outcome = await postAction("migration/acknowledge", { action: "acknowledge", categoryId: null });
+    const outcome = await postAction("migration/acknowledge", "acknowledge", null);
     if (outcome.ok) {
       useShowToast(TYPE.SUCCESS, "Migration marked complete", "The Data migration page and its nav item are removed.");
       return true;
@@ -307,50 +314,49 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const retry = (categoryId: string) => runCategoryAction(categoryId, "retry");
   const abandon = (categoryId: string) => runCategoryAction(categoryId, "abandon");
 
-  async function changeCopiesFrom(categoryId: string, copiesFrom: string | null): Promise<ChangeCopiesFromResult> {
-    actionInFlight.value = { action: "copiesFrom", categoryId };
+  function changeCopiesFrom(categoryId: string, copiesFrom: string | null) {
+    return trackInFlight("copiesFrom", categoryId, () => sendCopiesFromChange(categoryId, copiesFrom));
+  }
+
+  async function sendCopiesFromChange(categoryId: string, copiesFrom: string | null): Promise<ChangeCopiesFromResult> {
     const before = findCategory(categoryId);
+    let result: Response;
     try {
-      let result: Response;
-      try {
-        const request: ChangeCopiesFromRequest = { copies_from: copiesFrom };
-        result = await serviceControlClient.putToServiceControl(`migration/categories/${encodeURIComponent(categoryId)}/copies-from`, request);
-      } catch {
-        await refresh();
-        return { ok: false, status: null, reason: copiesFromUnknownOutcomeText, outcomeUnknown: true };
-      }
-
-      if (result.ok) {
-        const body = await readJson<MigrationCopiesFromResponse>(result);
-        const outcome = body?.outcome === "unchanged" ? "unchanged" : "changed";
-        await refresh();
-        if (outcome === "changed") {
-          useShowToast(TYPE.SUCCESS, "Copy date changed", copiesFromChangedMessage(categoryId, copiesFrom, before, findCategory(categoryId)));
-        }
-        return { ok: true, outcome };
-      }
-
-      if (result.status >= 500 && result.status !== 501) {
-        await refresh();
-        return { ok: false, status: result.status, reason: copiesFromUnknownOutcomeText, outcomeUnknown: true };
-      }
-
-      if (result.status === 403) {
-        return { ok: false, status: 403, reason: copiesFromForbiddenText, outcomeUnknown: false };
-      }
-
-      if (!refusalStatuses.includes(result.status)) {
-        return { ok: false, status: result.status, reason: copiesFromNotAcceptedText, outcomeUnknown: false };
-      }
-
-      const body = await readJson<{ reason?: string | null; detail?: string | null; title?: string | null }>(result);
-      if (result.status === 409) {
-        await refresh();
-      }
-      return { ok: false, status: result.status, reason: body?.reason || body?.detail || body?.title || copiesFromRefusalFallback(result.status), outcomeUnknown: false };
-    } finally {
-      actionInFlight.value = null;
+      const request: ChangeCopiesFromRequest = { copies_from: copiesFrom };
+      result = await serviceControlClient.putToServiceControl(`migration/categories/${encodeURIComponent(categoryId)}/copies-from`, request);
+    } catch {
+      await refresh();
+      return { ok: false, status: null, reason: copiesFromUnknownOutcomeText, outcomeUnknown: true };
     }
+
+    if (result.ok) {
+      const body = await readJson<MigrationCopiesFromResponse>(result);
+      const outcome = body?.outcome === "unchanged" ? "unchanged" : "changed";
+      await refresh();
+      if (outcome === "changed") {
+        useShowToast(TYPE.SUCCESS, "Copy date changed", copiesFromChangedMessage(categoryId, copiesFrom, before, findCategory(categoryId)));
+      }
+      return { ok: true, outcome };
+    }
+
+    if (result.status >= 500 && result.status !== 501) {
+      await refresh();
+      return { ok: false, status: result.status, reason: copiesFromUnknownOutcomeText, outcomeUnknown: true };
+    }
+
+    if (result.status === 403) {
+      return { ok: false, status: 403, reason: copiesFromForbiddenText, outcomeUnknown: false };
+    }
+
+    if (!refusalStatuses.includes(result.status)) {
+      return { ok: false, status: result.status, reason: copiesFromNotAcceptedText, outcomeUnknown: false };
+    }
+
+    const body = await readJson<{ reason?: string | null; detail?: string | null; title?: string | null }>(result);
+    if (result.status === 409) {
+      await refresh();
+    }
+    return { ok: false, status: result.status, reason: body?.reason || body?.detail || body?.title || copiesFromRefusalFallback(result.status), outcomeUnknown: false };
   }
 
   function copiesFromChangedMessage(categoryId: string, copiesFrom: string | null, before: NormalizedMigrationCategory | undefined, after: NormalizedMigrationCategory | undefined) {
@@ -387,7 +393,6 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     response,
     availability,
     lastLoadError,
-    actionInFlight,
     isLive,
     isStale,
     optionalCategories,
@@ -426,6 +431,10 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     changeCopiesFrom,
   };
 });
+
+function inFlightKey(action: DataMigrationInFlightAction, categoryId: string | null) {
+  return `${action}|${categoryId ?? ""}`;
+}
 
 function countState(categories: NormalizedMigrationCategory[], state: NormalizedMigrationCategory["operator_state"]) {
   return categories.filter((category) => category.operator_state === state).length;

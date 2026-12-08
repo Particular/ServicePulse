@@ -224,7 +224,7 @@ What each button does:
 
 After a successful action, focus moves to the row heading, because the button that was used unmounts. After a failure, focus returns to the button when it is still there and enabled, and moves to the heading otherwise. Closing the start dialog without starting returns focus to Start.
 
-The store posts to `migration/categories/{categoryId}/{action}`, with the id URL-encoded, treats any 2xx as success, and refreshes. It keeps no optimistic state. While a request runs, `actionInFlight` holds the action and the category, and `isInFlight(action, categoryId)` puts that button in its `loading` state.
+The store posts to `migration/categories/{categoryId}/{action}`, with the id URL-encoded, treats any 2xx as success, and refreshes. It keeps no optimistic state. The store tracks every running request by action and category, so requests that overlap do not clear each other, and `isInFlight(action, categoryId)` puts that button in its `loading` state until its own request returns.
 
 - A successful Abandon shows the success toast "Category abandoned" with "{label} is abandoned. The rows it copied stay in SQL." Start, Pause, Resume and Retry show no toast, because the row shows the new state.
 - A successful Cancel shows the success toast "Migration cancelled".
@@ -407,7 +407,7 @@ Two administrators can change the same date, and the last write wins. ServicePul
 
 ### After a change
 
-`DataMigrationStore.changeCopiesFrom(categoryId, copiesFrom)` sends the PUT with `{ copies_from }` and sets `actionInFlight` to `{ action: "copiesFrom", categoryId }` until it returns. It keeps no optimistic state.
+`DataMigrationStore.changeCopiesFrom(categoryId, copiesFrom)` sends the PUT with `{ copies_from }` and tracks it as in flight under `isInFlight("copiesFrom", categoryId)` until it returns. It keeps no optimistic state.
 
 A 200 refreshes the status. For `changed`, the store shows a success toast titled "Copy date changed", and `unchanged` shows none. The dialog closes, and focus returns to the button, or moves to the row heading when the button is gone. The toast message depends on the change:
 
