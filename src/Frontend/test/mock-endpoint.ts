@@ -23,7 +23,10 @@ export const makeMockEndpointDynamic =
     mockServer.use(
       http[method](endpoint, async ({ request, params }) => {
         const url = new URL(request.url.toString());
-        const { body, status = 200, headers = {} } = await callBack(url, params, request);
+        const { body, status = 200, headers = {}, networkError = false } = await callBack(url, params, request);
+        if (networkError) {
+          return HttpResponse.error();
+        }
         return HttpResponse.json(body, { status: status, headers: headers });
       })
     );

@@ -20,11 +20,11 @@ export function trackRequestsInFlight() {
   };
 }
 
-export async function requestsSettled() {
+export async function requestsSettled(): Promise<void> {
   await flushPromises();
-  while (inFlight > 0) {
+  if (inFlight > 0) {
     await new Promise<void>((resolve) => settledWaiters.push(resolve));
-    await flushPromises();
+    await requestsSettled();
   }
 }
 

@@ -55,13 +55,20 @@ export default function useFetchWithAutoRefresh(_name: string, fetchFn: () => Pr
     nextRefreshAt.value = null;
   };
 
+  // An interval of 0 or less means polling is stopped; refreshNow still works
+  const resumePolling = () => {
+    if (interval.value > 0) {
+      resume();
+    }
+  };
+
   const start = async () => {
     inc();
     if (count.value === 1) {
-      resume();
+      resumePolling();
       watchStop = watch(visibility, (current, previous) => {
         if (current === "visible" && previous === "hidden") {
-          resume();
+          resumePolling();
         }
 
         if (current === "hidden" && previous === "visible") {
@@ -89,9 +96,13 @@ export default function useFetchWithAutoRefresh(_name: string, fetchFn: () => Pr
 
     interval.value = newIntervalMs;
 
-    if (isActive.value) {
+    if (newIntervalMs <= 0) {
+      pausePolling();
+    } else if (isActive.value) {
       // We need to do this hack, because useTimeoutPoll doesn't react to interval changes while active
       pause();
+      resume();
+    } else if (count.value > 0 && visibility.value !== "hidden") {
       resume();
     }
   };

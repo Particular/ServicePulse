@@ -51,5 +51,18 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ["src/**/*.vue"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...["getElementById", "querySelector", "querySelectorAll", "getElementsByClassName"].map((property) => ({
+          object: "document",
+          property,
+          message: "Use a template ref (useTemplateRef), defineExpose on the child, or an emit to the parent that owns the element.",
+        })),
+      ],
+    },
   }
 );

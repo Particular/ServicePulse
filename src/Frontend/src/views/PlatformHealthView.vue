@@ -7,7 +7,8 @@ import usePlatformHealthStoreAutoRefresh from "@/composables/usePlatformHealthSt
 import useEnvironmentAndVersionsAutoRefresh from "@/composables/useEnvironmentAndVersionsAutoRefresh";
 import FAIcon from "@/components/FAIcon.vue";
 import ExternalLink from "@/components/ExternalLink.vue";
-import { faArrowTurnUp, faChevronDown, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import StateBadge from "@/components/StateBadge.vue";
+import { faArrowTurnUp, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { WarningLevel } from "@/components/WarningLevel";
 
 const { store } = usePlatformHealthStoreAutoRefresh();
@@ -44,12 +45,6 @@ function rowKey(row: (typeof store.rows)[number]) {
 
 function isExpanded(row: (typeof store.rows)[number]) {
   return expandedRowKey.value === rowKey(row);
-}
-
-function chevronClass(row: (typeof store.rows)[number]) {
-  return {
-    expanded: isExpanded(row),
-  };
 }
 
 function issueEntries(row: (typeof store.rows)[number]) {
@@ -165,10 +160,7 @@ function toggleRow(row: (typeof store.rows)[number]) {
                       </ExternalLink>
                     </td>
                     <td>
-                      <button type="button" class="health-badge health-badge-button" :class="row.health" :aria-expanded="isExpanded(row)" :aria-controls="`${rowKey(row)}-details`" @click="toggleRow(row)">
-                        <span>{{ healthLabel[row.health] }}</span>
-                        <FAIcon class="health-chevron" :class="chevronClass(row)" :icon="faChevronDown" />
-                      </button>
+                      <StateBadge as="button" :variant="row.health" :label="healthLabel[row.health]" :expanded="isExpanded(row)" :controls="`${rowKey(row)}-details`" @toggle="toggleRow(row)" />
                     </td>
                   </tr>
                   <tr v-if="isExpanded(row)" :id="`${rowKey(row)}-details`" class="details-row">
@@ -421,57 +413,6 @@ tbody tr:last-child td {
 
 .instance-note {
   color: #617071;
-}
-
-.health-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-width: 104px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.health-badge-button {
-  border: none;
-  cursor: pointer;
-}
-
-.health-badge-button:hover {
-  filter: brightness(0.97);
-}
-
-.health-badge-button:focus-visible {
-  outline: 2px solid var(--sp-blue);
-  outline-offset: 2px;
-}
-
-.health-chevron {
-  font-size: 10px;
-  transition: transform 0.15s ease;
-}
-
-.health-chevron.expanded {
-  transform: rotate(180deg);
-}
-
-.health-badge.healthy {
-  background: #e3f6ea;
-  color: #1f7a3f;
-}
-
-.health-badge.degraded {
-  background: #fff2d9;
-  color: #9b6200;
-}
-
-.health-badge.unavailable {
-  background: #fde5e3;
-  color: #b53a31;
 }
 
 .details-row > td {
