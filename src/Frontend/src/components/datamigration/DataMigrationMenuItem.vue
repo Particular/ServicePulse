@@ -23,14 +23,10 @@ const warningLevel = computed(() => {
 });
 
 const state = computed(() => {
-  if (store.copierStopped) {
-    return "Attention needed. The background copy stopped on an error.";
-  }
-  if (store.failedWhileCopying) {
-    return failedState;
-  }
-
-  switch (store.response?.phase) {
+  switch (store.phaseKind) {
+    case "copierStopped":
+      return "Attention needed. The background copy stopped on an error.";
+    case "failedWhileCopying":
     case "failed":
       return failedState;
     case "notStarted":

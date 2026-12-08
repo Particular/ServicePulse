@@ -51,6 +51,8 @@ Nothing shows before the first answer, so on an instance with a migration the na
 
 ServiceControl picks the phase from the unfinished background categories in this order: `copying` when any category it can copy is Copying, then `failed`, `paused`, `waiting` for categories that this version cannot copy, and `notStarted`. The phase stays `copying` when one category is Failed and another still copies. The store's `failedWhileCopying` detects that case, so the nav item, the banner and the overview warn about the Failed category before the remaining copy finishes. While a cancel is pending, a Failed category stays at info, because the cancel abandons it.
 
+The store gives the nav item, the banner and the overview one precedence for these states through `phaseKind`: `copierStopped`, then `failedWhileCopying`, then the phase ServiceControl reports. Each component maps the kind to its own text, and `namesIn(state)` gives the labels of the background categories in an operator state.
+
 There is no danger level. Nothing in the migration makes ServiceControl unavailable, and Platform health reserves danger for that. A finished migration keeps the info mark and the banner until the user marks it complete, because the user still has to check the result. After that ServiceControl answers with phase `none`, and both disappear.
 
 ## Nav item and Dashboard banner

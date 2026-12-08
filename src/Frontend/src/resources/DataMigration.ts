@@ -1,4 +1,5 @@
 export type MigrationPhase = "none" | "notStarted" | "waiting" | "copying" | "paused" | "cancelling" | "failed" | "finished";
+export type MigrationPhaseKind = MigrationPhase | "copierStopped" | "failedWhileCopying";
 export type MigrationCopierRunState = "idle" | "running" | "stopping" | "stopped";
 export type MigrationAction = "start" | "pause" | "resume" | "retry" | "abandon" | "cancel" | "acknowledge";
 export type MigrationCategoryAction = Exclude<MigrationAction, "cancel" | "acknowledge">;

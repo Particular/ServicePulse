@@ -18,6 +18,7 @@ import {
   type MigrationActionResult,
   type MigrationCategoryAction,
   type MigrationCategoryCounts,
+  type MigrationPhaseKind,
   type MigrationCopiesFromResponse,
   type MigrationSeverity,
   type MigrationStartRequest,
@@ -105,12 +106,21 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const failedCanRetry = computed(() => failedCategories.value.some((category) => category.available_actions.includes("retry")));
   // ServiceControl reports phase copying while any category copies, even when another is Failed
   const failedWhileCopying = computed(() => response.value?.phase === "copying" && failedCategories.value.length > 0);
+  const phaseKind = computed<MigrationPhaseKind | null>(() => {
+    if (!response.value) {
+      return null;
+    }
+    if (copierStopped.value) {
+      return "copierStopped";
+    }
+    return failedWhileCopying.value ? "failedWhileCopying" : response.value.phase;
+  });
   const severity = computed<MigrationSeverity>(() => {
     if (!isLive.value) {
       return "none";
     }
 
-    return response.value?.phase === "failed" || failedWhileCopying.value || copierStopped.value ? "warning" : "info";
+    return phaseKind.value === "copierStopped" || phaseKind.value === "failedWhileCopying" || phaseKind.value === "failed" ? "warning" : "info";
   });
   const showNavItem = computed(() => isLive.value);
   const showDashboardBanner = computed(() => isLive.value);
@@ -157,6 +167,10 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   });
 
   const isLastOutstanding = computed(() => (categoryId: string) => outstanding.value.length === 1 && outstanding.value[0].category_id === categoryId);
+
+  function namesIn(state: NormalizedMigrationCategory["operator_state"]) {
+    return optionalCategories.value.filter((category) => category.operator_state === state).map((category) => categoryLabel(category.category_id));
+  }
 
   function findCategory(categoryId: string) {
     return categories.value.find((category) => category.category_id === categoryId);
@@ -440,6 +454,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     failedCategories,
     failedCanRetry,
     failedWhileCopying,
+    phaseKind,
     severity,
     showNavItem,
     showDashboardBanner,
@@ -454,6 +469,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     percentFor,
     timeLeftFor,
     isLastOutstanding,
+    namesIn,
     refresh,
     start,
     startFrom,

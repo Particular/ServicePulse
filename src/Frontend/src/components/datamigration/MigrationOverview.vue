@@ -15,22 +15,16 @@ const store = useDataMigrationStore();
 const acknowledgeHooks = collapseTransitionHooks("0.5rem");
 
 const status = computed(() => store.response);
-const phase = computed(() => status.value?.phase ?? null);
-const labelsOf = (rows: typeof store.optionalCategories) => rows.map((category) => store.labelFor(category.category_id));
 const anyCopyRange = computed(() => (status.value?.categories ?? []).some((category) => category.copy_range !== null));
 const offersAcknowledge = computed(() => status.value?.available_actions.includes("acknowledge") ?? false);
 const datesLocked = computed(() => (anyCopyRange.value ? " Copy dates can no longer change." : ""));
-const namesIn = (state: string) => labelsOf(store.optionalCategories.filter((category) => category.operator_state === state));
 
 const phaseState = computed<{ icon: StatusType; title: string; detail: string }>(() => {
-  if (store.copierStopped) {
-    return { icon: "warning", title: "The background copy stopped", detail: `It stopped on an error. ${stoppedCopierAdvice}` };
-  }
-  if (store.failedWhileCopying) {
-    return { icon: "warning", title: "Needs attention", detail: failedWhileCopyingSentence(namesIn("failed"), store.failedCanRetry) };
-  }
-
-  switch (phase.value) {
+  switch (store.phaseKind) {
+    case "copierStopped":
+      return { icon: "warning", title: "The background copy stopped", detail: `It stopped on an error. ${stoppedCopierAdvice}` };
+    case "failedWhileCopying":
+      return { icon: "warning", title: "Needs attention", detail: failedWhileCopyingSentence(store.namesIn("failed"), store.failedCanRetry) };
     case "notStarted":
       return { icon: "info", title: "Waiting to start", detail: "No background category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned." };
     case "waiting":
@@ -38,13 +32,13 @@ const phaseState = computed<{ icon: StatusType; title: string; detail: string }>
     case "copying":
       return { icon: "info", title: "Copying in the background", detail: "ServiceControl keeps working as usual while it copies the remaining categories from RavenDB." };
     case "paused":
-      return { icon: "info", title: "Paused", detail: pausedSentence(namesIn("paused")) };
+      return { icon: "info", title: "Paused", detail: pausedSentence(store.namesIn("paused")) };
     case "cancelling":
       return { icon: "info", title: "Being cancelled", detail: `The remaining categories are being abandoned.${datesLocked.value}` };
     case "failed":
-      return { icon: "warning", title: "Needs attention", detail: failedSentence(namesIn("failed"), store.failedCanRetry) };
+      return { icon: "warning", title: "Needs attention", detail: failedSentence(store.namesIn("failed"), store.failedCanRetry) };
     case "finished": {
-      const names = namesIn("abandoned");
+      const names = store.namesIn("abandoned");
       const outcome = names.length === 0 ? "Every category was copied." : `${joinNames(names)} ${names.length === 1 ? "was" : "were"} abandoned.`;
       return { icon: "success", title: "Migration finished", detail: `${outcome}${datesLocked.value}` };
     }

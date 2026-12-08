@@ -6,7 +6,6 @@ import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStor
 import { failedSentence, failedWhileCopyingSentence, notStartedSentence, pausedSentence, stoppedCopierAdvice } from "@/components/datamigration/migrationText";
 
 const { store } = useDataMigrationStoreAutoRefresh();
-const namesIn = (state: string) => store.optionalCategories.filter((category) => category.operator_state === state).map((category) => store.labelFor(category.category_id));
 const needsAttention = "Data migration needs attention";
 
 const message = computed<BannerMessage | null>(() => {
@@ -15,15 +14,12 @@ const message = computed<BannerMessage | null>(() => {
     return null;
   }
 
-  if (store.copierStopped) {
-    return { title: "Data migration cannot reach RavenDB", description: `The background copy stopped. ${stoppedCopierAdvice}` };
-  }
-  if (store.failedWhileCopying) {
-    return { title: needsAttention, description: failedWhileCopyingSentence(namesIn("failed"), store.failedCanRetry) };
-  }
-
   const categoriesDone = `${store.optionalCounts.done} of ${store.optionalCounts.total} categories done.`;
-  switch (status.phase) {
+  switch (store.phaseKind) {
+    case "copierStopped":
+      return { title: "Data migration cannot reach RavenDB", description: `The background copy stopped. ${stoppedCopierAdvice}` };
+    case "failedWhileCopying":
+      return { title: needsAttention, description: failedWhileCopyingSentence(store.namesIn("failed"), store.failedCanRetry) };
     case "notStarted":
       return { title: "Data migration waiting to start", description: notStartedSentence(store.optionalCounts.not_started, store.optionalCounts.total) };
     case "waiting":
@@ -31,11 +27,11 @@ const message = computed<BannerMessage | null>(() => {
     case "copying":
       return { title: "Data migration in progress", description: `ServiceControl is copying data from RavenDB in the background. ${categoriesDone}` };
     case "paused":
-      return { title: "Data migration paused", description: pausedSentence(namesIn("paused")) };
+      return { title: "Data migration paused", description: pausedSentence(store.namesIn("paused")) };
     case "cancelling":
       return { title: "Data migration is being cancelled", description: "The remaining categories are being abandoned." };
     case "failed":
-      return { title: needsAttention, description: failedSentence(namesIn("failed"), store.failedCanRetry) };
+      return { title: needsAttention, description: failedSentence(store.namesIn("failed"), store.failedCanRetry) };
     case "finished":
       return { title: "Data migration finished", description: "Check the result and mark the migration complete on the Data migration page." };
     default:

@@ -256,6 +256,42 @@ describe("DataMigrationStore", () => {
     });
   });
 
+  describe("phase kind", () => {
+    test.each([
+      ["not started", "notStarted", precondition.hasDataMigrationNotStarted()],
+      ["waiting", "waiting", precondition.hasDataMigrationWaiting()],
+      ["copying", "copying", precondition.hasDataMigrationCopying()],
+      ["paused", "paused", precondition.hasDataMigrationPaused()],
+      ["cancelling", "cancelling", precondition.hasDataMigrationCancelling()],
+      ["failed", "failed", precondition.hasDataMigrationFailedOptionalCategory()],
+      ["finished", "finished", precondition.hasDataMigrationFinished()],
+      ["a Failed category while another copies", "failedWhileCopying", precondition.hasDataMigrationFailedWhileCopying()],
+      ["a copier stopped on an error", "copierStopped", precondition.hasDataMigrationSourceUnreachable()],
+    ])("%s is %s", async (_name, expected, factory) => {
+      const { store } = await setup(factory);
+
+      await store.refresh();
+
+      expect(store.phaseKind).toBe(expected);
+    });
+
+    test("is null before the first answer", async () => {
+      const { store } = await setup(precondition.hasDataMigrationCopying());
+
+      expect(store.phaseKind).toBeNull();
+    });
+
+    test("names the optional categories in a state by their labels", async () => {
+      const { store } = await setup(precondition.hasDataMigrationFailedWhileCopying());
+
+      await store.refresh();
+
+      expect(store.namesIn("failed")).toEqual(store.optionalCategories.filter((category) => category.operator_state === "failed").map((category) => store.labelFor(category.category_id)));
+      expect(store.namesIn("failed").length).toBeGreaterThan(0);
+      expect(store.namesIn("abandoned")).toEqual([]);
+    });
+  });
+
   describe("derived state", () => {
     test("lists the optional categories by the kind the API reports", async () => {
       const { store } = await setup(precondition.hasDataMigrationFinished());
