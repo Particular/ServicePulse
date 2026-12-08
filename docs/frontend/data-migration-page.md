@@ -18,7 +18,7 @@ ServicePulse:
 - renders whatever `kind`, `copy_range` and `available_actions` the API reports, and never decides from a category id which categories are required, copied in the background, have a date, or offer an action
 - starts no category on its own: ServiceControl auto-starts them, and the page offers Start only when a category lists it
 
-An administrator controls each background category on its own row: Start, Pause, Resume, Retry and Abandon. Cancel, at the end of the page, abandons every unfinished category at once. Once the migration is finished, "Mark migration complete" takes the place of Cancel and removes the page and the nav item. ServiceControl lists the actions that apply to each category and to the migration in its `available_actions`, and the page offers only those.
+An administrator controls each background category on its own row: Start, Pause, Resume, Retry and Abandon. Cancel, at the end of the page, abandons every unfinished category at once. Once the migration is finished, ServiceControl no longer offers Cancel, and "Mark migration complete" in the overview at the top removes the page and the nav item. ServiceControl lists the actions that apply to each category and to the migration in its `available_actions`, and the page offers only those.
 
 ## Availability
 
@@ -83,7 +83,7 @@ There is no danger level. Nothing in the migration makes ServiceControl unavaila
 
 ### Overview
 
-`MigrationOverview` is a box with a left border in the phase's severity color. It shows:
+`MigrationOverview` is a box with a left border in the phase's color: the info color, the warning color when the severity is `warning`, and green once the migration is finished. It shows:
 
 - the phase line, with `StatusIcon` and text
 - the detail sentence from the table below, when the phase has one
@@ -168,7 +168,7 @@ A row for a category without `kind: "optional"`, including one without a `kind` 
 
 An optional row always shows:
 
-- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Waiting, Paused, Done, Failed or Abandoned), a summary once the category has started (see "Counts and the records line"), the Details toggle and the category actions (see "Category actions"); a state that this version does not know shows its raw value in the neutral Not started badge; `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it, and `aria-describedby` pointing at the badge, so focus on the heading reads the state as well as the label
+- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Waiting, Paused, Done, Failed or Abandoned), a summary when the rules in "Counts and the records line" give one, which includes "0 of {source_total}" on a Not started category that has a total, the Details toggle and the category actions (see "Category actions"); a state that this version does not know shows its raw value in the neutral Not started badge; `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it, and `aria-describedby` pointing at the badge, so focus on the heading reads the state as well as the label
 - the "Copies from" row of the copy dates section when the category has `copy_range` (see "Copy dates")
 
 It adds, when they apply:
@@ -232,7 +232,7 @@ What each button does:
 
 After a successful action, focus moves to the row heading, because the button that was used unmounts. After a failure, focus returns to the button when it is still there and enabled, and moves to the heading otherwise. Closing the start dialog without starting returns focus to Start.
 
-The store posts to `migration/categories/{categoryId}/{action}`, with the id URL-encoded, treats any 2xx as success, and refreshes. It keeps no optimistic state. Every action of the store, including `startFrom` and Cancel and acknowledge, returns `{ ok: true }` or `{ ok: false, status, reason }`, where `status` is null after a network error and `reason` is null after a 403; the store shows the toasts below itself, so callers use the result only to place focus and to show a refusal inside a dialog. The store tracks every running request by action and category, so requests that overlap do not clear each other, and `isInFlight(action, categoryId)` puts that button in its `loading` state until its own request returns.
+The store posts to `migration/categories/{categoryId}/{action}`, with the id URL-encoded, treats any 2xx as success, and refreshes. It keeps no optimistic state. Every action of the store (the five category actions, `startFrom`, Cancel and acknowledge) returns `{ ok: true }` or `{ ok: false, status, reason }`, where `status` is null after a network error and `reason` is null after a 403; the store shows the toasts below itself, so callers use the result only to place focus and to show a refusal inside a dialog. The store tracks every running request by action and category, so requests that overlap do not clear each other, and `isInFlight(action, categoryId)` puts that button in its `loading` state until its own request returns.
 
 - A successful Abandon shows the success toast "Category abandoned" with "{label} is abandoned. The rows it copied stay in SQL." Start, Pause, Resume and Retry show no toast, because the row shows the new state.
 - A successful Cancel shows the success toast "Migration cancelled".
@@ -368,7 +368,7 @@ A 409, a 5xx and a network error refresh the status. When the category no longer
 
 - Heading: "{label}: change how far back to copy". The label leads, so a raw id never sits in the middle of a sentence.
 - Current state: "It copies from {copies_from} ({zone})." followed by the row's progress sentence, or "It copies everything RavenDB still holds."
-- Form: under the legend "Copy rows from", the date input `copies-from-day` with the label "Date ({zone})". Its `min` is the day of `earliest` and its `max` the day of `latest`, both in the active zone. When `accepts_no_lower_bound` is true, a `<fieldset>` adds the radios "A date" and "No start date: everything RavenDB still holds".
+- Form: a `<fieldset>`, always rendered, with the legend "Copy rows from" and the date input `copies-from-day` with the label "Date ({zone})". Its `min` is the day of `earliest` and its `max` the day of `latest`, both in the active zone. When `accepts_no_lower_bound` is true, the fieldset also holds the radios "A date" and "No start date: everything RavenDB still holds".
 - Hints, referenced by `aria-describedby`: rows from before the start of the picked day are not copied; the earliest useful day and a link-style "Use {earliest day}" button, when `earliest` is present; the latest day, when ServiceControl first opened on SQL; and, for an edited valid day, the instant that will be sent in local time and in UTC, with a note when the clamp to `earliest` applies.
 - Validation, only once the draft is edited, under the input with `aria-invalid="true"`: "Enter a date.", "Pick {earliest day} or later." or "Pick {latest day} or earlier."
 - Buttons: the primary "Change date" and the secondary "Keep current date", because the page uses "Cancel" for the irreversible migration action. The primary reads "Change date and finish the migration" when the category is the last outstanding one and the walk has already reached the new date, because the migration finishes at the next run and dates lock after that. It shows `loading` while the request runs, which can take up to 30 seconds while ServiceControl stops the copy.
@@ -596,7 +596,9 @@ A check against a real ServiceControl needs a Debug build started with `SERVICEC
 | `src/Frontend/src/components/InlineConfirm.spec.ts` | Component | The group and its heading, focus, confirm, cancel and Escape, loading, and the tone |
 | `src/Frontend/src/components/ProgressBar.spec.ts` | Component | ARIA values, clamping and value text |
 | `src/Frontend/src/components/StateBadge.spec.ts` | Component | Variants and button mode |
-| `src/Frontend/src/components/PageBanner.spec.ts` | Component | Severity, `actionTo` and `role` |
+| `src/Frontend/src/components/PageBanner.spec.ts` | Component | Severity, `actionTo` as a path or a route location, and a role passed as an attribute |
+| `src/Frontend/src/components/ModalDialog.spec.ts` | Component | Closing on Escape, the Close button, the backdrop and the footer function, and none of them while `busy` |
+| `src/Frontend/src/composables/collapseTransition.spec.ts` | Unit | The collapse hooks: the gap read from the parent, continuing from the current size when reversed, and reduced motion |
 | `src/Frontend/src/components/EventLogItem.spec.ts` | Component | The `Migration` icon and navigation |
 | `src/Frontend/test/specs/datamigration/menu-item.spec.ts` | Application | When the nav item shows, and its marks, including info once finished |
 | `src/Frontend/test/specs/datamigration/dashboard-banner.spec.ts` | Application | The banner per state, including finished, and its link |
@@ -650,6 +652,7 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/components/datamigration/CancelMigrationSection.vue` | The cancel section at the end of the page and its confirmation |
 | `src/Frontend/src/components/datamigration/AcknowledgeMigrationSection.vue` | The acknowledge action inside the overview of a finished migration, and its confirmation |
 | `src/Frontend/src/components/InlineConfirm.vue` | The in-place confirmation, with a danger and a neutral tone |
+| `src/Frontend/src/components/ModalDialog.vue` | Shared dialog; `busy` blocks every way to close it while a request runs |
 | `src/Frontend/src/components/datamigration/StartCategoryDialog.vue` | The dialog that starts a category with a date |
 | `src/Frontend/src/components/datamigration/migrationText.ts` | State labels, phase sentences and the not-copyable notes |
 | `src/Frontend/src/components/datamigration/CategoryCopiesFrom.vue` | The copy dates section of a row |
@@ -662,7 +665,7 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/resources/DataMigration.ts` | Wire types, normalization, category labels and percentages |
 | `src/Frontend/src/composables/useDataMigrationStoreAutoRefresh.ts` | The shared poll that each consumer calls, and its interval |
 | `src/Frontend/src/components/NavigationSideBar.vue` | Hosts the poll and the nav item |
-| `src/Frontend/src/components/PageBanner.vue` | Shared banner with `severity`, `actionTo` and `role` |
+| `src/Frontend/src/components/PageBanner.vue` | Shared banner with `severity` and `actionTo` |
 | `src/Frontend/src/components/ProgressBar.vue` | Shared progress bar with the ARIA values and an eased width |
 | `src/Frontend/src/components/StateBadge.vue` | Shared state badge, also used by Platform health, with a fade-in on a new label and a colour transition |
 | `src/Frontend/src/composables/collapseTransition.ts` | Height transition hooks for the Details panel and the acknowledge section, which read the parent's row gap themselves and continue from the current size when a panel reverses mid-transition; `fadeInTransition.ts` removes a leaving element at once so a fade-in never leaves two copies of a label |
