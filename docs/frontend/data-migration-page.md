@@ -461,6 +461,8 @@ The User Permissions page under Configuration has a "Data migration" group after
 
 `pollIntervalMs` is 5000 while a migration is live and not finished, 60000 otherwise, and 0 when `availability` is `forbidden`. `updateInterval(0)` stops the poll by setting the longest delay `setTimeout` accepts, because the timer treats 0 as "run now". Without a migration, the poll costs one GET a minute.
 
+Each refresh gets a sequence number when it starts. The store applies the answer or the failure of the newest refresh only, and drops those of an older one, so a poll that answers late cannot undo what an action's refresh already showed. A refresh that was superseded returns once the newest refresh has settled.
+
 ## Event log
 
 The Events page shows ServiceControl's migration events, category `Migration`, with the `faDatabase` icon. Selecting one opens the Data migration page. ServiceControl raises them when a category is started, paused, resumed, retried or abandoned, when the migration is cancelled, and for every changed date.

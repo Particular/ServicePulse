@@ -67,6 +67,8 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const lastLoadError = ref<DataMigrationLoadError | null>(null);
   const inFlight = reactive(new Map<string, number>());
   let refusedByServer = false;
+  let latestRequestId = 0;
+  let latestRefresh: Promise<void> = Promise.resolve();
 
   const { canCall, canAnyCall, ensureManifestLoaded } = useAllowedRoutes();
   const { zone } = useTimestampZone();
@@ -162,7 +164,31 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
       return;
     }
 
+    const requestId = ++latestRequestId;
+    const request = load(requestId);
+    latestRefresh = request;
+
+    await request;
+    await settleLatestRefresh(request);
+  }
+
+  async function settleLatestRefresh(settled: Promise<void>) {
+    if (latestRefresh === settled) {
+      return;
+    }
+
+    const next = latestRefresh;
+    await next.catch(() => undefined);
+    await settleLatestRefresh(next);
+  }
+
+  async function load(requestId: number) {
+    const isLatest = () => requestId === latestRequestId;
+
     await ensureManifestLoaded();
+    if (!isLatest()) {
+      return;
+    }
     if (!canCall(ApiRoutes.viewMigration)) {
       response.value = null;
       // Every role holds error:migration:view, so a manifest without any migration route comes from a ServiceControl that predates the API
@@ -172,11 +198,17 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
 
     try {
       const [, data] = await serviceControlClient.fetchTypedFromServiceControl<MigrationStatusResponse>("migration");
+      if (!isLatest()) {
+        return;
+      }
       const status = normalizeMigrationStatus(data);
       response.value = status;
       availability.value = status.phase === "none" ? "not-applicable" : "available";
       lastLoadError.value = null;
     } catch (error) {
+      if (!isLatest()) {
+        return;
+      }
       const status = error instanceof HttpError ? error.status : null;
       if (status === 404 || status === 501 || status === 403) {
         response.value = null;

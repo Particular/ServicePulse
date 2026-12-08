@@ -976,6 +976,98 @@ describe("DataMigrationStore", () => {
     });
   });
 
+  describe("overlapping refreshes", () => {
+    function gatedStatusResponses(responses: Array<{ gate?: Promise<void>; status?: number; body?: object }>) {
+      const arrivals = responses.map(() => {
+        let arrive: () => void = () => undefined;
+        return { arrived: new Promise<void>((resolve) => (arrive = resolve)), arrive };
+      });
+      let calls = 0;
+      const handler = async () => {
+        const index = Math.min(calls++, responses.length - 1);
+        arrivals[index].arrive();
+        await responses[index].gate;
+        return { status: responses[index].status ?? 200, body: responses[index].body };
+      };
+      return { handler, arrived: arrivals.map((arrival) => arrival.arrived) };
+    }
+
+    function gate() {
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      return { released, release };
+    }
+
+    test("a poll that was answered after a newer refresh does not restore the migration", async () => {
+      const finished = precondition.createMigrationStatusFor("finished-to-acknowledge");
+      const none = precondition.createMigrationStatusFor("none");
+      const { driver, store } = await setup(precondition.hasDataMigrationStatus(finished));
+      await store.refresh();
+      const stalePoll = gate();
+      const gets = gatedStatusResponses([{ gate: stalePoll.released, body: finished }, { body: none }]);
+      driver.mockEndpointDynamic(migrationUrl(), "get", gets.handler);
+      driver.mockEndpointDynamic(`${migrationUrl()}/acknowledge`, "post", () => Promise.resolve({ status: 202, body: { outcome: "accepted" } }));
+
+      const polling = store.refresh();
+      await gets.arrived[0];
+      await store.acknowledge();
+      expect(store.availability).toBe("not-applicable");
+      stalePoll.release();
+      await polling;
+
+      expect(store.availability).toBe("not-applicable");
+      expect(store.isLive).toBe(false);
+      expect(store.showNavItem).toBe(false);
+      expect(store.response?.phase).toBe("none");
+    });
+
+    test("a poll that failed after a newer refresh does not mark the page unreachable", async () => {
+      const copying = precondition.createMigrationStatusFor("copying");
+      const { driver, store } = await setup(precondition.hasDataMigrationStatus(copying));
+      await store.refresh();
+      const stalePoll = gate();
+      const gets = gatedStatusResponses([{ gate: stalePoll.released, status: 500, body: { message: "boom" } }, { body: copying }]);
+      driver.mockEndpointDynamic(migrationUrl(), "get", gets.handler);
+
+      const polling = store.refresh();
+      await gets.arrived[0];
+      await store.refresh();
+      stalePoll.release();
+      await polling;
+
+      expect(store.availability).toBe("available");
+      expect(store.lastLoadError).toBeNull();
+    });
+
+    test("a refresh that is superseded settles after the newest answer is applied", async () => {
+      const copying = precondition.createMigrationStatusFor("copying");
+      const paused = precondition.createMigrationStatusFor("paused");
+      const { driver, store } = await setup(precondition.hasDataMigrationStatus(copying));
+      await store.refresh();
+      const slowFirst = gate();
+      const slowSecond = gate();
+      const gets = gatedStatusResponses([
+        { gate: slowFirst.released, body: copying },
+        { gate: slowSecond.released, body: paused },
+      ]);
+      driver.mockEndpointDynamic(migrationUrl(), "get", gets.handler);
+
+      const first = store.refresh();
+      await gets.arrived[0];
+      const second = store.refresh();
+      await gets.arrived[1];
+      slowFirst.release();
+      let firstSettled = false;
+      void first.then(() => (firstSettled = true));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(firstSettled).toBe(false);
+      slowSecond.release();
+      await Promise.all([first, second]);
+
+      expect(store.response?.phase).toBe("paused");
+    });
+  });
+
   describe("changing a copies-from date", () => {
     beforeEach(() => {
       useTimestampZone().zone.value = "utc";
