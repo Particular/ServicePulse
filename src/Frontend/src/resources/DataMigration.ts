@@ -130,7 +130,13 @@ export type NormalizedMigrationStatus = Omit<Present<MigrationStatusResponse>, "
   categories: NormalizedMigrationCategory[];
 };
 
+const unreadableMigrationStatusText = "ServiceControl returned a migration status that this version of ServicePulse cannot read.";
+
 export function normalizeMigrationStatus(response: MigrationStatusResponse): NormalizedMigrationStatus {
+  if (!response || typeof response !== "object" || typeof response.phase !== "string" || !response.copier || !response.optional) {
+    throw new Error(unreadableMigrationStatusText);
+  }
+
   return {
     phase: response.phase,
     cancel_requested_at: response.cancel_requested_at ?? null,

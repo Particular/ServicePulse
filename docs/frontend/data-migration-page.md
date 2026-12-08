@@ -35,6 +35,8 @@ An administrator controls each background category on its own row: Start, Pause,
 | Any other failure after an answer with a migration | `unreachable` | Shown | Shown | The last known state with a stale-data line | 5 s, 60 s once finished |
 | Any other failure with no earlier answer with a migration | `unreachable` | Hidden | Hidden | An error panel | 60 s |
 
+A 2xx answer that is not a migration status, such as a 204 or a body without `phase`, `copier` or `optional`, counts as a failure. `normalizeMigrationStatus` throws "ServiceControl returned a migration status that this version of ServicePulse cannot read.", and the page shows that text as the load error.
+
 The nav item, the banner and the 5 s poll follow `isLive`: the last answer had a phase other than `none`, and `availability` is `available` or `unreachable`. A failed poll after a live answer keeps all three, and `isStale` shows the stale-data line (`role="status"`), so an operator can tell a stalled copy from a lost connection. After a 403 from ServiceControl, the store sends no further request until the page reloads.
 
 Every role that ServiceControl defines holds `error:migration:view`. A manifest that lists none of the migration routes therefore comes from a ServiceControl with role-based access (6.18 or later) that predates the migration API, and the store reports it as `unsupported` without sending the request.

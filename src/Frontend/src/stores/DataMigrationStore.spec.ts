@@ -169,6 +169,21 @@ describe("DataMigrationStore", () => {
       expect(store.lastLoadError?.at).toBeTruthy();
     });
 
+    test.each([
+      ["a 204 without a body", () => ({ status: 204, body: null })],
+      ["a body without the copier", () => ({ status: 200, body: { phase: "copying", optional: {}, categories: [] } })],
+      ["a body without the optional counts", () => ({ status: 200, body: { phase: "copying", copier: { run_state: "idle", has_error: false }, categories: [] } })],
+    ])("%s is unreachable with a message that names the response", async (_name, respond) => {
+      const { driver, store } = await setup();
+      driver.mockEndpoint(migrationUrl(), respond());
+
+      await store.refresh();
+
+      expect(store.availability).toBe("unreachable");
+      expect(store.response).toBeNull();
+      expect(store.lastLoadError?.message).toBe("ServiceControl returned a migration status that this version of ServicePulse cannot read.");
+    });
+
     test("a failure after a live answer keeps the last response, the nav item and the fast poll", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying());
       await store.refresh();

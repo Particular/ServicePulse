@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { categoryLabel, categoryPercent, normalizeMigrationStatus, type NormalizedMigrationCategory } from "@/resources/DataMigration";
+import { categoryLabel, categoryPercent, normalizeMigrationStatus, type MigrationStatusResponse, type NormalizedMigrationCategory } from "@/resources/DataMigration";
 import { createMigrationStatusFor, type DataMigrationStatusScenario } from "../../test/preconditions";
 
 const archived = "ArchivedAndResolvedFailedMessages";
@@ -40,5 +40,34 @@ describe("categoryPercent", () => {
 
   test("is omitted for a total of zero", () => {
     expect(categoryPercent({ ...category("copying", archived), source_total: 0 })).toBeUndefined();
+  });
+});
+
+describe("normalizeMigrationStatus", () => {
+  test.each([
+    ["false", false],
+    ["null", null],
+    ["a string", "migration"],
+    ["an object without a phase", {}],
+  ])("rejects %s with a clear error", (_name, body) => {
+    expect(() => normalizeMigrationStatus(body as unknown as MigrationStatusResponse)).toThrow("ServiceControl returned a migration status that this version of ServicePulse cannot read.");
+  });
+
+  test.each(["copier", "optional"] as const)("rejects a response without %s with a clear error", (key) => {
+    const status: Partial<MigrationStatusResponse> = createMigrationStatusFor("copying");
+    delete status[key];
+
+    expect(() => normalizeMigrationStatus(status as MigrationStatusResponse)).toThrow("ServiceControl returned a migration status that this version of ServicePulse cannot read.");
+  });
+
+  test("defaults the optional lists a response leaves out", () => {
+    const status: Partial<MigrationStatusResponse> = createMigrationStatusFor("copying");
+    delete status.available_actions;
+    delete status.categories;
+
+    const normalized = normalizeMigrationStatus(status as MigrationStatusResponse);
+
+    expect(normalized.available_actions).toEqual([]);
+    expect(normalized.categories).toEqual([]);
   });
 });
