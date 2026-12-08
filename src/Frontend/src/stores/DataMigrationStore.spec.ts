@@ -207,6 +207,39 @@ describe("DataMigrationStore", () => {
       expect(store.lastLoadError).toBeNull();
     });
 
+    test("remembers when the last successful load happened and keeps it through failures", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(new Date("2026-11-18T10:00:00Z"));
+        const { driver, store } = await setup(precondition.hasDataMigrationCopying());
+        expect(store.lastLoadedAt).toBeNull();
+
+        await store.refresh();
+        expect(store.lastLoadedAt).toBe("2026-11-18T10:00:00.000Z");
+
+        driver.mockEndpoint(migrationUrl(), { networkError: true });
+        vi.setSystemTime(new Date("2026-11-18T10:05:00Z"));
+        await store.refresh();
+        vi.setSystemTime(new Date("2026-11-18T10:06:00Z"));
+        await store.refresh();
+
+        expect(store.lastLoadedAt).toBe("2026-11-18T10:00:00.000Z");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    test("forgets the last successful load when ServiceControl stops reporting a migration", async () => {
+      const { driver, store } = await setup(precondition.hasDataMigrationCopying());
+      await store.refresh();
+      expect(store.lastLoadedAt).not.toBeNull();
+
+      driver.mockEndpoint(migrationUrl(), { status: 501, body: migrationActionOutcomeTemplate("not_supported") });
+      await store.refresh();
+
+      expect(store.lastLoadedAt).toBeNull();
+    });
+
     test("a finished migration keeps the nav item and the banner at info and polls every 60 seconds", async () => {
       const { store } = await setup(precondition.hasDataMigrationFinished());
 

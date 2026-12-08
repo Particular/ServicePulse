@@ -66,6 +66,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const response = ref<NormalizedMigrationStatus | null>(null);
   const availability = ref<DataMigrationAvailability>("unknown");
   const lastLoadError = ref<DataMigrationLoadError | null>(null);
+  const lastLoadedAt = ref<string | null>(null);
   const inFlight = reactive(new Map<string, number>());
   let refusedByServer = false;
   let latestRequestId = 0;
@@ -197,6 +198,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     }
     if (!canCall(ApiRoutes.viewMigration)) {
       response.value = null;
+      lastLoadedAt.value = null;
       // Every role holds error:migration:view, so a manifest without any migration route comes from a ServiceControl that predates the API
       availability.value = canAnyCall(migrationRoutes) ? "forbidden" : "unsupported";
       return;
@@ -209,6 +211,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
       }
       const status = normalizeMigrationStatus(data);
       response.value = status;
+      lastLoadedAt.value = new Date().toISOString();
       availability.value = status.phase === "none" ? "not-applicable" : "available";
       lastLoadError.value = null;
     } catch (error) {
@@ -218,6 +221,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
       const status = error instanceof HttpError ? error.status : null;
       if (status === 404 || status === 501 || status === 403) {
         response.value = null;
+        lastLoadedAt.value = null;
         lastLoadError.value = null;
         availability.value = status === 404 ? "unsupported" : status === 501 ? "not-applicable" : "forbidden";
         refusedByServer = status === 403;
@@ -431,6 +435,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     response,
     availability,
     lastLoadError,
+    lastLoadedAt,
     isLive,
     isStale,
     optionalCategories,

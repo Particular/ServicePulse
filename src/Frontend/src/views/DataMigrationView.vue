@@ -54,7 +54,7 @@ const categoriesSummary = computed(() => {
     .filter(Boolean)
     .join(", ");
 });
-const staleText = computed(() => (store.isStale && store.lastLoadError ? `Last update failed at ${formatInstant(store.lastLoadError.at, zone.value)}; showing the last known state.` : ""));
+const staleText = computed(() => (store.isStale && store.lastLoadedAt ? `ServiceControl did not answer. Showing the last known state, loaded ${formatInstant(store.lastLoadedAt, zone.value)}.` : ""));
 </script>
 
 <template>

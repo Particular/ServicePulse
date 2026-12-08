@@ -5,6 +5,7 @@ import { waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
 import DataMigrationView from "@/views/DataMigrationView.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+import { formatInstant } from "@/composables/migrationDateFormat";
 import { useAllowedRoutesStore, type ManifestEntry } from "@/stores/AllowedRoutesStore";
 import { useAuthStore } from "@/stores/AuthStore";
 import { useTimestampZone } from "@/composables/timestampZone";
@@ -125,16 +126,45 @@ describe("DataMigrationView", () => {
       expect(screen.getByRole("heading", { name: /Data migration status unavailable/ })).toBeInTheDocument();
     });
 
-    test("a failed poll after an answer keeps the page and says it is stale", async () => {
-      const { driver, store } = await renderView(precondition.hasDataMigrationCopying());
-      const staleLine = screen.getAllByRole("status").find((element) => element.classList.contains("stale-line"))!;
-      expect(staleLine).toBeEmptyDOMElement();
+    test("a failed poll after an answer keeps the page and says when the data was loaded", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(new Date("2026-11-18T10:00:00Z"));
+        const { driver, store } = await renderView(precondition.hasDataMigrationCopying());
+        const staleLine = screen.getAllByRole("status").find((element) => element.classList.contains("stale-line"))!;
+        expect(staleLine).toBeEmptyDOMElement();
 
-      driver.mockEndpoint(migrationUrl(), { status: 500, body: null });
-      await store.refresh();
+        driver.mockEndpoint(migrationUrl(), { status: 500, body: null });
+        vi.setSystemTime(new Date("2026-11-18T10:05:00Z"));
+        await store.refresh();
 
-      await waitFor(() => expect(staleLine).toHaveTextContent(/^Last update failed at .*; showing the last known state\.$/));
-      expect(screen.getByRole("heading", { name: "Copying in the background" })).toBeInTheDocument();
+        await waitFor(() => expect(staleLine).toHaveTextContent(`ServiceControl did not answer. Showing the last known state, loaded ${formatInstant("2026-11-18T10:00:00Z", "utc")}.`));
+        expect(screen.getByRole("heading", { name: "Copying in the background" })).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    test("the stale line does not change while ServiceControl stays down", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(new Date("2026-11-18T10:00:00Z"));
+        const { driver, store } = await renderView(precondition.hasDataMigrationCopying());
+        const staleLine = screen.getAllByRole("status").find((element) => element.classList.contains("stale-line"))!;
+        driver.mockEndpoint(migrationUrl(), { status: 500, body: null });
+
+        vi.setSystemTime(new Date("2026-11-18T10:05:00Z"));
+        await store.refresh();
+        await waitFor(() => expect(staleLine).not.toBeEmptyDOMElement());
+        const firstText = staleLine.textContent;
+        vi.setSystemTime(new Date("2026-11-18T10:06:00Z"));
+        await store.refresh();
+        await nextTick();
+
+        expect(staleLine.textContent).toBe(firstText);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
