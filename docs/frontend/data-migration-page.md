@@ -244,7 +244,7 @@ The start dialog shows its own failures inside the dialog (see "The start dialog
 
 `source_total` is ServiceControl's estimate of the rows inside a category's date range. ServiceControl takes it when the category first starts, from an index count or collection statistics, and takes it again on the next run after a date change that makes the category read again. It sends no total for a category without a cheap count, or while the index it counts is stale.
 
-`DataMigrationStore.percentFor(category)` is:
+`categoryPercent(category)` in `resources/DataMigration.ts` is:
 
 - absent unless `source_total` is a number above zero
 - 100 when the operator state is Done, because rows that expire before the copy reaches them can leave a finished category below its estimate

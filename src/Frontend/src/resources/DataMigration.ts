@@ -193,6 +193,15 @@ export function processedCount(category: Pick<MigrationCategoryStatus, "copied_c
   return category.copied_count + category.skipped_count + category.already_present_count;
 }
 
+export function categoryPercent(category: Pick<NormalizedMigrationCategory, "operator_state" | "source_total" | "copied_count" | "skipped_count" | "already_present_count">) {
+  const total = category.source_total;
+  if (typeof total !== "number" || total <= 0) {
+    return undefined;
+  }
+
+  return category.operator_state === "done" ? 100 : Math.min(100, Math.floor((processedCount(category) / total) * 100));
+}
+
 export const categoryLabels: Record<string, string> = {
   KnownEndpoints: "Known endpoints",
   EndpointSettings: "Endpoint settings",

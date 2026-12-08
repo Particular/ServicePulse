@@ -9,6 +9,7 @@ import { useTimestampZone } from "@/composables/timestampZone";
 import type { Driver } from "../../../test/driver";
 import * as precondition from "../../../test/preconditions";
 import { mockServer } from "../../../test/mock-server";
+import { categoryLabel } from "@/resources/DataMigration";
 
 type SetupFactory = Parameters<Driver["setUp"]>[0];
 
@@ -22,7 +23,7 @@ async function openDialog(factories: SetupFactory[], categoryId = archived) {
   const requests = recorder?.requests ?? [];
   const store = useDataMigrationStore();
   await store.refresh();
-  const rendered = render(ChangeCopiesFromDialog, { props: { categoryId, label: store.labelFor(categoryId) } });
+  const rendered = render(ChangeCopiesFromDialog, { props: { categoryId, label: categoryLabel(categoryId) } });
   return { store, requests, user: userEvent.setup(), ...rendered };
 }
 

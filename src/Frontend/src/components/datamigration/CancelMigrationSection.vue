@@ -4,6 +4,7 @@ import ActionButton from "@/components/ActionButton.vue";
 import InlineConfirm from "@/components/InlineConfirm.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+import { categoryLabel } from "@/resources/DataMigration";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { formatInstant } from "@/components/datamigration/copiesFrom";
 import { joinNames } from "@/components/datamigration/migrationText";
@@ -16,7 +17,7 @@ const cancelButton = useTemplateRef<InstanceType<typeof ActionButton>>("cancelBu
 
 const status = computed(() => store.response);
 const openedOnSqlText = computed(() => (status.value?.host_opened_at ? `ServiceControl opened on SQL on ${formatInstant(status.value.host_opened_at, zone.value)}: from here the migration can only finish or be cancelled.` : ""));
-const outstandingNames = computed(() => joinNames(store.outstanding.map((category) => store.labelFor(category.category_id))));
+const outstandingNames = computed(() => joinNames(store.outstanding.map((category) => categoryLabel(category.category_id))));
 
 async function backOut() {
   confirming.value = false;

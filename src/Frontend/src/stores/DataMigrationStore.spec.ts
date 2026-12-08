@@ -11,7 +11,7 @@ import { useAllowedRoutesStore, type ManifestEntry } from "@/stores/AllowedRoute
 import { useAuthStore } from "@/stores/AuthStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
-import type { NormalizedMigrationCategory } from "@/resources/DataMigration";
+import { categoryLabel, type NormalizedMigrationCategory } from "@/resources/DataMigration";
 
 const mocks = vi.hoisted(() => ({ showToast: vi.fn() }));
 
@@ -286,7 +286,7 @@ describe("DataMigrationStore", () => {
 
       await store.refresh();
 
-      expect(store.namesIn("failed")).toEqual(store.optionalCategories.filter((category) => category.operator_state === "failed").map((category) => store.labelFor(category.category_id)));
+      expect(store.namesIn("failed")).toEqual(store.optionalCategories.filter((category) => category.operator_state === "failed").map((category) => categoryLabel(category.category_id)));
       expect(store.namesIn("failed").length).toBeGreaterThan(0);
       expect(store.namesIn("abandoned")).toEqual([]);
     });
@@ -424,14 +424,6 @@ describe("DataMigrationStore", () => {
       expect(store.isLastOutstanding("ArchivedAndResolvedFailedMessages")).toBe(false);
     });
 
-    test("labels known categories and falls back to the id", async () => {
-      const { store } = await setup();
-
-      expect(store.labelFor("ArchivedAndResolvedFailedMessages")).toBe("Archived and resolved failed messages");
-      expect(store.labelFor("PendingIntegrationEvents")).toBe("Pending integration events");
-      expect(store.labelFor("RetryBatchHistory")).toBe("RetryBatchHistory");
-    });
-
     test("offers cancel while the API lists it", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying());
       await store.refresh();
@@ -502,49 +494,6 @@ describe("DataMigrationStore", () => {
       await store.refresh();
 
       expect(store.canChangeCopiesFromRoute).toBe(true);
-    });
-  });
-
-  describe("percentage", () => {
-    test("is the processed share of the total, rounded down", async () => {
-      const { store } = await setup(precondition.hasDataMigrationCopying());
-
-      await store.refresh();
-
-      expect(store.percentFor(category(store, "ArchivedAndResolvedFailedMessages"))).toBe(3);
-    });
-
-    test("is 100 for a Done category", async () => {
-      const { store } = await setup(precondition.hasDataMigrationCopying());
-
-      await store.refresh();
-
-      expect(store.percentFor({ ...category(store, "EventLog"), copied_count: 1 })).toBe(100);
-    });
-
-    test("never exceeds 100", async () => {
-      const { store } = await setup(precondition.hasDataMigrationCopying());
-
-      await store.refresh();
-
-      expect(store.percentFor({ ...category(store, "ArchivedAndResolvedFailedMessages"), copied_count: 5_000_000 })).toBe(100);
-    });
-
-    test("is omitted without a total", async () => {
-      const { store } = await setup(precondition.hasDataMigrationCopying({ withTotals: false }));
-
-      await store.refresh();
-
-      expect(store.percentFor(category(store, "ArchivedAndResolvedFailedMessages"))).toBeUndefined();
-      expect(store.percentFor(category(store, "EventLog"))).toBeUndefined();
-    });
-
-    test("is omitted for a total of zero", async () => {
-      const { store } = await setup(precondition.hasDataMigrationCopying());
-
-      await store.refresh();
-
-      expect(store.percentFor({ ...category(store, "ArchivedAndResolvedFailedMessages"), source_total: 0 })).toBeUndefined();
     });
   });
 

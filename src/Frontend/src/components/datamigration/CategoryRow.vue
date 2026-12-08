@@ -16,7 +16,7 @@ import { useTimestampZone } from "@/composables/timestampZone";
 import { collapseTransitionHooks } from "@/composables/collapseTransition";
 import { partsText, progressParts } from "@/components/datamigration/copiesFrom";
 import { categoryBadge, errorRecordedText, notCopyableText, skipReasonLabel, timeLeftText, waitsForText } from "@/components/datamigration/migrationText";
-import { processedCount, type MigrationCategoryAction, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";
+import { categoryLabel, categoryPercent, processedCount, type MigrationCategoryAction, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";
 
 const props = defineProps<{ category: NormalizedMigrationCategory }>();
 
@@ -40,11 +40,11 @@ const actionLabels: Record<MigrationCategoryAction, string> = { start: "Start", 
 
 const id = computed(() => `migration-category-${props.category.category_id}`);
 const headingId = computed(() => `${id.value}-heading`);
-const label = computed(() => store.labelFor(props.category.category_id));
+const label = computed(() => categoryLabel(props.category.category_id));
 const badge = computed(() => categoryBadge(props.category));
 const required = computed(() => props.category.kind !== "optional");
 const settled = computed(() => props.category.operator_state === "done" || props.category.operator_state === "abandoned");
-const percent = computed(() => (settled.value ? undefined : store.percentFor(props.category)));
+const percent = computed(() => (settled.value ? undefined : categoryPercent(props.category)));
 const timeLeft = computed(() => store.timeLeftFor(props.category));
 const withRange = computed(() => (props.category.copy_range ? (props.category as NormalizedMigrationCategory & { copy_range: NormalizedMigrationCopyRange }) : null));
 const skipCount = computed(() => props.category.skip_reasons.reduce((total, reason) => total + reason.count, 0));
@@ -56,7 +56,7 @@ const notCopyable = computed(() => notCopyableText(props.category));
 const waitsFor = computed(() => {
   const { operator_state, must_follow } = props.category;
   const predecessor = operator_state === "waiting" && must_follow ? store.orderedCategories.find((category) => category.category_id === must_follow) : undefined;
-  return predecessor ? waitsForText(store.labelFor(predecessor.category_id), predecessor.operator_state) : null;
+  return predecessor ? waitsForText(categoryLabel(predecessor.category_id), predecessor.operator_state) : null;
 });
 const summary = computed(() => {
   const { skipped_count, source_total, operator_state, started_at } = props.category;

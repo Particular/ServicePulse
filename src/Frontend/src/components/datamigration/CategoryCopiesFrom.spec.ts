@@ -8,7 +8,7 @@ import CategoryRow from "@/components/datamigration/CategoryRow.vue";
 import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { normalizeMigrationStatus, type MigrationCategoryStatus, type MigrationCopyRange, type MigrationStatusResponse, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";
+import { categoryLabel, normalizeMigrationStatus, type MigrationCategoryStatus, type MigrationCopyRange, type MigrationStatusResponse, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";
 import * as precondition from "../../../test/preconditions";
 import { mockServer } from "../../../test/mock-server";
 import { migrationStatusTemplate } from "../../../test/mocks/data-migration-template";
@@ -38,7 +38,7 @@ const Host = defineComponent({
     const store = useDataMigrationStore();
     return () => {
       const category = store.response?.categories.find((row) => row.category_id === props.categoryId);
-      const label = store.labelFor(props.categoryId);
+      const label = categoryLabel(props.categoryId);
       return h("div", [
         h("h3", { id: headingId, tabindex: -1 }, label),
         category?.copy_range

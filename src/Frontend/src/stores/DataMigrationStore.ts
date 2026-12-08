@@ -135,22 +135,11 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
 
   const canCancel = computed(() => (response.value?.available_actions.includes("cancel") ?? false) && canCall(ApiRoutes.cancelMigration));
   const canAcknowledge = computed(() => (response.value?.available_actions.includes("acknowledge") ?? false) && canCall(ApiRoutes.acknowledgeMigration));
-  const canCallCategoryAction = computed(() => (action: MigrationCategoryAction) => canCall(categoryActionRoutes[action]));
+  const canCallCategoryAction = (action: MigrationCategoryAction) => canCall(categoryActionRoutes[action]);
   const isInFlight = (action: DataMigrationInFlightAction, categoryId: string | null = null) => inFlight.has(inFlightKey(action, categoryId));
   const canChangeCopiesFromRoute = computed(() => canCall(ApiRoutes.changeMigrationCopiesFrom));
 
-  const labelFor = computed(() => (categoryId: string) => categoryLabel(categoryId));
-
-  const percentFor = computed(() => (category: NormalizedMigrationCategory) => {
-    const total = category.source_total;
-    if (typeof total !== "number" || total <= 0) {
-      return undefined;
-    }
-
-    return category.operator_state === "done" ? 100 : Math.min(100, Math.floor((processedCount(category) / total) * 100));
-  });
-
-  const timeLeftFor = computed(() => (category: NormalizedMigrationCategory) => {
+  function timeLeftFor(category: NormalizedMigrationCategory) {
     const status = response.value;
     if (!status || category.operator_state !== "copying" || status.copier.run_state !== "running" || status.copier.current_category_id !== category.category_id) {
       return undefined;
@@ -164,9 +153,9 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
 
     const remaining = total - processedCount(category);
     return remaining > 0 ? remaining / rate : undefined;
-  });
+  }
 
-  const isLastOutstanding = computed(() => (categoryId: string) => outstanding.value.length === 1 && outstanding.value[0].category_id === categoryId);
+  const isLastOutstanding = (categoryId: string) => outstanding.value.length === 1 && outstanding.value[0].category_id === categoryId;
 
   function namesIn(state: NormalizedMigrationCategory["operator_state"]) {
     return optionalCategories.value.filter((category) => category.operator_state === state).map((category) => categoryLabel(category.category_id));
@@ -465,8 +454,6 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     canCallCategoryAction,
     isInFlight,
     canChangeCopiesFromRoute,
-    labelFor,
-    percentFor,
     timeLeftFor,
     isLastOutstanding,
     namesIn,
