@@ -27,12 +27,32 @@ const actionButtons = new Map<MigrationCategoryAction, InstanceType<typeof Actio
 const showDetails = ref(false);
 const showStartDialog = ref(false);
 const confirmingAbandon = ref(false);
+const abandonConfirm = useTemplateRef<InstanceType<typeof InlineConfirm>>("abandonConfirm");
 const changeCount = ref(0);
 const detailsHooks = collapseTransitionHooks("0.625rem");
 
 watch(
   () => props.category.operator_state,
   () => changeCount.value++
+);
+
+const offersAbandon = computed(() => props.category.available_actions.includes("abandon"));
+const showAbandonConfirm = computed(() => confirmingAbandon.value && offersAbandon.value);
+
+watch(
+  offersAbandon,
+  async (offered) => {
+    if (offered || !confirmingAbandon.value) {
+      return;
+    }
+    const hadFocus = abandonConfirm.value?.hasFocus() ?? false;
+    confirmingAbandon.value = false;
+    if (hadFocus) {
+      await nextTick();
+      heading.value?.focus();
+    }
+  },
+  { flush: "pre" }
 );
 
 const actionOrder: MigrationCategoryAction[] = ["start", "resume", "pause", "retry", "abandon"];
@@ -159,7 +179,7 @@ async function keepCategory() {
           <span>Details</span>
           <FAIcon class="toggle-chevron" :class="{ expanded: showDetails }" :icon="faChevronDown" />
         </button>
-        <div v-if="!required && actions.length > 0 && !confirmingAbandon" class="category-actions">
+        <div v-if="!required && actions.length > 0 && !showAbandonConfirm" class="category-actions">
           <PermissionGate v-for="entry in actions" :key="entry.action" :allowed="entry.allowed" :reason="`You don't have permission to ${entry.action} migration categories.`">
             <ActionButton :id="entry.buttonId" :ref="(instance) => setActionButton(entry.action, instance)" size="sm" :aria-label="`${entry.text} ${label}`" :disabled="!entry.allowed" :loading="entry.loading" @click="run(entry.action)">{{
               entry.text
@@ -171,7 +191,8 @@ async function keepCategory() {
 
     <template v-if="!required">
       <InlineConfirm
-        v-if="confirmingAbandon"
+        v-if="showAbandonConfirm"
+        ref="abandonConfirm"
         :heading="`Abandon ${label}?`"
         :heading-level="4"
         confirm-label="Yes, abandon it"

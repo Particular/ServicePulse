@@ -18,13 +18,16 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>();
 
 const headingId = useId();
 const headingElement = useTemplateRef<HTMLElement>("headingElement");
+const panel = useTemplateRef<HTMLElement>("panel");
+
+defineExpose({ hasFocus: () => panel.value?.contains(document.activeElement) ?? false });
 
 onMounted(() => headingElement.value?.focus());
 </script>
 
 <template>
   <Transition name="inline-confirm" appear>
-    <div class="inline-confirm" :class="{ neutral: tone === 'neutral' }" role="group" :aria-labelledby="headingId" @keydown.esc.stop="!loading && emit('cancel')">
+    <div ref="panel" class="inline-confirm" :class="{ neutral: tone === 'neutral' }" role="group" :aria-labelledby="headingId" @keydown.esc.stop="!loading && emit('cancel')">
       <component :is="`h${headingLevel}`" :id="headingId" ref="headingElement" class="inline-confirm-heading" tabindex="-1">{{ heading }}</component>
       <div class="inline-confirm-body">
         <slot />

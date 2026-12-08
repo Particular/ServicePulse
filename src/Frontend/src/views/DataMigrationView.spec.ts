@@ -384,6 +384,35 @@ describe("DataMigrationView", () => {
       expect(store.response?.categories.find((category) => category.category_id === "ArchivedAndResolvedFailedMessages")?.operator_state).toBe("copying");
     });
 
+    test("the abandon confirmation goes away when a refresh removes the action, and focus moves to the heading", async () => {
+      const { user, store } = await renderView(precondition.hasDataMigrationCopying());
+
+      await user.click(screen.getByRole("button", { name: `Abandon ${archivedName}` }));
+      expect(screen.getByRole("group", { name: `Abandon ${archivedName}?` })).toBeInTheDocument();
+
+      const finishedCopy = migrationStatusTemplate("copying");
+      withCategory(finishedCopy, "ArchivedAndResolvedFailedMessages", { stored_state: "complete", operator_state: "done", available_actions: [] });
+      store.response = normalizeMigrationStatus(precondition.recomputeMigrationStatus(finishedCopy));
+
+      await waitFor(() => expect(screen.queryByRole("group", { name: `Abandon ${archivedName}?` })).not.toBeInTheDocument());
+      expect(screen.queryByRole("button", { name: "Yes, abandon it" })).not.toBeInTheDocument();
+      await waitFor(() => expect(document.activeElement).toBe(heading(archivedName)));
+    });
+
+    test("a refresh that removes abandon does not move focus when it was outside the confirmation", async () => {
+      const { user, store } = await renderView(precondition.hasDataMigrationCopying());
+
+      await user.click(screen.getByRole("button", { name: `Abandon ${archivedName}` }));
+      screen.getByRole("button", { name: `Details for ${archivedName}` }).focus();
+
+      const withoutAbandon = migrationStatusTemplate("copying");
+      withCategory(withoutAbandon, "ArchivedAndResolvedFailedMessages", { available_actions: ["pause"] });
+      store.response = normalizeMigrationStatus(withoutAbandon);
+
+      await waitFor(() => expect(screen.queryByRole("group", { name: `Abandon ${archivedName}?` })).not.toBeInTheDocument());
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: `Details for ${archivedName}` }));
+    });
+
     test("confirming the abandon focuses the card heading", async () => {
       const { user } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
 
