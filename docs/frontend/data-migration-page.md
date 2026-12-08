@@ -102,13 +102,14 @@ The finished and cancelling texts add "Copy dates can no longer change." when an
 
 `CancelMigrationSection` renders at the end of the page when `available_actions` lists `cancel`. It says when ServiceControl opened on SQL, "from here the migration can only finish or be cancelled", and that Cancel abandons every category that is still outstanding, next to a `danger` `ActionButton` "Cancel migration".
 
-Cancel sits in `PermissionGate`, with the inner button disabled when the user may not call its route. It opens a `ConfirmDialog` in `<Teleport to="#modalDisplay">`:
+Cancel sits in `PermissionGate`, with the inner button disabled when the user may not call its route. It confirms in place rather than in a modal: the button replaces the section's content with an `InlineConfirm`, so the warning appears where the user acted.
 
 - heading: "Cancel the data migration?"
 - body: "Cancel keeps ServiceControl on SQL. It does not move the instance back to RavenDB. The categories still outstanding ({names}) are abandoned, which is final."
 - second paragraph: "The activity feed will not show events from before the migration."
+- buttons: "Yes, cancel the migration" and "Keep migrating"
 
-After a successful cancel, focus moves to the phase line, because the button unmounts. After a failure, focus returns to the button when it is still enabled.
+Focus moves to the warning's heading when it appears. "Keep migrating" or Escape restores the section and returns focus to the Cancel button. While the request runs, the confirm button shows its loading state. After a successful cancel, focus moves to the phase line, because the section unmounts. After a failure, the section returns and focus moves to the Cancel button.
 
 ### Background copy
 
@@ -133,7 +134,7 @@ The Details toggle is a button named "Details for {label}" with `aria-expanded` 
 
 ### Category actions
 
-The row header shows a button for each action in the category's `available_actions`, in the order Start, Resume, Pause, Retry, Abandon. Each is an `ActionButton size="sm"` with the id `migration-category-{categoryId}-{action}` and the accessible name "{Action} {label}", such as "Pause Event log". Abandon uses the `danger` variant. Each button sits in `PermissionGate` and is disabled, with "You don't have permission to {action} migration categories." in the tooltip, when the user may not call the action's route.
+The row header shows a button for each action in the category's `available_actions`, in the order Start, Resume, Pause, Retry, Abandon. Each is an `ActionButton size="sm"` with the id `migration-category-{categoryId}-{action}` and the accessible name "{Action} {label}", such as "Pause Event log". Every action, Abandon included, uses the default variant, so a list of outstanding categories shows no red until an abandon is being confirmed. Each button sits in `PermissionGate` and is disabled, with "You don't have permission to {action} migration categories." in the tooltip, when the user may not call the action's route.
 
 ServiceControl decides which actions a category offers. Its current rules, for orientation:
 
@@ -151,7 +152,7 @@ What each button does:
 
 - Start, on a category without `copy_range`, starts it at once. On a category with `copy_range`, it opens the start dialog to pick the day it copies from (see "The start dialog").
 - Pause, Resume and Retry run at once. Retry copies a Failed category again from the start and keeps its date.
-- Abandon opens a `ConfirmDialog` with the heading "Abandon {label}?" and the body "The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again."
+- Abandon confirms in place. The row's action buttons give way to an `InlineConfirm` below the row header, with the heading "Abandon {label}?", the body "The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.", and the buttons "Yes, abandon it" and "Don't abandon". Focus moves to its heading. "Don't abandon" or Escape restores the buttons and returns focus to Abandon.
 
 After a successful action, focus moves to the row heading, because the button that was used unmounts. After a failure, focus returns to the button when it is still there and enabled, and moves to the heading otherwise. Closing the start dialog without starting returns focus to Start.
 

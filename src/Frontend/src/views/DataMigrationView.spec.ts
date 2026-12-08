@@ -318,18 +318,19 @@ describe("DataMigrationView", () => {
       const { user } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
 
       await user.click(screen.getByRole("button", { name: `Abandon ${archivedName}` }));
-      const dialog = screen.getByRole("dialog", { name: `Abandon ${archivedName}?` });
+      const panel = screen.getByRole("group", { name: `Abandon ${archivedName}?` });
 
-      expect(within(dialog).getByText("The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.")).toBeInTheDocument();
+      expect(within(panel).getByText("The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.")).toBeInTheDocument();
     });
 
     test("declining the abandon keeps the category", async () => {
       const { user, store } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
 
       await user.click(screen.getByRole("button", { name: `Abandon ${archivedName}` }));
-      await user.click(screen.getByRole("button", { name: "No" }));
+      await user.click(screen.getByRole("button", { name: "Don't abandon" }));
 
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: `Abandon ${archivedName}?` })).not.toBeInTheDocument();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: `Abandon ${archivedName}` })));
       expect(store.response?.categories.find((category) => category.category_id === "ArchivedAndResolvedFailedMessages")?.operator_state).toBe("copying");
     });
 
@@ -337,7 +338,7 @@ describe("DataMigrationView", () => {
       const { user } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
 
       await user.click(screen.getByRole("button", { name: `Abandon ${archivedName}` }));
-      await user.click(screen.getByRole("button", { name: "Yes" }));
+      await user.click(screen.getByRole("button", { name: "Yes, abandon it" }));
 
       await waitFor(() => expect(document.activeElement).toBe(heading(archivedName)));
       expect(within(card(archivedName)).getByText("Abandoned")).toBeInTheDocument();
@@ -366,19 +367,20 @@ describe("DataMigrationView", () => {
       const { user } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
 
       await user.click(screen.getByRole("button", { name: "Cancel migration" }));
-      const dialog = screen.getByRole("dialog", { name: "Cancel the data migration?" });
+      const panel = screen.getByRole("group", { name: "Cancel the data migration?" });
 
-      expect(within(dialog).getByText("Cancel keeps ServiceControl on SQL. It does not move the instance back to RavenDB. The categories still outstanding (Archived and resolved failed messages) are abandoned, which is final.")).toBeInTheDocument();
-      expect(within(dialog).getByText("The activity feed will not show events from before the migration.")).toBeInTheDocument();
+      expect(within(panel).getByText("Cancel keeps ServiceControl on SQL. It does not move the instance back to RavenDB. The categories still outstanding (Archived and resolved failed messages) are abandoned, which is final.")).toBeInTheDocument();
+      expect(within(panel).getByText("The activity feed will not show events from before the migration.")).toBeInTheDocument();
     });
 
     test("declining the cancel keeps the migration running", async () => {
       const { user, store } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
 
       await user.click(screen.getByRole("button", { name: "Cancel migration" }));
-      await user.click(screen.getByRole("button", { name: "No" }));
+      await user.click(screen.getByRole("button", { name: "Keep migrating" }));
 
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "Cancel the data migration?" })).not.toBeInTheDocument();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel migration" })));
       expect(store.response?.phase).toBe("copying");
     });
 
@@ -386,7 +388,7 @@ describe("DataMigrationView", () => {
       const { user } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
 
       await user.click(screen.getByRole("button", { name: "Cancel migration" }));
-      await user.click(screen.getByRole("button", { name: "Yes" }));
+      await user.click(screen.getByRole("button", { name: "Yes, cancel the migration" }));
 
       await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Migration finished" })));
     });

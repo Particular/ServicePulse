@@ -6,7 +6,7 @@ import { queryMigrationOverview } from "./questions/queryMigrationOverview";
 import { queryCategoryCard } from "./questions/queryCategoryCard";
 import { queryDashboardBanner } from "./questions/queryDashboardBanner";
 import { queryToasts } from "./questions/queryToasts";
-import { confirmCancel, declineCancel, openCancelDialog } from "./actions/cancelMigration";
+import { confirmCancel, declineCancel, openCancelConfirmation } from "./actions/cancelMigration";
 
 describe("FEATURE: Cancelling the data migration", () => {
   describe("RULE: Cancel asks for confirmation and says the loss is final", () => {
@@ -15,15 +15,17 @@ describe("FEATURE: Cancelling the data migration", () => {
       ["paused", precondition.hasDataMigrationPaused(), "Archived and resolved failed messages"],
       ["not started", precondition.hasDataMigrationNotStarted(), "Unresolved failed messages, Group comments, Event log and Archived and resolved failed messages"],
       ["waiting", precondition.hasDataMigrationWaiting(), "Unresolved failed messages, Group comments, Event log and Archived and resolved failed messages"],
-    ] as const)("EXAMPLE: The dialog names the %s categories and the missing history", async ([, migration, outstanding], { driver }) => {
+    ] as const)("EXAMPLE: The confirmation names the %s categories and the missing history", async ([, migration, outstanding], { driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
       await driver.setUp(migration);
 
       await driver.goTo("data-migration");
-      const dialog = await openCancelDialog();
+      const panel = await openCancelConfirmation();
+      expect(screen.queryByRole("button", { name: "Cancel migration" })).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(within(panel).getByRole("heading", { level: 2, name: "Cancel the data migration?" }));
 
-      expect(within(dialog).getByText(`Cancel keeps ServiceControl on SQL. It does not move the instance back to RavenDB. The categories still outstanding (${outstanding}) are abandoned, which is final.`)).toBeInTheDocument();
-      expect(within(dialog).getByText("The activity feed will not show events from before the migration.")).toBeInTheDocument();
+      expect(within(panel).getByText(`Cancel keeps ServiceControl on SQL. It does not move the instance back to RavenDB. The categories still outstanding (${outstanding}) are abandoned, which is final.`)).toBeInTheDocument();
+      expect(within(panel).getByText("The activity feed will not show events from before the migration.")).toBeInTheDocument();
     });
 
     test("EXAMPLE: Declining keeps the migration running", async ({ driver }) => {
@@ -34,7 +36,8 @@ describe("FEATURE: Cancelling the data migration", () => {
       await driver.goTo("data-migration");
       await declineCancel();
 
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "Cancel the data migration?" })).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel migration" }));
       expect((await queryMigrationOverview()).phase).toBe("Copying in the background");
       expect(requests).toEqual([]);
     });
@@ -73,6 +76,22 @@ describe("FEATURE: Cancelling the data migration", () => {
       await driver.goTo("dashboard");
 
       await waitFor(() => expect(queryDashboardBanner()?.isShown).toBe(false));
+    });
+  });
+
+  describe("RULE: A failed cancel leaves the migration running and returns to the Cancel button", () => {
+    test("EXAMPLE: A server error closes the confirmation, shows the error and focuses Cancel migration", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationCopying());
+      await driver.setUp(precondition.hasDataMigrationActionFailing("cancel", 500));
+
+      await driver.goTo("data-migration");
+      await confirmCancel();
+
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Could not cancel the migration", message: "ServiceControl did not accept the request. Try again." }));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel migration" })));
+      expect(screen.queryByRole("group", { name: "Cancel the data migration?" })).not.toBeInTheDocument();
+      expect((await queryMigrationOverview()).phase).toBe("Copying in the background");
     });
   });
 });

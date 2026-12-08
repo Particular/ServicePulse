@@ -168,6 +168,12 @@ One line at the very bottom of the side bar: the ServicePulse version, the hosti
 
 Carries license information only: for a valid trial license, a trial bar reading "<license type> license, non-production use only" that links to the license page. With any other license there is no footer.
 
+### In-place confirmation
+
+A final action, one that cannot be undone, such as cancelling the data migration or abandoning a migration category, confirms in place. The control that starts it gives way to a panel in the same spot. The panel names what will happen and offers the action and a way back. Focus moves to the panel's heading, and the way back, or Escape, returns focus to the control. The rest of the page stays visible, so the user decides with its context in front of them. A confirmation that needs input, such as picking a date, uses a dialog. The component is `InlineConfirm`.
+
+A final action that affects a whole page sits at the end of that page, after the content it affects, so the user reaches it only after reading that content.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -177,6 +183,7 @@ Carries license information only: for a valid trial license, a trial bar reading
 - **Do** use the `--sp-*` tokens in `main.css` for colours, sizes, rounding, and motion in new shell styles.
 - **Do** name components by role, such as "side bar item" or "count badge", not by a library's class names.
 - **Do** build views from the shared components in `src/Frontend/src/components`, as the [UI guideline](guidelines/ui.md) requires.
+- **Do** confirm a final action in place, where the user acted, as described in "In-place confirmation".
 
 ### Don't:
 

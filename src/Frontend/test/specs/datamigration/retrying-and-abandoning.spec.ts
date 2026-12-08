@@ -8,7 +8,7 @@ import { queryCategoryActionNames, queryCategoryCard } from "./questions/queryCa
 import { queryCategoryCopiesFrom } from "./questions/queryCategoryCopiesFrom";
 import { queryBackgroundCopySummary, queryMigrationOverview } from "./questions/queryMigrationOverview";
 import { queryToasts } from "./questions/queryToasts";
-import { confirmAbandon, declineAbandon, openAbandonDialog, retryCategory } from "./actions/categoryActions";
+import { confirmAbandon, declineAbandon, openAbandonConfirmation, retryCategory } from "./actions/categoryActions";
 
 const archived = "Archived and resolved failed messages";
 const utc = (iso: string) => formatCopiesFrom(iso, "utc");
@@ -56,14 +56,16 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
   });
 
   describe("RULE: Abandon asks for confirmation and says it is final", () => {
-    test("EXAMPLE: The dialog says the copied rows stay and nothing copies the category again", async ({ driver }) => {
+    test("EXAMPLE: The confirmation says the copied rows stay and nothing copies the category again", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
 
       await driver.goTo("data-migration");
-      const dialog = await openAbandonDialog("Event log");
+      const panel = await openAbandonConfirmation("Event log");
 
-      expect(within(dialog).getByText("The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.")).toBeInTheDocument();
+      expect(within(panel).getByText("The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Abandon Event log" })).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(within(panel).getByRole("heading", { level: 4, name: "Abandon Event log?" }));
     });
 
     test("EXAMPLE: Declining keeps the category", async ({ driver }) => {
@@ -74,7 +76,8 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
       await driver.goTo("data-migration");
       await declineAbandon("Event log");
 
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "Abandon Event log?" })).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Abandon Event log" }));
       expect((await queryCategoryCard("Event log")).state).toBe("Failed");
       expect(requests).toEqual([]);
     });
@@ -115,6 +118,22 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
       expect(eventLog.copiesFrom).toBe("Nothing: abandoned before it started");
       expect(eventLog.canChange).toBe(false);
       expect(await queryBackgroundCopySummary()).toBe("0 of 4 Done, 3 Not started, 1 Abandoned");
+    });
+  });
+
+  describe("RULE: A failed abandon keeps the category and returns to the Abandon button", () => {
+    test("EXAMPLE: A server error closes the confirmation, shows the error and focuses Abandon", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
+      await driver.setUp(precondition.hasDataMigrationActionFailing("abandon", 500));
+
+      await driver.goTo("data-migration");
+      await confirmAbandon("Event log");
+
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Could not abandon Event log", message: "ServiceControl did not accept the request. Try again." }));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Abandon Event log" })));
+      expect(screen.queryByRole("group", { name: "Abandon Event log?" })).not.toBeInTheDocument();
+      expect((await queryCategoryCard("Event log")).state).toBe("Failed");
     });
   });
 });

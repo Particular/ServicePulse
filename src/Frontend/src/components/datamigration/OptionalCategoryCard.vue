@@ -5,7 +5,7 @@ import ProgressBar from "@/components/ProgressBar.vue";
 import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
 import TimeSince from "@/components/TimeSince.vue";
 import ActionButton from "@/components/ActionButton.vue";
-import ConfirmDialog from "@/components/ConfirmDialog.vue";
+import InlineConfirm from "@/components/InlineConfirm.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
 import FAIcon from "@/components/FAIcon.vue";
 import CategoryCopiesFrom from "@/components/datamigration/CategoryCopiesFrom.vue";
@@ -23,7 +23,7 @@ const store = useDataMigrationStore();
 const { zone } = useTimestampZone();
 const showDetails = ref(false);
 const showStartDialog = ref(false);
-const showAbandonDialog = ref(false);
+const confirmingAbandon = ref(false);
 
 const actionOrder: MigrationCategoryAction[] = ["start", "resume", "pause", "retry", "abandon"];
 const actionLabels: Record<MigrationCategoryAction, string> = { start: "Start", resume: "Resume", pause: "Pause", retry: "Retry", abandon: "Abandon" };
@@ -86,7 +86,7 @@ async function run(action: MigrationCategoryAction) {
       await settleFocus(await store.start(categoryId), action);
       return;
     case "abandon":
-      showAbandonDialog.value = true;
+      confirmingAbandon.value = true;
       return;
     default:
       await settleFocus(await store[action](categoryId), action);
@@ -99,8 +99,14 @@ async function closeStartDialog(started: boolean) {
 }
 
 async function confirmAbandon() {
-  showAbandonDialog.value = false;
-  await settleFocus(await store.abandon(props.category.category_id), "abandon");
+  const succeeded = await store.abandon(props.category.category_id);
+  confirmingAbandon.value = false;
+  await settleFocus(succeeded, "abandon");
+}
+
+async function keepCategory() {
+  confirmingAbandon.value = false;
+  await settleFocus(false, "abandon");
 }
 </script>
 
@@ -117,15 +123,26 @@ async function confirmAbandon() {
           <span>Details</span>
           <FAIcon class="toggle-chevron" :class="{ expanded: showDetails }" :icon="faChevronDown" />
         </button>
-        <div v-if="actions.length > 0" class="category-actions">
+        <div v-if="actions.length > 0 && !confirmingAbandon" class="category-actions">
           <PermissionGate v-for="entry in actions" :key="entry.action" :allowed="entry.allowed" :reason="`You don't have permission to ${entry.action} migration categories.`">
-            <ActionButton :id="entry.buttonId" size="sm" :variant="entry.action === 'abandon' ? 'danger' : 'default'" :aria-label="`${entry.text} ${label}`" :disabled="!entry.allowed" :loading="entry.loading" @click="run(entry.action)">{{
-              entry.text
-            }}</ActionButton>
+            <ActionButton :id="entry.buttonId" size="sm" :aria-label="`${entry.text} ${label}`" :disabled="!entry.allowed" :loading="entry.loading" @click="run(entry.action)">{{ entry.text }}</ActionButton>
           </PermissionGate>
         </div>
       </div>
     </header>
+
+    <InlineConfirm
+      v-if="confirmingAbandon"
+      :heading="`Abandon ${label}?`"
+      :heading-level="4"
+      confirm-label="Yes, abandon it"
+      cancel-label="Don't abandon"
+      :loading="store.isInFlight('abandon', category.category_id)"
+      @confirm="confirmAbandon"
+      @cancel="keepCategory"
+    >
+      <p>The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.</p>
+    </InlineConfirm>
 
     <p v-if="notCopyable" class="category-note">{{ notCopyable }}</p>
 
@@ -184,13 +201,6 @@ async function confirmAbandon() {
 
     <Teleport to="#modalDisplay">
       <StartCategoryDialog v-if="showStartDialog" :category-id="category.category_id" :label="label" @close="closeStartDialog(false)" @started="closeStartDialog(true)" />
-      <ConfirmDialog
-        v-if="showAbandonDialog"
-        :heading="`Abandon ${label}?`"
-        body="The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again."
-        @confirm="confirmAbandon"
-        @cancel="showAbandonDialog = false"
-      />
     </Teleport>
   </article>
 </template>

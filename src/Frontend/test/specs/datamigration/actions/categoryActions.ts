@@ -10,17 +10,17 @@ export const pauseCategory = (categoryName: string) => clickCategoryButton("Paus
 export const resumeCategory = (categoryName: string) => clickCategoryButton("Resume", categoryName);
 export const retryCategory = (categoryName: string) => clickCategoryButton("Retry", categoryName);
 
-export async function openAbandonDialog(categoryName: string) {
+export async function openAbandonConfirmation(categoryName: string) {
   await clickCategoryButton("Abandon", categoryName);
-  return screen.getByRole("dialog", { name: `Abandon ${categoryName}?` });
+  return screen.getByRole("group", { name: `Abandon ${categoryName}?` });
 }
 
 export async function confirmAbandon(categoryName: string) {
-  const dialog = await openAbandonDialog(categoryName);
-  await userEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
+  const panel = await openAbandonConfirmation(categoryName);
+  await userEvent.click(within(panel).getByRole("button", { name: "Yes, abandon it" }));
 }
 
 export async function declineAbandon(categoryName: string) {
-  const dialog = await openAbandonDialog(categoryName);
-  await userEvent.click(within(dialog).getByRole("button", { name: "No" }));
+  const panel = await openAbandonConfirmation(categoryName);
+  await userEvent.click(within(panel).getByRole("button", { name: "Don't abandon" }));
 }
