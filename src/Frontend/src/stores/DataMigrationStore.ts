@@ -1,7 +1,8 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { TYPE } from "vue-toastification";
 import serviceControlClient from "@/components/serviceControlClient";
+import { useIsServiceControlTooOldForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { ApiRoutes } from "@/composables/apiRoutes";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
@@ -74,6 +75,8 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
 
   const { canCall, canAnyCall, ensureManifestLoaded } = useAllowedRoutes();
   const { zone } = useTimestampZone();
+  const isServiceControlTooOld = useIsServiceControlTooOldForDataMigration();
+  watch(isServiceControlTooOld, () => refresh());
 
   const isLive = computed(() => (availability.value === "available" || availability.value === "unreachable") && response.value !== null && response.value.phase !== "none");
   const isStale = computed(() => availability.value === "unreachable" && response.value !== null);
@@ -196,6 +199,10 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     if (!isLatest()) {
       return;
     }
+    if (isServiceControlTooOld.value) {
+      markUnsupported();
+      return;
+    }
     if (!canCall(ApiRoutes.viewMigration)) {
       response.value = null;
       lastLoadedAt.value = null;
@@ -231,6 +238,13 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
       availability.value = "unreachable";
       lastLoadError.value = { at: new Date().toISOString(), message: error instanceof Error ? error.message : String(error) };
     }
+  }
+
+  function markUnsupported() {
+    response.value = null;
+    lastLoadedAt.value = null;
+    lastLoadError.value = null;
+    availability.value = "unsupported";
   }
 
   async function trackInFlight<T>(action: DataMigrationInFlightAction, categoryId: string | null, work: () => Promise<T>) {
