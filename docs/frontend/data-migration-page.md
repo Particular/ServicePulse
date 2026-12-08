@@ -232,7 +232,7 @@ What each button does:
 
 After a successful action, focus moves to the row heading, because the button that was used unmounts. After a failure, focus returns to the button when it is still there and enabled, and moves to the heading otherwise. Closing the start dialog without starting returns focus to Start.
 
-The store posts to `migration/categories/{categoryId}/{action}`, with the id URL-encoded, treats any 2xx as success, and refreshes. It keeps no optimistic state. The store tracks every running request by action and category, so requests that overlap do not clear each other, and `isInFlight(action, categoryId)` puts that button in its `loading` state until its own request returns.
+The store posts to `migration/categories/{categoryId}/{action}`, with the id URL-encoded, treats any 2xx as success, and refreshes. It keeps no optimistic state. Every action of the store, including `startFrom` and Cancel and acknowledge, returns `{ ok: true }` or `{ ok: false, status, reason }`, where `status` is null after a network error and `reason` is null after a 403; the store shows the toasts below itself, so callers use the result only to place focus and to show a refusal inside a dialog. The store tracks every running request by action and category, so requests that overlap do not clear each other, and `isInFlight(action, categoryId)` puts that button in its `loading` state until its own request returns.
 
 - A successful Abandon shows the success toast "Category abandoned" with "{label} is abandoned. The rows it copied stay in SQL." Start, Pause, Resume and Retry show no toast, because the row shows the new state.
 - A successful Cancel shows the success toast "Migration cancelled".

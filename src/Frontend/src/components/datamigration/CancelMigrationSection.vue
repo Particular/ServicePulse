@@ -25,7 +25,7 @@ async function backOut() {
 }
 
 async function confirmCancel() {
-  if (await store.cancel()) {
+  if ((await store.cancel()).ok) {
     confirming.value = false;
   } else {
     await backOut();

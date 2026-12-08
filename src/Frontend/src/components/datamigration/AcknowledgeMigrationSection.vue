@@ -16,7 +16,7 @@ async function backOut() {
 }
 
 async function confirmAcknowledge() {
-  const succeeded = await store.acknowledge();
+  const { ok: succeeded } = await store.acknowledge();
   if (!succeeded) {
     await backOut();
     return;

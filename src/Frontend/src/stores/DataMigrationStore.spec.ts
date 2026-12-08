@@ -656,7 +656,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.start("GroupComments");
 
-      expect(result).toBe(true);
+      expect(result).toEqual({ ok: true });
       expect(requests).toEqual([{ action: "start", categoryId: "GroupComments", body: null }]);
       expect(category(store, "GroupComments").operator_state).toBe("copying");
       expect(store.response?.phase).toBe("copying");
@@ -747,7 +747,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.start("GroupComments");
 
-      expect(result).toBe(false);
+      expect(result).toEqual({ ok: false, status: 404, reason: migrationActionOutcomeTemplate("no_such_category").reason });
       expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not start Group comments", migrationActionOutcomeTemplate("no_such_category").reason);
     });
 
@@ -758,7 +758,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.pause(archived);
 
-      expect(result).toBe(true);
+      expect(result).toEqual({ ok: true });
       expect(requests).toEqual([{ action: "pause", categoryId: archived, body: null }]);
       expect(category(store, archived).operator_state).toBe("paused");
       expect(store.response?.phase).toBe("paused");
@@ -772,7 +772,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.resume(archived);
 
-      expect(result).toBe(true);
+      expect(result).toEqual({ ok: true });
       expect(category(store, archived).operator_state).toBe("copying");
       expect(store.response?.phase).toBe("copying");
     });
@@ -783,7 +783,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.retry(archived);
 
-      expect(result).toBe(true);
+      expect(result).toEqual({ ok: true });
       expect(category(store, archived).operator_state).toBe("copying");
       expect(mocks.showToast).not.toHaveBeenCalled();
     });
@@ -794,7 +794,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.abandon(archived);
 
-      expect(result).toBe(true);
+      expect(result).toEqual({ ok: true });
       expect(category(store, archived).operator_state).toBe("abandoned");
       expect(store.response?.phase).toBe("finished");
       expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Category abandoned", "Archived and resolved failed messages is abandoned. The rows it copied stay in SQL.");
@@ -807,7 +807,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.cancel();
 
-      expect(result).toBe(true);
+      expect(result).toEqual({ ok: true });
       expect(requests).toEqual([{ action: "cancel", categoryId: null, body: null }]);
       expect(store.response?.phase).toBe("finished");
       expect(category(store, archived).operator_state).toBe("abandoned");
@@ -821,7 +821,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.acknowledge();
 
-      expect(result).toBe(true);
+      expect(result).toEqual({ ok: true });
       expect(requests).toEqual([{ action: "acknowledge", categoryId: null, body: null }]);
       expect(store.availability).toBe("not-applicable");
       expect(store.showNavItem).toBe(false);
@@ -857,7 +857,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.acknowledge();
 
-      expect(result).toBe(false);
+      expect(result).toEqual({ ok: false, status: 409, reason: "The migration is not finished." });
       expect(statusRequests).toBe(requestsBefore + 1);
       expect(mocks.showToast).toHaveBeenCalledWith(TYPE.INFO, "Could not mark the migration complete", "The migration is not finished.");
     });
@@ -916,7 +916,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.pause(archived);
 
-      expect(result).toBe(false);
+      expect(result).toEqual({ ok: false, status: 409, reason: `${archived} is Paused, so pause is not available.` });
       expect(statusRequests).toBe(requestsBefore + 1);
       expect(mocks.showToast).toHaveBeenCalledWith(TYPE.INFO, "Could not pause Archived and resolved failed messages", `${archived} is Paused, so pause is not available.`);
     });
@@ -936,7 +936,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.cancel();
 
-      expect(result).toBe(false);
+      expect(result).toEqual({ ok: false, status: 501, reason: "The currently configured storage has no migration checkpoint store, so there is no background copy to control." });
       expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not cancel the migration", "The currently configured storage has no migration checkpoint store, so there is no background copy to control.");
     });
 
@@ -947,7 +947,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.resume(archived);
 
-      expect(result).toBe(false);
+      expect(result).toEqual({ ok: false, status: 500, reason: "ServiceControl did not accept the request. Try again." });
       expect(statusRequests).toBe(requestsBefore + 1);
       expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not resume Archived and resolved failed messages", "ServiceControl did not accept the request. Try again.");
     });
@@ -958,7 +958,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.pause(archived);
 
-      expect(result).toBe(false);
+      expect(result).toEqual({ ok: false, status: 403, reason: null });
       expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
@@ -969,7 +969,7 @@ describe("DataMigrationStore", () => {
 
       const result = await store.pause(archived);
 
-      expect(result).toBe(false);
+      expect(result).toEqual({ ok: false, status: null, reason: "ServiceControl could not be reached. Try again." });
       expect(statusRequests).toBe(requestsBefore + 1);
       expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not pause Archived and resolved failed messages", "ServiceControl could not be reached. Try again.");
     });

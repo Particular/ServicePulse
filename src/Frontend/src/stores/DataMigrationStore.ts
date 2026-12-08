@@ -273,45 +273,40 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     return { ok: false, status: result.status, body: parsed };
   }
 
-  function toastActionFailure(title: string, outcome: Exclude<ActionPostOutcome, { ok: true }>) {
+  function reportActionFailure(title: string, outcome: Exclude<ActionPostOutcome, { ok: true }>): MigrationActionResult {
     if (outcome.status === 403) {
-      return;
+      return { ok: false, status: 403, reason: null };
     }
     if (outcome.status === null) {
-      useShowToast(TYPE.ERROR, title, "ServiceControl could not be reached. Try again.");
-    } else if (outcome.status === 409) {
-      useShowToast(TYPE.INFO, title, outcome.body?.reason ?? "The migration changed before the request arrived.");
-    } else {
-      useShowToast(TYPE.ERROR, title, outcome.body?.reason ?? actionNotAcceptedText);
+      const reason = "ServiceControl could not be reached. Try again.";
+      useShowToast(TYPE.ERROR, title, reason);
+      return { ok: false, status: null, reason };
     }
+    if (outcome.status === 409) {
+      const reason = outcome.body?.reason ?? "The migration changed before the request arrived.";
+      useShowToast(TYPE.INFO, title, reason);
+      return { ok: false, status: 409, reason };
+    }
+    const reason = outcome.body?.reason ?? actionNotAcceptedText;
+    useShowToast(TYPE.ERROR, title, reason);
+    return { ok: false, status: outcome.status, reason };
   }
 
   function categoryActionSuffix(categoryId: string, action: MigrationCategoryAction) {
     return `migration/categories/${encodeURIComponent(categoryId)}/${action}`;
   }
 
-  async function runCategoryAction(categoryId: string, action: Exclude<MigrationCategoryAction, "start">) {
+  async function runCategoryAction(categoryId: string, action: MigrationCategoryAction): Promise<MigrationActionResult> {
     const label = categoryLabel(categoryId);
     const outcome = await postAction(categoryActionSuffix(categoryId, action), action, categoryId);
     if (outcome.ok) {
       if (action === "abandon") {
         useShowToast(TYPE.SUCCESS, "Category abandoned", `${label} is abandoned. The rows it copied stay in SQL.`);
       }
-      return true;
+      return { ok: true };
     }
 
-    toastActionFailure(`Could not ${action} ${label}`, outcome);
-    return false;
-  }
-
-  async function start(categoryId: string) {
-    const outcome = await postAction(categoryActionSuffix(categoryId, "start"), "start", categoryId);
-    if (outcome.ok) {
-      return true;
-    }
-
-    toastActionFailure(`Could not start ${categoryLabel(categoryId)}`, outcome);
-    return false;
+    return reportActionFailure(`Could not ${action} ${label}`, outcome);
   }
 
   async function startFrom(categoryId: string, copiesFrom: string | null): Promise<MigrationActionResult> {
@@ -329,28 +324,27 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     return { ok: false, status: outcome.status, reason: refusalStatuses.includes(outcome.status) ? (outcome.body?.reason ?? actionNotAcceptedText) : actionNotAcceptedText };
   }
 
-  async function cancel() {
+  async function cancel(): Promise<MigrationActionResult> {
     const outcome = await postAction("migration/cancel", "cancel", null);
     if (outcome.ok) {
       useShowToast(TYPE.SUCCESS, "Migration cancelled", "The remaining optional categories were abandoned.");
-      return true;
+      return { ok: true };
     }
 
-    toastActionFailure("Could not cancel the migration", outcome);
-    return false;
+    return reportActionFailure("Could not cancel the migration", outcome);
   }
 
-  async function acknowledge() {
+  async function acknowledge(): Promise<MigrationActionResult> {
     const outcome = await postAction("migration/acknowledge", "acknowledge", null);
     if (outcome.ok) {
       useShowToast(TYPE.SUCCESS, "Migration marked complete", "The Data migration page and its nav item are removed.");
-      return true;
+      return { ok: true };
     }
 
-    toastActionFailure("Could not mark the migration complete", outcome);
-    return false;
+    return reportActionFailure("Could not mark the migration complete", outcome);
   }
 
+  const start = (categoryId: string) => runCategoryAction(categoryId, "start");
   const pause = (categoryId: string) => runCategoryAction(categoryId, "pause");
   const resume = (categoryId: string) => runCategoryAction(categoryId, "resume");
   const retry = (categoryId: string) => runCategoryAction(categoryId, "retry");

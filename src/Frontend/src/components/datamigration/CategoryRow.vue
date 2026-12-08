@@ -138,13 +138,13 @@ async function run(action: MigrationCategoryAction) {
         showStartDialog.value = true;
         return;
       }
-      await settleFocus(await store.start(categoryId), action);
+      await settleFocus((await store.start(categoryId)).ok, action);
       return;
     case "abandon":
       confirmingAbandon.value = true;
       return;
     default:
-      await settleFocus(await store[action](categoryId), action);
+      await settleFocus((await store[action](categoryId)).ok, action);
   }
 }
 
@@ -154,7 +154,7 @@ async function closeStartDialog(started: boolean) {
 }
 
 async function confirmAbandon() {
-  const succeeded = await store.abandon(props.category.category_id);
+  const { ok: succeeded } = await store.abandon(props.category.category_id);
   confirmingAbandon.value = false;
   await settleFocus(succeeded, "abandon");
 }
