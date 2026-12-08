@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
-import { Modal } from "bootstrap";
+import ModalDialog from "@/components/ModalDialog.vue";
 import FAIcon from "@/components/FAIcon.vue";
 import ExternalLink from "@/components/ExternalLink.vue";
 import { faChevronLeft, faChevronRight, faExternalLinkAlt } from "@fortawesome/free-solid-svg-icons";
@@ -12,8 +12,6 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ close: [] }>();
-const modalRef = ref<HTMLElement | null>(null);
-let modalInstance: Modal | null = null;
 const lightboxCloseRef = ref<HTMLButtonElement | null>(null);
 const lastFocusedElement = ref<HTMLElement | null>(null);
 
@@ -77,15 +75,14 @@ function normalizeImage(img: string | WizardImage): WizardImage {
 }
 
 function close() {
-  modalInstance?.hide();
-}
-
-function handleHidden() {
   emit("close");
 }
 
 function handleKeydown(event: KeyboardEvent) {
   if (isImageExpanded.value && event.key === "Escape") {
+    // Keeps Escape from also closing the dialog, natively and in ModalDialog's own listener.
+    event.preventDefault();
+    event.stopPropagation();
     closeLightbox();
     return;
   }
@@ -112,109 +109,83 @@ function closeLightbox() {
 }
 
 onMounted(() => {
-  if (modalRef.value) {
-    modalInstance = new Modal(modalRef.value, {
-      backdrop: true,
-      keyboard: true,
-    });
-    modalRef.value.addEventListener("hidden.bs.modal", handleHidden);
-    modalInstance.show();
-  }
-  window.addEventListener("keydown", handleKeydown);
+  window.addEventListener("keydown", handleKeydown, { capture: true });
 });
 
 onUnmounted(() => {
-  window.removeEventListener("keydown", handleKeydown);
-  if (modalRef.value) {
-    modalRef.value.removeEventListener("hidden.bs.modal", handleHidden);
-  }
-  modalInstance?.dispose();
+  window.removeEventListener("keydown", handleKeydown, { capture: true });
 });
 </script>
 
 <template>
-  <div ref="modalRef" class="modal fade" tabindex="-1" role="dialog" :aria-label="title">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content wizard-content">
-        <div class="modal-header">
-          <h5 class="modal-title">{{ title }}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <ModalDialog id="capability-wizard" :title="title" width="800px" @close="close">
+    <template #modalBody>
+      <div class="wizard-page-content">
+        <h4 class="page-title mb-3">{{ currentPage.title }}</h4>
+        <div class="page-content">
+          <component :is="currentPage.content" />
         </div>
-        <div class="modal-body">
-          <div class="wizard-page-content">
-            <h4 class="page-title mb-3">{{ currentPage.title }}</h4>
-            <div class="page-content">
-              <component :is="currentPage.content" />
-            </div>
-            <div v-if="pageImages.length > 0" class="wizard-image text-center mb-4">
-              <div class="image-carousel">
-                <button v-if="hasMultipleImages" type="button" class="carousel-nav carousel-prev" :disabled="currentImageIndex === 0" @click="previousImage" aria-label="Previous image">
-                  <FAIcon :icon="faChevronLeft" />
-                </button>
-                <figure class="image-figure">
-                  <img
-                    :src="currentImageData?.src"
-                    :alt="currentImageData?.caption || currentPage.title"
-                    class="img-fluid rounded clickable-image"
-                    :style="currentImageData?.maxHeight ? { maxHeight: currentImageData.maxHeight } : {}"
-                    @click="openLightbox"
-                  />
-                  <figcaption v-if="currentImageData?.caption" class="image-caption">{{ currentImageData.caption }}</figcaption>
-                </figure>
-                <button v-if="hasMultipleImages" type="button" class="carousel-nav carousel-next" :disabled="currentImageIndex === pageImages.length - 1" @click="nextImage" aria-label="Next image">
-                  <FAIcon :icon="faChevronRight" />
-                </button>
-              </div>
-              <div v-if="hasMultipleImages" class="image-indicators mt-2">
-                <span v-for="(_, index) in pageImages" :key="index" class="image-dot" :class="{ active: index === currentImageIndex }" @click="currentImageIndex = index"></span>
-              </div>
-            </div>
-            <ExternalLink v-if="currentPage.learnMoreUrl" :href="currentPage.learnMoreUrl" class="learn-more-link mt-3 d-inline-flex align-items-center gap-2" :icon="faExternalLinkAlt" icon-class="small" show-icon>
-              {{ currentPage.learnMoreText || "Learn more in the documentation" }}
-            </ExternalLink>
+        <div v-if="pageImages.length > 0" class="wizard-image text-center mb-4">
+          <div class="image-carousel">
+            <button v-if="hasMultipleImages" type="button" class="carousel-nav carousel-prev" :disabled="currentImageIndex === 0" @click="previousImage" aria-label="Previous image">
+              <FAIcon :icon="faChevronLeft" />
+            </button>
+            <figure class="image-figure">
+              <img
+                :src="currentImageData?.src"
+                :alt="currentImageData?.caption || currentPage.title"
+                class="img-fluid rounded clickable-image"
+                :style="currentImageData?.maxHeight ? { maxHeight: currentImageData.maxHeight } : {}"
+                @click="openLightbox"
+              />
+              <figcaption v-if="currentImageData?.caption" class="image-caption">{{ currentImageData.caption }}</figcaption>
+            </figure>
+            <button v-if="hasMultipleImages" type="button" class="carousel-nav carousel-next" :disabled="currentImageIndex === pageImages.length - 1" @click="nextImage" aria-label="Next image">
+              <FAIcon :icon="faChevronRight" />
+            </button>
+          </div>
+          <div v-if="hasMultipleImages" class="image-indicators mt-2">
+            <span v-for="(_, index) in pageImages" :key="index" class="image-dot" :class="{ active: index === currentImageIndex }" @click="currentImageIndex = index"></span>
           </div>
         </div>
-        <div class="modal-footer d-flex justify-content-between align-items-center">
-          <div class="page-indicators d-flex gap-2">
-            <button v-for="(_, index) in pages" :key="index" type="button" class="page-dot" :class="{ active: index === currentPageIndex, visited: index < currentPageIndex }" @click="goToPage(index)" :aria-label="`Go to page ${index + 1}`"></button>
-          </div>
-
-          <div class="page-counter text-muted small">Page {{ currentPageIndex + 1 }} of {{ totalPages }}</div>
-
-          <div class="navigation-buttons d-flex gap-2">
-            <button v-if="!isFirstPage" type="button" class="btn btn-outline-secondary" @click="previousPage">
-              <FAIcon :icon="faChevronLeft" class="me-1" />
-              Back
-            </button>
-
-            <button v-if="!isLastPage" type="button" class="btn btn-primary" @click="nextPage">
-              Next
-              <FAIcon :icon="faChevronRight" class="ms-1" />
-            </button>
-
-            <button v-if="isLastPage" type="button" class="btn btn-primary" @click="close">Got it!</button>
-          </div>
+        <ExternalLink v-if="currentPage.learnMoreUrl" :href="currentPage.learnMoreUrl" class="learn-more-link mt-3 d-inline-flex align-items-center gap-2" :icon="faExternalLinkAlt" icon-class="small" show-icon>
+          {{ currentPage.learnMoreText || "Learn more in the documentation" }}
+        </ExternalLink>
+      </div>
+      <div v-if="isImageExpanded && currentImageData" class="image-lightbox" role="dialog" aria-modal="true" aria-label="Expanded image" @click="closeLightbox">
+        <div class="lightbox-content" @click.stop>
+          <button ref="lightboxCloseRef" type="button" class="lightbox-close" @click="closeLightbox" aria-label="Close expanded image">&times;</button>
+          <img :src="currentImageData.src" :alt="currentImageData.caption || currentPage.title" />
         </div>
       </div>
-    </div>
-  </div>
+    </template>
+    <template #modalFooter>
+      <div class="wizard-footer">
+        <div class="page-indicators d-flex gap-2">
+          <button v-for="(_, index) in pages" :key="index" type="button" class="page-dot" :class="{ active: index === currentPageIndex, visited: index < currentPageIndex }" @click="goToPage(index)" :aria-label="`Go to page ${index + 1}`"></button>
+        </div>
 
-  <Teleport to="body">
-    <div v-if="isImageExpanded && currentImageData" class="image-lightbox" role="dialog" aria-modal="true" aria-label="Expanded image" @click="closeLightbox">
-      <div class="lightbox-content" @click.stop>
-        <button ref="lightboxCloseRef" type="button" class="lightbox-close" @click="closeLightbox" aria-label="Close expanded image">&times;</button>
-        <img :src="currentImageData.src" :alt="currentImageData.caption || currentPage.title" />
+        <div class="page-counter text-muted small">Page {{ currentPageIndex + 1 }} of {{ totalPages }}</div>
+
+        <div class="navigation-buttons d-flex gap-2">
+          <button v-if="!isFirstPage" type="button" class="btn btn-outline-secondary" @click="previousPage">
+            <FAIcon :icon="faChevronLeft" class="me-1" />
+            Back
+          </button>
+
+          <button v-if="!isLastPage" type="button" class="btn btn-primary" @click="nextPage">
+            Next
+            <FAIcon :icon="faChevronRight" class="ms-1" />
+          </button>
+
+          <button v-if="isLastPage" type="button" class="btn btn-primary" @click="close">Got it!</button>
+        </div>
       </div>
-    </div>
-  </Teleport>
+    </template>
+  </ModalDialog>
 </template>
 
 <style scoped>
-.wizard-content {
-  border-radius: 12px;
-  overflow: hidden;
-}
-
 .wizard-image img {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
@@ -421,7 +392,11 @@ onUnmounted(() => {
   transform: scale(1.2);
 }
 
-.modal-footer {
-  background-color: #f8f9fa;
+.wizard-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
 }
 </style>
