@@ -35,6 +35,7 @@ const categoriesSummary = computed(() => {
     `${counts.done} of ${counts.total} Done`,
     counts.not_started ? `${counts.not_started} Not started` : "",
     counts.copying ? `${counts.copying} Copying` : "",
+    counts.waiting ? `${counts.waiting} Waiting` : "",
     counts.paused ? `${counts.paused} Paused` : "",
     counts.failed ? `${counts.failed} Failed` : "",
     counts.abandoned ? `${counts.abandoned} Abandoned` : "",
@@ -87,9 +88,9 @@ const staleText = computed(() => (store.isStale && store.lastLoadError ? `Last u
                 <span>Categories</span>
                 <span class="section-summary">{{ categoriesSummary }}</span>
               </h2>
-              <div class="category-list">
+              <TransitionGroup name="category-reorder" tag="div" class="category-list">
                 <CategoryRow v-for="category in store.orderedCategories" :key="category.category_id" :category="category" />
-              </div>
+              </TransitionGroup>
             </section>
 
             <CancelMigrationSection v-if="offersCancel" />
@@ -182,5 +183,14 @@ const staleText = computed(() => (store.isStale && store.lastLoadError ? `Last u
 .state-panel-detail {
   color: #617071;
   overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .category-reorder-move {
+    z-index: 1;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+    transition: transform var(--sp-motion-duration) var(--sp-motion-ease);
+  }
 }
 </style>

@@ -86,6 +86,9 @@ There is no danger level. Nothing in the migration makes ServiceControl unavaila
 - the records line, when it applies (see "Counts and the records line")
 - one line with the start time and the last progress
 - the copier's error, when `copier.has_error` is true
+- the acknowledge section, when ServiceControl offers `acknowledge`
+
+When the phase changes, the new icon, title and detail text fade in, and the acknowledge section slides open when it appears. See `docs/DESIGN.md`, "Motion".
 
 | Phase | Title | Detail |
 |-------|-------|--------|
@@ -128,7 +131,9 @@ Focus moves to the warning's heading when it appears. "Not yet" or Escape restor
 
 ### Categories
 
-One section lists every category the API reports, required and optional, under the heading "Categories". The heading carries the counts over all categories, for example "18 of 19 Done, 1 Copying" (Done, Not started, Copying, Paused, Failed and Abandoned, in that order, leaving out zero counts). Each category is a `CategoryRow` in one list. A row takes the state it needs, so a Done category takes one line.
+One section lists every category the API reports, required and optional, under the heading "Categories". The heading carries the counts over all categories, for example "16 of 19 Done, 1 Copying, 2 Waiting" (Done, Not started, Copying, Waiting, Paused, Failed and Abandoned, in that order, leaving out zero counts). Each category is a `CategoryRow` in one list. A row takes the state it needs, so a Done category takes one line.
+
+The copier copies one background category at a time. ServiceControl reports `operator_state: "copying"` only for the category the running copier is on (`copier.current_category_id`), and `"waiting"` for every other started category that is not Paused, Failed or finished. A category that must follow another (`must_follow`) and waits for it is Waiting too, with no error. The phase stays `copying` while any category is Copying or Waiting.
 
 #### Order
 
@@ -136,11 +141,16 @@ The list orders rows by state, then by time:
 
 1. Failed
 2. Copying
-3. Paused
-4. Not started
-5. Done and Abandoned together
+3. Waiting
+4. Paused
+5. Not started
+6. Done and Abandoned together
 
-Rows in the first four groups sort by `started_at`, newest first, with rows without one last. Done and Abandoned rows sort by `settled_at`, newest first, so the oldest Done category is at the bottom. Rows that tie keep the server order. `DataMigrationStore.orderedCategories` holds the order, so a poll that changes a state moves the row.
+Rows in the first five groups sort by `started_at`, newest first, with rows without one last. Done and Abandoned rows sort by `settled_at`, newest first, so the oldest Done category is at the bottom. Rows that tie keep the server order. `DataMigrationStore.orderedCategories` holds the order, so a poll that changes a state moves the row.
+
+The list is a `TransitionGroup` named `category-reorder`. A row that changes position slides to its new place over `--sp-motion-duration`. Rows that appear or disappear do not animate.
+
+A `CategoryRow` watches its category's `operator_state`. When the value changes while the row is on screen, the row shows a tint that fades out over 1.5s, and a second change starts it again. A row that mounts, whether on first load or when the user returns to the page, does not show it. The tint is aria-hidden and decorative.
 
 #### Required rows
 
@@ -150,12 +160,13 @@ A row for a category without `kind: "optional"`, including one without a `kind` 
 
 An optional row always shows:
 
-- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Paused, Done, Failed or Abandoned), a summary once the category has started (see "Counts and the records line"), the Details toggle and the category actions (see "Category actions"); `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it
+- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Waiting, Paused, Done, Failed or Abandoned), a summary once the category has started (see "Counts and the records line"), the Details toggle and the category actions (see "Category actions"); `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it
 - the "Copies from" row of the copy dates section when the category has `copy_range` (see "Copy dates")
 
 It adds, when they apply:
 
-- a muted note when `copyable` is false: "This version of ServiceControl cannot copy this category, so it cannot be started." for a category that has not started, and "This version of ServiceControl cannot copy this category, so it waits for a version that can." for a Copying or Paused one
+- a muted note when `copyable` is false: "This version of ServiceControl cannot copy this category, so it cannot be started." for a category that has not started, and "This version of ServiceControl cannot copy this category, so it waits for a version that can." for a Copying, Waiting or Paused one
+- a muted note on a Waiting category whose `must_follow` category cannot run until someone acts, because it is Paused, Failed or Not started: "Waits for {label}, which is paused. Resume or abandon {label} to copy this category.", with "which is Failed. Retry or abandon" and "which has not started. Start or abandon" for the other two; while the category it must follow is Copying or Waiting, the row shows only its badge
 - a `ProgressBar` with the percentage, and the time left, for a category that is neither Done nor Abandoned, when the rules in "Progress, percentage and time left" allow them
 - an error note with `last_error` for users with `error:migration:manage`, or "An error was recorded. Details are in the ServiceControl log." when `has_error` is true and the response has no `last_error`
 
@@ -173,7 +184,7 @@ The summary of an optional row depends on its state:
 
 | State | Summary |
 |-------|---------|
-| Copying, Paused, Failed, or Abandoned after it started | "{processed} of {source_total}" when `source_total` is a number above zero, "{processed} copied" otherwise |
+| Copying, Waiting, Paused, Failed, or Abandoned after it started | "{processed} of {source_total}" when `source_total` is a number above zero, "{processed} copied" otherwise |
 | Not started | "0 of {source_total}" when `source_total` is a number above zero, nothing otherwise |
 | Done | Only the skipped count, since the copy is complete |
 | Abandoned before it started | Nothing |
@@ -198,7 +209,7 @@ ServiceControl decides which actions a category offers. Its current rules, for o
 | Category | Actions |
 |----------|---------|
 | Not started | Start and Abandon, or only Abandon when this version cannot copy it |
-| Copying | Pause and Abandon, and Resume too when the copier stopped on an error |
+| Copying or Waiting | Pause and Abandon, and Resume too when the copier stopped on an error. Pausing a Waiting category takes it out of the queue, so the copier moves on to the next one |
 | Paused | Resume and Abandon |
 | Failed | Retry and Abandon, or only Abandon when the category cannot be retried, such as the event log |
 | Done or Abandoned | None |
@@ -276,18 +287,18 @@ Progress sentence, matched from the top; "older" compares instants, and "walking
 | Category | Text |
 |----------|------|
 | Not started | No sentence |
-| Copying, `inProgress`, no `copied_back_to` | Starting with the newest rows. |
-| Copying or Paused, no `copied_back_to` | No sentence |
-| Copying, walking, `lower_bound: date`, `copied_back_to` older than `copies_from` | Copied back to {copied_back_to}. Done when the copy next runs. |
+| Copying or Waiting, `inProgress`, no `copied_back_to` | Starting with the newest rows. |
+| Copying, Waiting or Paused, no `copied_back_to` | No sentence |
+| Copying or Waiting, walking, `lower_bound: date`, `copied_back_to` older than `copies_from` | Copied back to {copied_back_to}. Done when the copy next runs. |
 | Paused, walking, `lower_bound: date`, `copied_back_to` older than `copies_from` | Copied back to {copied_back_to}. Done when it is resumed. |
-| Copying or Paused, walking, `lower_bound: date` | Copied back to {copied_back_to}, stopping at {copies_from}. |
-| Copying or Paused, walking, `lower_bound: none` | Copied back to {copied_back_to}, continuing until RavenDB has nothing older. |
-| Copying or Paused, otherwise | Copied back to {copied_back_to}. |
+| Copying, Waiting or Paused, walking, `lower_bound: date` | Copied back to {copied_back_to}, stopping at {copies_from}. |
+| Copying, Waiting or Paused, walking, `lower_bound: none` | Copied back to {copied_back_to}, continuing until RavenDB has nothing older. |
+| Copying, Waiting or Paused, otherwise | Copied back to {copied_back_to}. |
 | Done or Failed, with `copied_back_to` | Copied back to {copied_back_to}. |
 | Abandoned, with `copied_back_to` | Copied back to {copied_back_to} before it was abandoned. |
 | Done, Failed or Abandoned, no `copied_back_to` | No sentence |
 
-A Copying category with `stored_state: notStarted` has started, and waits for the copier to reach it. A retry also leaves a category in that state, with `copied_back_to` cleared.
+A Waiting category with `stored_state: notStarted` has started, and waits for the copier to reach it. A retry also leaves a category in that state, with `copied_back_to` cleared.
 
 The "Done when" rows cover a later date that the walk has already passed. The next run settles the category without reading, and "stopping at" a date newer than "copied back to" would contradict itself.
 
@@ -374,7 +385,7 @@ Picking the stored bound's own day also leaves the draft unedited. The stored da
 
 - Unchanged: "This is the date it copies from. Pick another day to change it." The primary button stays disabled.
 - Later: rows from before the new date are not copied, and rows already copied stay in SQL, including any from before the new date. A walking category stops at the new date, or is Done as soon as the copy runs again (as soon as it is resumed, when Paused) when the walk has already passed it. A Done category stays Done, and nothing more is copied or removed.
-- Earlier: the walk continues past the old date back to the new one, without reading copied rows again. A category whose walk has not begun, such as one just retried, copies back to the new date when it starts. A Done category goes back to Copying and continues from `copied_back_to`, unless the walk has already passed the new date, in which case it stays Done. When `earliest` is present, a line warns that RavenDB keeps deleting rows older than the retention period while the copy runs.
+- Earlier: the walk continues past the old date back to the new one, without reading copied rows again. A category whose walk has not begun, such as one just retried, copies back to the new date when it starts. A Done category goes back to Copying, or Waiting while the copier is on another category, and continues from `copied_back_to`, unless the walk has already passed the new date, in which case it stays Done. When `earliest` is present, a line warns that RavenDB keeps deleting rows older than the retention period while the copy runs.
 
 Lines added in either direction when they apply:
 
@@ -403,7 +414,8 @@ A 200 refreshes the status. For `changed`, the store shows a success toast title
 | Change | Message |
 |--------|---------|
 | Later date | {label} copies from {date}. Rows already copied stay in SQL. |
-| Earlier date on a Done category that reopened | {label} copies back to {date} and is copying again. |
+| Earlier date on a Done category that reopened and is copying | {label} copies back to {date} and is copying again. |
+| Earlier date on a Done category that reopened and waits for the copier | {label} copies back to {date} and is waiting to copy again. |
 | Earlier date | {label} copies back to {date}. |
 | No start date | {label} copies everything RavenDB still holds. |
 | Category whose walk has not begun (`stored_state: notStarted`) | {label} copies from {date} when it starts. |
@@ -634,8 +646,9 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/composables/useDataMigrationStoreAutoRefresh.ts` | The poll and `updateInterval` |
 | `src/Frontend/src/components/NavigationSideBar.vue` | Hosts the poll and the nav item |
 | `src/Frontend/src/components/PageBanner.vue` | Shared banner with `severity`, `actionTo` and `role` |
-| `src/Frontend/src/components/ProgressBar.vue` | Shared progress bar with the ARIA values |
-| `src/Frontend/src/components/StateBadge.vue` | Shared state badge, also used by Platform health |
+| `src/Frontend/src/components/ProgressBar.vue` | Shared progress bar with the ARIA values and an eased width |
+| `src/Frontend/src/components/StateBadge.vue` | Shared state badge, also used by Platform health, with a fade-in on a new label and a colour transition |
+| `src/Frontend/src/composables/collapseTransition.ts` | Height transition hooks for the Details panel and the acknowledge section, used with the `sp-collapse` classes in `main.css`; `fadeInTransition.ts` removes a leaving element at once so a fade-in never leaves two copies of a label |
 | `src/Frontend/src/components/configuration/UserPermissions.vue` | The Data migration permissions group |
 | `src/Frontend/test/preconditions/dataMigration.ts` | Preconditions and the shared status helpers |
 | `src/Frontend/test/mocks/data-migration-state.ts` | The `window.__dataMigration` runtime helpers |

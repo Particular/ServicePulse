@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import FAIcon from "@/components/FAIcon.vue";
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
+import { fadeInTransitionHooks } from "@/composables/fadeInTransition";
 
-export type StateBadgeVariant = "healthy" | "degraded" | "unavailable" | "notStarted" | "copying" | "done" | "failed" | "abandoned" | "paused";
+export type StateBadgeVariant = "healthy" | "degraded" | "unavailable" | "notStarted" | "copying" | "waiting" | "done" | "failed" | "abandoned" | "paused";
 
 withDefaults(
   defineProps<{
@@ -22,10 +23,16 @@ defineEmits<{
 
 <template>
   <button v-if="as === 'button'" type="button" class="badge rounded-pill state-badge state-badge-button" :class="variant" :aria-expanded="expanded" :aria-controls="controls" @click="$emit('toggle')">
-    <span>{{ label }}</span>
+    <Transition name="state-badge-label" v-bind="fadeInTransitionHooks">
+      <span :key="label">{{ label }}</span>
+    </Transition>
     <FAIcon class="state-badge-chevron" :class="{ expanded }" :icon="faChevronDown" />
   </button>
-  <span v-else class="badge rounded-pill state-badge" :class="variant">{{ label }}</span>
+  <span v-else class="badge rounded-pill state-badge" :class="variant">
+    <Transition name="state-badge-label" v-bind="fadeInTransitionHooks">
+      <span :key="label">{{ label }}</span>
+    </Transition>
+  </span>
 </template>
 
 <style scoped>
@@ -56,7 +63,6 @@ defineEmits<{
 
 .state-badge-chevron {
   font-size: 10px;
-  transition: transform 0.15s ease;
 }
 
 .state-badge-chevron.expanded {
@@ -91,6 +97,12 @@ defineEmits<{
   color: #075985;
 }
 
+.state-badge.waiting {
+  background: #fff;
+  color: #075985;
+  box-shadow: inset 0 0 0 1px #7dd3fc;
+}
+
 .state-badge.paused {
   background: #e8edf5;
   color: #3f4f6b;
@@ -99,5 +111,26 @@ defineEmits<{
 .state-badge.abandoned {
   background: #eceff0;
   color: #4c5b5c;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .state-badge {
+    transition:
+      background-color var(--sp-motion-duration) var(--sp-motion-ease),
+      color var(--sp-motion-duration) var(--sp-motion-ease),
+      box-shadow var(--sp-motion-duration) var(--sp-motion-ease);
+  }
+
+  .state-badge-chevron {
+    transition: transform var(--sp-motion-duration) var(--sp-motion-ease);
+  }
+
+  .state-badge-label-enter-active {
+    transition: opacity var(--sp-motion-duration) var(--sp-motion-ease);
+  }
+
+  .state-badge-label-enter-from {
+    opacity: 0;
+  }
 }
 </style>

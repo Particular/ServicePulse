@@ -49,7 +49,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
   });
 
   describe("RULE: An earlier date reopens a Done category", () => {
-    test("EXAMPLE: Event log copies again and the Dashboard count drops", async ({ driver }) => {
+    test("EXAMPLE: Event log waits to copy again behind the running category and the Dashboard count drops", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ EventLog: { earliest: "2026-11-01T00:00:00Z" } }));
@@ -60,8 +60,8 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       await pickCopiesFromDay("2026-11-02");
       await confirmCopiesFromChange();
 
-      await waitFor(async () => expect((await queryCategoryCard("Event log")).state).toBe("Copying"));
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `Event log copies back to ${utc("2026-11-02T00:00:00Z")} and is copying again.` }));
+      await waitFor(async () => expect((await queryCategoryCard("Event log")).state).toBe("Waiting"));
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `Event log copies back to ${utc("2026-11-02T00:00:00Z")} and is waiting to copy again.` }));
 
       await driver.goTo("dashboard");
 

@@ -190,6 +190,45 @@ describe("DataMigrationView", () => {
       expect(screen.getByText("17 of 19 Done, 1 Copying, 1 Failed")).toBeInTheDocument();
     });
 
+    test("shows a category queued behind the copying one as Waiting, with its counts and actions", async () => {
+      const status = withCategory(migrationStatusTemplate("copying"), "GroupComments", { stored_state: "inProgress", operator_state: "copying", settled_at: undefined, copied_count: 1, skipped_count: 0, already_present_count: 0, source_total: 3 });
+      await renderView(precondition.hasDataMigrationStatus(precondition.recomputeMigrationStatus(status)));
+
+      const groupComments = card("Group comments");
+      expect(within(groupComments).getByText("Waiting")).toBeInTheDocument();
+      expect(within(groupComments).getByText("1 of 3")).toBeInTheDocument();
+      expect(within(groupComments).getByRole("button", { name: "Pause Group comments" })).toBeInTheDocument();
+      expect(within(groupComments).getByRole("button", { name: "Abandon Group comments" })).toBeInTheDocument();
+      expect(within(card("Archived and resolved failed messages")).getByText("Copying")).toBeInTheDocument();
+      expect(screen.getByText("17 of 19 Done, 1 Copying, 1 Waiting")).toBeInTheDocument();
+    });
+
+    describe("a Waiting category that must follow another", () => {
+      function statusWithUnresolved(patch: Partial<MigrationStatusResponse["categories"][number]>) {
+        const status = migrationStatusTemplate("copying");
+        withCategory(status, "UnresolvedFailedMessages", { settled_at: undefined, ...patch });
+        withCategory(status, "GroupComments", { stored_state: "blocked", operator_state: "copying", settled_at: undefined, copied_count: 0, skipped_count: 0, already_present_count: 0 });
+        return precondition.hasDataMigrationStatus(precondition.recomputeMigrationStatus(status));
+      }
+
+      test.each([
+        ["paused", { stored_state: "paused" as const, operator_state: "paused" as const }, "Waits for Unresolved failed messages, which is paused. Resume or abandon Unresolved failed messages to copy this category."],
+        ["Failed", { stored_state: "halted" as const, operator_state: "failed" as const }, "Waits for Unresolved failed messages, which is Failed. Retry or abandon Unresolved failed messages to copy this category."],
+      ])("says what it waits for when that category is %s", async (_, patch, sentence) => {
+        await renderView(statusWithUnresolved(patch));
+
+        expect(within(card("Group comments")).getByText("Waiting")).toBeInTheDocument();
+        expect(within(card("Group comments")).getByText(sentence)).toBeInTheDocument();
+      });
+
+      test("says nothing extra while that category is still in the queue", async () => {
+        await renderView(statusWithUnresolved({ stored_state: "inProgress", operator_state: "copying" }));
+
+        expect(within(card("Group comments")).getByText("Waiting")).toBeInTheDocument();
+        expect(within(card("Group comments")).queryByText(/^Waits for /)).not.toBeInTheDocument();
+      });
+    });
+
     test("says a cancelling migration can no longer change dates", async () => {
       await renderView(precondition.hasDataMigrationCancelling());
 
@@ -525,6 +564,37 @@ describe("DataMigrationView", () => {
           .replace(/-heading$/, "")
       );
 
+    test("animates reordering with the category-reorder move class", async () => {
+      const { container } = await renderView(precondition.hasDataMigrationCopying());
+
+      const list = container.querySelector("transition-group-stub");
+      expect(list).toHaveAttribute("name", "category-reorder");
+      expect(list).toHaveClass("category-list");
+      expect(within(list as HTMLElement).getAllByRole("article")).toHaveLength(screen.getAllByRole("article").length);
+    });
+
+    test("highlights a row whose state changed after a refresh and not on first render", async () => {
+      const { container, store } = await renderView(precondition.hasDataMigrationCopying());
+      expect(container.querySelector(".row-flash")).toBeNull();
+
+      const paused = migrationStatusTemplate("copying");
+      withCategory(paused, "ArchivedAndResolvedFailedMessages", { stored_state: "paused", operator_state: "paused", available_actions: ["resume", "abandon"] });
+      store.response = normalizeMigrationStatus(precondition.recomputeMigrationStatus(paused));
+
+      await waitFor(() => expect(within(card("Archived and resolved failed messages")).getByText("Paused")).toBeInTheDocument());
+      expect(container.querySelectorAll(".row-flash")).toHaveLength(1);
+      expect(card("Archived and resolved failed messages").querySelector(".row-flash")).not.toBeNull();
+    });
+
+    test("does not highlight a row when a refresh leaves its state unchanged", async () => {
+      const { container, store } = await renderView(precondition.hasDataMigrationCopying());
+
+      store.response = normalizeMigrationStatus(precondition.createMigrationStatusFor("copying"));
+      await store.refresh();
+
+      expect(container.querySelector(".row-flash")).toBeNull();
+    });
+
     test("renders every category under one heading and has no separate sections", async () => {
       await renderView(precondition.hasDataMigrationCopying());
 
@@ -659,7 +729,7 @@ describe("DataMigrationView", () => {
     });
 
     test("is not offered when the API does not list it", async () => {
-      await renderView(precondition.hasDataMigrationFinished());
+      await renderView(precondition.hasDataMigrationStatus({ ...precondition.createMigrationStatusFor("finished"), available_actions: [] }));
 
       expect(screen.queryByRole("button", { name: "Mark migration complete" })).not.toBeInTheDocument();
     });

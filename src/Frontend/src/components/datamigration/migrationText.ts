@@ -19,6 +19,7 @@ const skipReasonLabels: Record<string, string> = {
 const operatorStateLabels: Record<string, string> = {
   notStarted: "Not started",
   copying: "Copying",
+  waiting: "Waiting",
   paused: "Paused",
   done: "Done",
   failed: "Failed",
@@ -65,8 +66,22 @@ export function notCopyableText(category: Pick<NormalizedMigrationCategory, "cop
     case "notStarted":
       return "This version of ServiceControl cannot copy this category, so it cannot be started.";
     case "copying":
+    case "waiting":
     case "paused":
       return "This version of ServiceControl cannot copy this category, so it waits for a version that can.";
+    default:
+      return null;
+  }
+}
+
+export function waitsForText(predecessorLabel: string, predecessorState: NormalizedMigrationCategory["operator_state"]) {
+  switch (predecessorState) {
+    case "paused":
+      return `Waits for ${predecessorLabel}, which is paused. Resume or abandon ${predecessorLabel} to copy this category.`;
+    case "failed":
+      return `Waits for ${predecessorLabel}, which is Failed. Retry or abandon ${predecessorLabel} to copy this category.`;
+    case "notStarted":
+      return `Waits for ${predecessorLabel}, which has not started. Start or abandon ${predecessorLabel} to copy this category.`;
     default:
       return null;
   }

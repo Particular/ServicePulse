@@ -60,7 +60,7 @@ export const categoryActionRoutes = {
 const migrationRoutes = [ApiRoutes.viewMigration, ...Object.values(categoryActionRoutes), ApiRoutes.cancelMigration, ApiRoutes.acknowledgeMigration, ApiRoutes.changeMigrationCopiesFrom];
 
 const emptyCategoryCounts: MigrationCategoryCounts = { total: 0, done: 0, abandoned: 0, failed: 0, copying: 0 };
-const emptyOptionalCounts: NormalizedMigrationStatus["optional"] = { ...emptyCategoryCounts, not_started: 0, paused: 0, copied_count: 0, skipped_count: 0, already_present_count: 0 };
+const emptyOptionalCounts: NormalizedMigrationStatus["optional"] = { ...emptyCategoryCounts, not_started: 0, paused: 0, waiting: 0, copied_count: 0, skipped_count: 0, already_present_count: 0 };
 
 type ActionPostOutcome = { ok: true } | { ok: false; status: number | null; body: MigrationActionResponse | null };
 
@@ -85,6 +85,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     abandoned: countState(categories.value, "abandoned"),
     failed: countState(categories.value, "failed"),
     copying: countState(categories.value, "copying"),
+    waiting: countState(categories.value, "waiting"),
     paused: countState(categories.value, "paused"),
     not_started: countState(categories.value, "notStarted"),
   }));
@@ -376,6 +377,9 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     if (before.operator_state === "done" && after?.operator_state === "copying") {
       return `${label} copies back to ${date} and is copying again.`;
     }
+    if (before.operator_state === "done" && after?.operator_state === "waiting") {
+      return `${label} copies back to ${date} and is waiting to copy again.`;
+    }
     return `${label} copies back to ${date}.`;
   }
 
@@ -427,18 +431,22 @@ function countState(categories: NormalizedMigrationCategory[], state: Normalized
   return categories.filter((category) => category.operator_state === state).length;
 }
 
+const settledRank = 5;
+
 function orderRank(category: NormalizedMigrationCategory) {
   switch (category.operator_state) {
     case "failed":
       return 0;
     case "copying":
       return 1;
-    case "paused":
+    case "waiting":
       return 2;
-    case "notStarted":
+    case "paused":
       return 3;
-    default:
+    case "notStarted":
       return 4;
+    default:
+      return settledRank;
   }
 }
 
@@ -457,7 +465,7 @@ function orderCategories(categories: NormalizedMigrationCategory[]) {
       if (byRank !== 0) {
         return byRank;
       }
-      const byTime = first.rank === 4 ? newestFirst(first.category.settled_at, second.category.settled_at) : newestFirst(first.category.started_at, second.category.started_at);
+      const byTime = first.rank === settledRank ? newestFirst(first.category.settled_at, second.category.settled_at) : newestFirst(first.category.started_at, second.category.started_at);
       return byTime !== 0 ? byTime : first.index - second.index;
     })
     .map((entry) => entry.category);

@@ -134,7 +134,7 @@ export function progressParts(category: NormalizedMigrationCategory, zone: Times
     return null;
   }
 
-  if (category.operator_state === "copying" || category.operator_state === "paused") {
+  if (category.operator_state === "copying" || category.operator_state === "waiting" || category.operator_state === "paused") {
     const walking = category.stored_state === "inProgress" || category.stored_state === "paused";
     if (!copiedBackTo) {
       return category.stored_state === "inProgress" ? ["Starting with the newest rows."] : null;

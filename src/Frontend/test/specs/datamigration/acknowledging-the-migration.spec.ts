@@ -26,7 +26,7 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
 
     test("EXAMPLE: A finished migration that does not list acknowledge offers nothing", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);
-      await driver.setUp(precondition.hasDataMigrationFinished());
+      await driver.setUp(precondition.hasDataMigrationStatus({ ...precondition.createMigrationStatusFor("finished"), available_actions: [] }));
 
       await driver.goTo("data-migration");
 

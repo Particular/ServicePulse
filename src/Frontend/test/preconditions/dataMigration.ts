@@ -171,12 +171,16 @@ export function recomputeMigrationStatus(status: MigrationStatusResponse): Migra
   const optionalRows = status.categories.filter(isOptional);
   const requiredRows = status.categories.filter((category) => !isOptional(category));
   const copierStopped = isCopierStopped(status);
+  for (const category of optionalRows.filter(isQueued)) {
+    category.operator_state = status.copier.run_state === "running" && status.copier.current_category_id === category.category_id ? "copying" : "waiting";
+  }
 
   status.required = countStates(requiredRows);
   status.optional = {
     ...countStates(optionalRows),
     not_started: optionalRows.filter((category) => category.operator_state === "notStarted").length,
     paused: optionalRows.filter((category) => category.operator_state === "paused").length,
+    waiting: optionalRows.filter((category) => category.operator_state === "waiting").length,
     copied_count: sum(optionalRows, (category) => category.copied_count),
     skipped_count: sum(optionalRows, (category) => category.skipped_count),
     already_present_count: sum(optionalRows, (category) => category.already_present_count),
@@ -207,7 +211,7 @@ export function deriveMigrationPhase(status: MigrationStatusResponse): Migration
   if (status.cancel_requested_at) {
     return "cancelling";
   }
-  if (outstanding.some((category) => category.operator_state === "copying" && category.copyable)) {
+  if (outstanding.some((category) => isQueued(category) && category.copyable)) {
     return "copying";
   }
   if (outstanding.some((category) => category.operator_state === "failed")) {
@@ -245,6 +249,7 @@ export function availableCategoryActions(category: MigrationCategoryStatus, phas
     case "notStarted":
       return category.copyable ? ["start", "abandon"] : ["abandon"];
     case "copying":
+    case "waiting":
       return copierStopped && category.has_error ? ["pause", "resume", "abandon"] : ["pause", "abandon"];
     case "paused":
       return ["resume", "abandon"];
@@ -702,12 +707,12 @@ function abandon(category: MigrationCategoryStatus, now: string) {
 
 function wakeCopier(status: MigrationStatusResponse, now: string) {
   for (const category of status.categories) {
-    if (category.operator_state === "copying") {
+    if (isQueued(category)) {
       category.has_error = false;
       delete category.last_error;
     }
   }
-  const next = status.categories.find((category) => isOptional(category) && category.copyable && category.operator_state === "copying");
+  const next = status.categories.find((category) => isOptional(category) && category.copyable && isQueued(category));
   status.copier = withoutNulls<MigrationCopierStatus>(
     next ? { run_state: "running", current_category_id: next.category_id, started_at: now, has_error: false } : { run_state: "idle", started_at: status.copier.started_at, stopped_at: now, has_error: false }
   );
@@ -866,6 +871,10 @@ function isOptional(category: MigrationCategoryStatus) {
 
 function hasRow(category: MigrationCategoryStatus) {
   return category.stored_state !== undefined && category.stored_state !== null;
+}
+
+function isQueued(category: MigrationCategoryStatus) {
+  return category.operator_state === "copying" || category.operator_state === "waiting";
 }
 
 function isFinished(category: MigrationCategoryStatus) {

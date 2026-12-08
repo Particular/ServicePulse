@@ -43,6 +43,28 @@ describe("FEATURE: Pausing and resuming a background category", () => {
     });
   });
 
+  describe("RULE: Pausing the copying category lets the next waiting one copy", () => {
+    test("EXAMPLE: Group comments moves from Waiting to Copying when Archived is paused", async ({ driver }) => {
+      const status = precondition.createMigrationStatusFor("copying");
+      Object.assign(
+        status.categories.find((category) => category.category_id === "GroupComments")!,
+        { stored_state: "inProgress", operator_state: "copying", settled_at: undefined }
+      );
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasDataMigrationStatus(precondition.recomputeMigrationStatus(status)));
+      await driver.setUp(precondition.hasDataMigrationActions());
+
+      await driver.goTo("data-migration");
+      await waitFor(async () => expect((await queryCategoryCard("Group comments")).state).toBe("Waiting"));
+      await pauseCategory(archived);
+
+      await waitFor(async () => {
+        expect((await queryCategoryCard(archived)).state).toBe("Paused");
+        expect((await queryCategoryCard("Group comments")).state).toBe("Copying");
+      });
+    });
+  });
+
   describe("RULE: An administrator can resume a paused category", () => {
     test("EXAMPLE: Resuming returns the category to copying", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithMonitoring);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import StateBadge from "@/components/StateBadge.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
 import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
@@ -13,8 +13,9 @@ import StartCategoryDialog from "@/components/datamigration/StartCategoryDialog.
 import { faChevronDown, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
+import { collapseTransitionHooks } from "@/composables/collapseTransition";
 import { partsText, progressParts } from "@/components/datamigration/copiesFrom";
-import { categoryBadge, errorRecordedText, notCopyableText, skipReasonLabel, timeLeftText } from "@/components/datamigration/migrationText";
+import { categoryBadge, errorRecordedText, notCopyableText, skipReasonLabel, timeLeftText, waitsForText } from "@/components/datamigration/migrationText";
 import { processedCount, type MigrationCategoryAction, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";
 
 const props = defineProps<{ category: NormalizedMigrationCategory }>();
@@ -24,6 +25,13 @@ const { zone } = useTimestampZone();
 const showDetails = ref(false);
 const showStartDialog = ref(false);
 const confirmingAbandon = ref(false);
+const changeCount = ref(0);
+const detailsHooks = collapseTransitionHooks("0.625rem");
+
+watch(
+  () => props.category.operator_state,
+  () => changeCount.value++
+);
 
 const actionOrder: MigrationCategoryAction[] = ["start", "resume", "pause", "retry", "abandon"];
 const actionLabels: Record<MigrationCategoryAction, string> = { start: "Start", resume: "Resume", pause: "Pause", retry: "Retry", abandon: "Abandon" };
@@ -43,6 +51,11 @@ const progressText = computed(() => {
   return parts ? partsText(parts) : "";
 });
 const notCopyable = computed(() => notCopyableText(props.category));
+const waitsFor = computed(() => {
+  const { operator_state, must_follow } = props.category;
+  const predecessor = operator_state === "waiting" && must_follow ? store.orderedCategories.find((category) => category.category_id === must_follow) : undefined;
+  return predecessor ? waitsForText(store.labelFor(predecessor.category_id), predecessor.operator_state) : null;
+});
 const summary = computed(() => {
   const { skipped_count, source_total, operator_state, started_at } = props.category;
   const hasTotal = typeof source_total === "number" && source_total > 0;
@@ -123,6 +136,7 @@ async function keepCategory() {
 
 <template>
   <article class="category-row" :class="{ settled }" :aria-labelledby="headingId">
+    <span v-if="changeCount > 0" :key="changeCount" class="row-flash" aria-hidden="true"></span>
     <header class="category-header">
       <div class="category-title">
         <h3 :id="headingId" class="category-name" tabindex="-1">{{ label }}</h3>
@@ -157,6 +171,7 @@ async function keepCategory() {
       </InlineConfirm>
 
       <p v-if="notCopyable" class="category-note">{{ notCopyable }}</p>
+      <p v-if="waitsFor" class="category-note">{{ waitsFor }}</p>
 
       <div v-if="percent !== undefined" class="progress-row">
         <ProgressBar :value="percent" :label="`${label} progress`" />
@@ -174,43 +189,47 @@ async function keepCategory() {
       </section>
     </template>
 
-    <div v-show="showDetails" :id="`${id}-details`" class="details-body">
-      <p v-if="progressText" class="progress-sentence">{{ progressText }}</p>
+    <Transition name="sp-collapse" v-bind="detailsHooks">
+      <div v-show="showDetails" :id="`${id}-details`" class="details-panel">
+        <div class="details-body">
+          <p v-if="progressText" class="progress-sentence">{{ progressText }}</p>
 
-      <dl class="counts">
-        <div>
-          <dt>Copied</dt>
-          <dd>{{ category.copied_count.toLocaleString() }}</dd>
-        </div>
-        <div>
-          <dt>Skipped</dt>
-          <dd>{{ category.skipped_count.toLocaleString() }}</dd>
-        </div>
-        <div>
-          <dt>Already present</dt>
-          <dd>{{ category.already_present_count.toLocaleString() }}</dd>
-        </div>
-        <div v-if="category.started_at">
-          <dt>Started</dt>
-          <dd><AdaptiveTimestamp :date-utc="category.started_at" part="absolute" /></dd>
-        </div>
-        <div v-if="category.last_progress_at">
-          <dt>Last progress</dt>
-          <dd><TimeSince :date-utc="category.last_progress_at" /></dd>
-        </div>
-        <div v-if="category.settled_at">
-          <dt>Settled</dt>
-          <dd><AdaptiveTimestamp :date-utc="category.settled_at" part="absolute" /></dd>
-        </div>
-      </dl>
+          <dl class="counts">
+            <div>
+              <dt>Copied</dt>
+              <dd>{{ category.copied_count.toLocaleString() }}</dd>
+            </div>
+            <div>
+              <dt>Skipped</dt>
+              <dd>{{ category.skipped_count.toLocaleString() }}</dd>
+            </div>
+            <div>
+              <dt>Already present</dt>
+              <dd>{{ category.already_present_count.toLocaleString() }}</dd>
+            </div>
+            <div v-if="category.started_at">
+              <dt>Started</dt>
+              <dd><AdaptiveTimestamp :date-utc="category.started_at" part="absolute" /></dd>
+            </div>
+            <div v-if="category.last_progress_at">
+              <dt>Last progress</dt>
+              <dd><TimeSince :date-utc="category.last_progress_at" /></dd>
+            </div>
+            <div v-if="category.settled_at">
+              <dt>Settled</dt>
+              <dd><AdaptiveTimestamp :date-utc="category.settled_at" part="absolute" /></dd>
+            </div>
+          </dl>
 
-      <div v-if="category.skip_reasons.length > 0" class="skip-reasons">
-        <h4>Skip reasons ({{ skipCount.toLocaleString() }})</h4>
-        <ul :id="`${id}-skip-reasons`" class="skip-reason-list">
-          <li v-for="reason in category.skip_reasons" :key="reason.reason">{{ skipReasonLabel(reason.reason) }}: {{ reason.count.toLocaleString() }}<template v-if="reason.benign"> (harmless)</template></li>
-        </ul>
+          <div v-if="category.skip_reasons.length > 0" class="skip-reasons">
+            <h4>Skip reasons ({{ skipCount.toLocaleString() }})</h4>
+            <ul :id="`${id}-skip-reasons`" class="skip-reason-list">
+              <li v-for="reason in category.skip_reasons" :key="reason.reason">{{ skipReasonLabel(reason.reason) }}: {{ reason.count.toLocaleString() }}<template v-if="reason.benign"> (harmless)</template></li>
+            </ul>
+          </div>
+        </div>
       </div>
-    </div>
+    </Transition>
 
     <template v-if="!required">
       <Teleport to="#modalDisplay">
@@ -222,6 +241,7 @@ async function keepCategory() {
 
 <style scoped>
 .category-row {
+  position: relative;
   display: grid;
   gap: 0.625rem;
   padding: 0.875rem 1.125rem;
@@ -354,6 +374,26 @@ async function keepCategory() {
   font-size: 10px;
 }
 
+.row-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--sp-blue) 14%, transparent);
+  opacity: 0;
+}
+
+.category-row:first-child .row-flash {
+  border-radius: 8px 8px 0 0;
+}
+
+.category-row:last-child .row-flash {
+  border-radius: 0 0 8px 8px;
+}
+
+.category-row:only-child .row-flash {
+  border-radius: 8px;
+}
+
 .toggle-chevron.expanded {
   transform: rotate(180deg);
 }
@@ -398,9 +438,23 @@ async function keepCategory() {
   color: #354243;
 }
 
+@keyframes row-flash {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .toggle-chevron {
-    transition: transform 0.15s ease;
+    transition: transform var(--sp-motion-duration) var(--sp-motion-ease);
+  }
+
+  .row-flash {
+    animation: row-flash 1.5s ease-out forwards;
   }
 }
 </style>

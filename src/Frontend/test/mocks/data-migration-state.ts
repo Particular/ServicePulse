@@ -179,7 +179,9 @@ function advance(status: MigrationStatusResponse, at: string) {
     return;
   }
 
-  const row = status.categories.find((candidate) => candidate.category_id === status.copier.current_category_id) ?? status.categories.find((candidate) => candidate.kind === "optional" && candidate.copyable && candidate.operator_state === "copying");
+  const row =
+    status.categories.find((candidate) => candidate.category_id === status.copier.current_category_id) ??
+    status.categories.find((candidate) => candidate.kind === "optional" && candidate.copyable && (candidate.operator_state === "copying" || candidate.operator_state === "waiting"));
   if (!row) {
     return;
   }

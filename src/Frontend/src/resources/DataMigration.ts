@@ -3,7 +3,7 @@ export type MigrationCopierRunState = "idle" | "running" | "stopping" | "stopped
 export type MigrationAction = "start" | "pause" | "resume" | "retry" | "abandon" | "cancel" | "acknowledge";
 export type MigrationCategoryAction = Exclude<MigrationAction, "cancel" | "acknowledge">;
 export type MigrationCategoryKind = "required" | "optional";
-export type MigrationOperatorState = "notStarted" | "copying" | "paused" | "done" | "failed" | "abandoned";
+export type MigrationOperatorState = "notStarted" | "copying" | "waiting" | "paused" | "done" | "failed" | "abandoned";
 export type MigrationStoredState = "notStarted" | "inProgress" | "complete" | "completeWithErrors" | "halted" | "abandoned" | "blocked" | "paused";
 export type MigrationSeverity = "warning" | "info" | "none";
 export type MigrationLowerBound = "date" | "none";
@@ -32,6 +32,7 @@ export interface MigrationCategoryCounts {
 export interface MigrationOptionalCategoryCounts extends MigrationCategoryCounts {
   not_started: number;
   paused: number;
+  waiting?: number;
   copied_count: number;
   skipped_count: number;
   already_present_count: number;
@@ -142,7 +143,7 @@ export function normalizeMigrationStatus(response: MigrationStatusResponse): Nor
       last_error: response.copier.last_error ?? null,
     },
     required: { ...response.required },
-    optional: { ...response.optional },
+    optional: { ...response.optional, waiting: response.optional.waiting ?? 0 },
     available_actions: [...(response.available_actions ?? [])],
     categories: (response.categories ?? []).map(normalizeMigrationCategory),
   };

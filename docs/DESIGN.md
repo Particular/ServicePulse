@@ -134,7 +134,20 @@ Flat. Regions are separated by colour (dark chrome against a light canvas) and b
 
 ## Motion
 
-Only the side bar moves in the shell. When it resizes between the rail and full width, each part that changes place, such as the logo, the collapse button, the items, and the count badges, travels to its new position. On phones the side bar slides in as a drawer. Both take 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new shell animations use the same two tokens. When the user prefers reduced motion, the side bar changes at once.
+Two areas move: the side bar and the Data migration page.
+
+When the side bar resizes between the rail and full width, each part that changes place, such as the logo, the collapse button, the items, and the count badges, travels to its new position. On phones the side bar slides in as a drawer.
+
+On the Data migration page:
+
+- A category row that changes position in the list slides to its new place. Rows that appear or disappear do not animate.
+- A row whose state changed between two polls gets a soft tint of `--sp-blue` that fades out over 1.5s. The tint is a fade, not a movement, so it uses its own duration. It does not show on first render or when the user returns to the page.
+- The progress bar of a row eases its width over 1s with `--sp-motion-ease`. Polls arrive every 5s, so 300ms would read as a jump. This is the one duration other than `--sp-motion-duration`, besides the tint.
+- A state badge swaps its label at once and fades the new one in over `--sp-motion-duration`, while its colour changes over the same duration. The old label is removed at once so the badge never holds two labels.
+- The Details panel of a row opens and closes by animating its height and opacity, and its chevron rotates. The "Mark migration complete" section slides in the same way when it appears.
+- The icon, title and detail text of the status box fade in when the phase changes. The old text is removed at once.
+
+Every other animation takes 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new animations use the same two tokens. The shared `sp-collapse` transition classes in `main.css` animate height, margin and opacity for panels that open and close. When the user prefers reduced motion, every one of these changes at once and the tint does not show.
 
 ## Shapes
 

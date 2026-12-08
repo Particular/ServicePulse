@@ -260,7 +260,7 @@ describe("DataMigrationStore", () => {
       await store.refresh();
 
       const fixture = migrationStatusTemplate("finished");
-      expect(store.allCounts).toEqual({ total: fixture.categories.length, done: fixture.categories.length - 1, abandoned: 1, failed: 0, copying: 0, paused: 0, not_started: 0 });
+      expect(store.allCounts).toEqual({ total: fixture.categories.length, done: fixture.categories.length - 1, abandoned: 1, failed: 0, copying: 0, waiting: 0, paused: 0, not_started: 0 });
     });
 
     describe("category order", () => {
@@ -273,22 +273,23 @@ describe("DataMigrationStore", () => {
         });
 
       async function orderOf(...rows: ReturnType<typeof row>[]) {
-        const status = precondition.createMigrationStatus({ categories: rows });
+        const status = precondition.createMigrationStatus({ categories: rows, copier: { run_state: "running", current_category_id: "Copying", started_at: "2026-11-18T01:00:00Z", has_error: false } });
         const { store } = await setup(precondition.hasDataMigrationStatus(status));
         await store.refresh();
         return store.orderedCategories.map((entry) => entry.category_id);
       }
 
-      test("puts Failed first, then Copying, Paused, Not started, and settled rows last", async () => {
+      test("puts Failed first, then Copying, Waiting, Paused, Not started, and settled rows last", async () => {
         const order = await orderOf(
           row("Done", "done", { settled: "2026-11-18T02:00:00Z" }),
           row("NotStarted", "notStarted"),
           row("Paused", "paused", { started: "2026-11-18T01:00:00Z" }),
+          row("Waiting", "waiting", { started: "2026-11-18T03:00:00Z" }),
           row("Copying", "copying", { started: "2026-11-18T01:00:00Z" }),
           row("Failed", "failed", { started: "2026-11-18T01:00:00Z" })
         );
 
-        expect(order).toEqual(["Failed", "Copying", "Paused", "NotStarted", "Done"]);
+        expect(order).toEqual(["Failed", "Copying", "Waiting", "Paused", "NotStarted", "Done"]);
       });
 
       test("orders a group by start time, newest first, with rows without one last and then by server order", async () => {
@@ -396,7 +397,7 @@ describe("DataMigrationStore", () => {
     });
 
     test("offers acknowledge only while the API lists it", async () => {
-      const { driver, store } = await setup(precondition.hasDataMigrationFinished());
+      const { driver, store } = await setup(precondition.hasDataMigrationStatus({ ...precondition.createMigrationStatusFor("finished"), available_actions: [] }));
       await store.refresh();
 
       expect(store.canAcknowledge).toBe(false);
@@ -945,8 +946,21 @@ describe("DataMigrationStore", () => {
       expect(store.actionInFlight).toBeNull();
     });
 
-    test("an earlier date that reopens a Done category says it is copying again", async () => {
+    test("an earlier date that reopens a Done category while another copies says it is waiting to copy again", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCopyRanges({ EventLog: { earliest: "2026-11-01T00:00:00Z" } }));
+      await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
+      await store.refresh();
+
+      await store.changeCopiesFrom("EventLog", "2026-11-02T00:00:00Z");
+
+      expect(category(store, "EventLog").operator_state).toBe("waiting");
+      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Event log copies back to ${formatCopiesFrom("2026-11-02T00:00:00Z", "utc")} and is waiting to copy again.`);
+    });
+
+    test("an earlier date that reopens the Done category the copier is on says it is copying again", async () => {
+      const status = migrationStatusTemplate("copying");
+      status.copier = { run_state: "running", current_category_id: "EventLog", started_at: "2026-11-18T01:00:00Z", has_error: false };
+      const { driver, store } = await setup(precondition.hasDataMigrationStatus(status), precondition.hasDataMigrationCopyRanges({ EventLog: { earliest: "2026-11-01T00:00:00Z" } }));
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
       await store.refresh();
 

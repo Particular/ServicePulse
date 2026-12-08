@@ -9,6 +9,7 @@ describe("StateBadge", () => {
     ["unavailable", "Unavailable"],
     ["notStarted", "Not started"],
     ["copying", "Copying"],
+    ["waiting", "Waiting"],
     ["done", "Done"],
     ["failed", "Failed"],
     ["abandoned", "Abandoned"],
@@ -16,7 +17,7 @@ describe("StateBadge", () => {
   ])("renders the %s variant as a text pill", (variant, label) => {
     render(StateBadge, { props: { variant, label } });
 
-    const badge = screen.getByText(label);
+    const badge = screen.getByText(label).closest(".state-badge")!;
     expect(badge.tagName).toBe("SPAN");
     expect(badge).toHaveClass("state-badge", variant);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();

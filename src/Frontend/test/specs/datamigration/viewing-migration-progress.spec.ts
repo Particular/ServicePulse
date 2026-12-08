@@ -100,7 +100,7 @@ describe("FEATURE: Viewing migration progress", () => {
       const overview = await queryMigrationOverview();
       expect(overview.phase).toBe("Waiting to copy");
       expect(overview.details[0]).toBe("This version of ServiceControl cannot copy the categories that are left.");
-      expect(await queryCategoriesSummary()).toBe("15 of 19 Done, 2 Not started, 2 Copying");
+      expect(await queryCategoriesSummary()).toBe("15 of 19 Done, 2 Not started, 2 Waiting");
     });
 
     test("EXAMPLE: A finished migration names what was abandoned", async ({ driver }) => {
@@ -113,7 +113,7 @@ describe("FEATURE: Viewing migration progress", () => {
       expect(overview.phase).toBe("Migration finished");
       expect(overview.details[0]).toBe("Archived and resolved failed messages was abandoned. Copy dates can no longer change.");
       expect(overview.details).toHaveLength(1);
-      expect(overview.actions).toEqual([]);
+      expect(overview.actions.map((action) => action.name)).toEqual(["Mark migration complete"]);
     });
   });
 

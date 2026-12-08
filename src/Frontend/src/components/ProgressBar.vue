@@ -30,4 +30,10 @@ const valueText = computed(() => props.valueText ?? `${Math.floor(percent.value)
   --bs-progress-bg: #e6ecec;
   --bs-progress-bar-bg: var(--sp-blue);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-bar {
+    transition: width 1s var(--sp-motion-ease);
+  }
+}
 </style>
