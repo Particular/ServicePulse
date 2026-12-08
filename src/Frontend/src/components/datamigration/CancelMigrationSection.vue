@@ -11,7 +11,6 @@ import { joinNames } from "@/components/datamigration/migrationText";
 
 const store = useDataMigrationStore();
 const { zone } = useTimestampZone();
-const props = defineProps<{ onCancelled?: () => void }>();
 const confirming = ref(false);
 const cancelButton = useTemplateRef<InstanceType<typeof ActionButton>>("cancelButton");
 
@@ -26,13 +25,11 @@ async function backOut() {
 }
 
 async function confirmCancel() {
-  const succeeded = await store.cancel();
-  if (!succeeded) {
+  if (await store.cancel()) {
+    confirming.value = false;
+  } else {
     await backOut();
-    return;
   }
-  confirming.value = false;
-  props.onCancelled?.();
 }
 </script>
 

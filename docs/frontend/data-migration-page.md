@@ -121,7 +121,7 @@ Cancel sits in `PermissionGate`, with the inner button disabled when the user ma
 - second paragraph: "The activity feed will not show events from before the migration."
 - buttons: "Yes, cancel the migration" and "Keep migrating"
 
-Focus moves to the warning's heading when it appears. "Keep migrating" or Escape restores the section and returns focus to the Cancel button. While the request runs, the confirm button shows its loading state. After a successful cancel, focus moves to the phase line, because the section unmounts. After a failure, the section returns and focus moves to the Cancel button.
+Focus moves to the warning's heading when it appears. "Keep migrating" or Escape restores the section and returns focus to the Cancel button. While the request runs, the confirm button shows its loading state. `DataMigrationView`, which stays mounted, moves focus to the phase line when the section disappears while the user's own cancel request runs, because the section unmounts with the refresh. That covers a successful cancel and a refusal after which the status no longer offers cancel, such as a 409 because the migration finished or another administrator cancelled it. After any other failure, the section stays and focus moves to the Cancel button.
 
 ### Acknowledge
 

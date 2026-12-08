@@ -473,6 +473,29 @@ describe("DataMigrationView", () => {
     });
   });
 
+  describe("cancel that the migration outran", () => {
+    test("a cancel refused because the migration finished moves focus to the phase line", async () => {
+      const { driver, user } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
+
+      await user.click(screen.getByRole("button", { name: "Cancel migration" }));
+      await driver.setUp(precondition.hasDataMigrationFinished());
+      await driver.setUp(precondition.hasDataMigrationActionFailing("cancel", 409, { outcome: "notAvailable", reason: "The migration is finished, so cancel is not available." }));
+      await user.click(screen.getByRole("button", { name: "Yes, cancel the migration" }));
+
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Migration finished" })));
+      expect(screen.queryByRole("group", { name: "Cancel the data migration?" })).not.toBeInTheDocument();
+    });
+
+    test("a refused cancel that leaves Cancel on offer returns focus to the Cancel button", async () => {
+      const { user } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActionFailing("cancel", 500));
+
+      await user.click(screen.getByRole("button", { name: "Cancel migration" }));
+      await user.click(screen.getByRole("button", { name: "Yes, cancel the migration" }));
+
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel migration" })));
+    });
+  });
+
   describe("background categories", () => {
     test("shows the progress bar with its values for a category with a total", async () => {
       await renderView(precondition.hasDataMigrationCopying());
