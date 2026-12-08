@@ -14,7 +14,7 @@ ServicePulse:
 - acts on one background category with `POST /api/migration/categories/{categoryId}/start`, `/pause`, `/resume`, `/retry` and `/abandon`, on the whole migration with `POST /api/migration/cancel` and `POST /api/migration/acknowledge`, and on a category's copy date with `PUT /api/migration/categories/{categoryId}/copies-from`
 - calls these routes on the primary instance only, following `docs/platform-topology.md`
 - keeps the answer in `DataMigrationStore`, which derives availability, severity, the poll interval and what the user may do
-- polls from the side bar, so the nav item and the Dashboard banner work on every view
+- polls while a consumer is mounted: the side bar, which keeps the nav item working on every view of the full layout, the Dashboard banner, the Data migration page and the User Permissions page
 - renders whatever `kind`, `copy_range` and `available_actions` the API reports, and never decides from a category id which categories are required, copied in the background, have a date, or offer an action
 - starts no category on its own: ServiceControl auto-starts them, and the page offers Start only when a category lists it
 
@@ -457,9 +457,11 @@ The User Permissions page under Configuration has a "Data migration" group after
 
 ## Polling
 
-`NavigationSideBar.vue` calls `useDataMigrationStoreAutoRefresh()` and drives its interval with `watch(() => store.pollIntervalMs, updateInterval, { immediate: true })`. The side bar is mounted on every view of the full layout, so the poll runs while the nav item is hidden.
+`useDataMigrationStoreAutoRefresh()` returns the store and drives the poll interval from `pollIntervalMs`. Every component that reads migration data calls it: `NavigationSideBar.vue`, `DataMigrationBanner.vue`, `DataMigrationView.vue` and `UserPermissions.vue`. The side bar is mounted on every view of the full layout, so the poll runs while the nav item is hidden.
 
-`pollIntervalMs` is 5000 while a migration is live and not finished, 60000 otherwise, and 0 when `availability` is `forbidden`. `updateInterval(0)` stops the poll by setting the longest delay `setTimeout` accepts, because the timer treats 0 as "run now". Without a migration, the poll costs one GET a minute.
+The consumers share one poll. The shared auto-refresh counts its users: it starts with the first one, runs an immediate refresh for each later one, and stops with the last one that unmounts.
+
+`pollIntervalMs` is 5000 while a migration is live and not finished, 60000 otherwise, and 0 when `availability` is `forbidden`. An interval of 0 stops the poll in `composables/autoRefresh.ts`, which keeps no timer, and a later positive interval starts it again while a consumer is mounted. Without a migration, the poll costs one GET a minute.
 
 Each refresh gets a sequence number when it starts. The store applies the answer or the failure of the newest refresh only, and drops those of an older one, so a poll that answers late cannot undo what an action's refresh already showed. A refresh that was superseded returns once the newest refresh has settled.
 
@@ -645,7 +647,7 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/components/datamigration/DataMigrationBanner.vue` | The Dashboard banner |
 | `src/Frontend/src/stores/DataMigrationStore.ts` | Availability, severity, poll interval, permissions and actions |
 | `src/Frontend/src/resources/DataMigration.ts` | Wire types, normalization and category labels |
-| `src/Frontend/src/composables/useDataMigrationStoreAutoRefresh.ts` | The poll and `updateInterval` |
+| `src/Frontend/src/composables/useDataMigrationStoreAutoRefresh.ts` | The shared poll that each consumer calls, and its interval |
 | `src/Frontend/src/components/NavigationSideBar.vue` | Hosts the poll and the nav item |
 | `src/Frontend/src/components/PageBanner.vue` | Shared banner with `severity`, `actionTo` and `role` |
 | `src/Frontend/src/components/ProgressBar.vue` | Shared progress bar with the ARIA values and an eased width |

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@component-test-utils";
 import { defineComponent, h } from "vue";
 import { createPinia, setActivePinia } from "pinia";
@@ -6,6 +6,11 @@ import DataMigrationBanner from "@/components/datamigration/DataMigrationBanner.
 import { useDataMigrationStore, type DataMigrationAvailability } from "@/stores/DataMigrationStore";
 import { normalizeMigrationStatus } from "@/resources/DataMigration";
 import { createMigrationStatusFor, type DataMigrationStatusScenario } from "../../../test/preconditions";
+
+vi.mock("@/composables/useDataMigrationStoreAutoRefresh", async () => {
+  const { useDataMigrationStore } = await import("@/stores/DataMigrationStore");
+  return { default: () => ({ store: useDataMigrationStore() }) };
+});
 
 const RouterLinkAnchor = defineComponent({
   props: { to: { type: String, required: true } },

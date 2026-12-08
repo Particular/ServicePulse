@@ -112,11 +112,11 @@ import ConditionalRender from "@/components/ConditionalRender.vue";
 import ExternalLink from "@/components/ExternalLink.vue";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
 import { useAuthStore } from "@/stores/AuthStore";
-import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
 
 const { canCall, supported, roles } = useAllowedRoutes();
 const { authorizationEnabled } = storeToRefs(useAuthStore());
-const { availability: dataMigrationAvailability } = storeToRefs(useDataMigrationStore());
+const { availability: dataMigrationAvailability } = storeToRefs(useDataMigrationStoreAutoRefresh().store);
 
 const rows = computed(() =>
   groups

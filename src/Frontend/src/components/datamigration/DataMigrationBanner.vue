@@ -2,10 +2,10 @@
 import { computed } from "vue";
 import PageBanner, { type BannerMessage } from "@/components/PageBanner.vue";
 import routeLinks from "@/router/routeLinks";
-import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
 import { failedSentence, failedWhileCopyingSentence, notStartedSentence, pausedSentence, stoppedCopierAdvice } from "@/components/datamigration/migrationText";
 
-const store = useDataMigrationStore();
+const { store } = useDataMigrationStoreAutoRefresh();
 const namesIn = (state: string) => store.optionalCategories.filter((category) => category.operator_state === state).map((category) => store.labelFor(category.category_id));
 const needsAttention = "Data migration needs attention";
 

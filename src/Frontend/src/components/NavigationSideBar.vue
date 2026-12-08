@@ -15,7 +15,7 @@ import ThroughputMenuItem from "@/views/throughputreport/ThroughputMenuItem.vue"
 import AuditMenuItem from "./audit/AuditMenuItem.vue";
 import PlatformHealthMenuItem from "@/components/platformhealth/PlatformHealthMenuItem.vue";
 import DataMigrationMenuItem from "@/components/datamigration/DataMigrationMenuItem.vue";
-import useDataMigrationStoreAutoRefresh, { updateInterval as updateDataMigrationInterval } from "@/composables/useDataMigrationStoreAutoRefresh";
+import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
 import PlatformVersionInfo from "@/components/PlatformVersionInfo.vue";
 import monitoringClient from "@/components/monitoring/monitoringClient";
 import UserProfileMenuItem from "@/components/UserProfileMenuItem.vue";
@@ -36,7 +36,6 @@ const { canCall, ready } = useAllowedRoutes();
 const { collapsed, toggleCollapsed } = useSideBarCollapsed();
 
 const { store: dataMigrationStore } = useDataMigrationStoreAutoRefresh();
-watch(() => dataMigrationStore.pollIntervalMs, updateDataMigrationInterval, { immediate: true });
 
 // Each item gates on the specific route ServiceControl enforces for that area.
 // Gate-on-ready: render nothing until permissions are known, so items never appear and

@@ -9,11 +9,11 @@ import MigrationOverview from "@/components/datamigration/MigrationOverview.vue"
 import CategoryRow from "@/components/datamigration/CategoryRow.vue";
 import CancelMigrationSection from "@/components/datamigration/CancelMigrationSection.vue";
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
-import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { formatInstant } from "@/components/datamigration/copiesFrom";
 
-const store = useDataMigrationStore();
+const { store } = useDataMigrationStoreAutoRefresh();
 const { zone } = useTimestampZone();
 const router = useRouter();
 
