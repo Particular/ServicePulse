@@ -62,12 +62,23 @@ const describedBy = computed(() =>
     .join(" ")
 );
 
-watch(locked, async (isLocked) => {
-  if (isLocked) {
-    await nextTick();
-    closeButton.value?.focus();
+watch(
+  locked,
+  (isLocked) => {
+    if (isLocked) {
+      closeButton.value?.focus();
+    }
+  },
+  { flush: "post" }
+);
+
+watch(day, (value) => {
+  if (value && mode.value !== "date") {
+    mode.value = "date";
   }
 });
+
+watch([day, mode], markEdited);
 
 watch(
   () => (range.value ? boundKey(range.value) : null),
@@ -84,19 +95,6 @@ watch(
   }
 );
 
-function pickDay(value: string) {
-  day.value = value;
-  if (mode.value !== "date") {
-    mode.value = "date";
-  }
-  markEdited();
-}
-
-function pickMode(value: CopiesFromMode) {
-  mode.value = value;
-  markEdited();
-}
-
 function markEdited() {
   if (edited.value || !range.value) {
     return;
@@ -106,7 +104,7 @@ function markEdited() {
 
 function useEarliest() {
   if (minDay.value) {
-    pickDay(minDay.value);
+    day.value = minDay.value;
   }
 }
 
@@ -150,7 +148,7 @@ onMounted(async () => {
           <fieldset class="copies-from-form">
             <legend>Copy rows from</legend>
             <div v-if="range?.accepts_no_lower_bound" class="form-check">
-              <input id="copies-from-mode-date" class="form-check-input" type="radio" name="copies-from-mode" value="date" :checked="mode === 'date'" @change="pickMode('date')" />
+              <input id="copies-from-mode-date" class="form-check-input" v-model="mode" type="radio" name="copies-from-mode" value="date" />
               <label class="form-check-label" for="copies-from-mode-date">A date</label>
             </div>
             <div class="date-field" :class="{ indented: range?.accepts_no_lower_bound }">
@@ -163,11 +161,9 @@ onMounted(async () => {
                 type="date"
                 :min="minDay"
                 :max="maxDay"
-                :value="day"
+                v-model="day"
                 :aria-invalid="validationError ? 'true' : undefined"
                 :aria-describedby="describedBy"
-                @input="pickDay(($event.target as HTMLInputElement).value)"
-                @change="pickDay(($event.target as HTMLInputElement).value)"
               />
               <p v-if="validationError" id="copies-from-day-error" class="invalid-feedback">{{ validationError }}</p>
               <p id="copies-from-day-hint" class="form-text">Rows from before the start of this day are not copied.</p>
@@ -182,7 +178,7 @@ onMounted(async () => {
               </p>
             </div>
             <div v-if="range?.accepts_no_lower_bound" class="form-check">
-              <input id="copies-from-mode-none" class="form-check-input" type="radio" name="copies-from-mode" value="none" :checked="mode === 'none'" @change="pickMode('none')" />
+              <input id="copies-from-mode-none" class="form-check-input" v-model="mode" type="radio" name="copies-from-mode" value="none" />
               <label class="form-check-label" for="copies-from-mode-none">No start date: everything RavenDB still holds</label>
             </div>
           </fieldset>

@@ -119,6 +119,15 @@ describe("ChangeCopiesFromDialog", () => {
     expect(screen.getByRole("radio", { name: "A date" })).not.toBeChecked();
   });
 
+  test("picking a date while No start date is selected switches to A date", async () => {
+    await openDialog([precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCategoryWithoutRetention()]);
+
+    await pick("2026-11-12");
+
+    expect(screen.getByRole("radio", { name: "A date" })).toBeChecked();
+    expect(primary()).toBeEnabled();
+  });
+
   test("no start date sends null, and switching back to the stored day leaves the draft unchanged", async () => {
     const { requests, user } = await openDialog([precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCopyRanges({ [archived]: { accepts_no_lower_bound: true, earliest: null } }), precondition.hasDataMigrationCopiesFromChanges()]);
     const noStartDate = () => screen.getByRole("radio", { name: "No start date: everything RavenDB still holds" });

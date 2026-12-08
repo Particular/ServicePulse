@@ -66,12 +66,15 @@ const lines = computed(() => {
   return result;
 });
 
-watch(locked, async (isLocked) => {
-  if (isLocked) {
-    await nextTick();
-    closeButton.value?.focus();
-  }
-});
+watch(
+  locked,
+  (isLocked) => {
+    if (isLocked) {
+      closeButton.value?.focus();
+    }
+  },
+  { flush: "post" }
+);
 
 function useEarliest() {
   if (minDay.value) {
@@ -124,11 +127,9 @@ onMounted(async () => {
               type="date"
               :min="minDay"
               :max="maxDay"
-              :value="day"
+              v-model="day"
               :aria-invalid="validationError ? 'true' : undefined"
               :aria-describedby="describedBy"
-              @input="day = ($event.target as HTMLInputElement).value"
-              @change="day = ($event.target as HTMLInputElement).value"
             />
             <p v-if="validationError" id="start-copies-from-day-error" class="invalid-feedback">{{ validationError }}</p>
             <p id="start-copies-from-day-hint" class="form-text">Rows from before the start of this day are not copied.</p>
