@@ -8,6 +8,7 @@ export interface LicensedEndpointDetails {
   service_end_date: string;
   products: ApiProduct[];
   valid_id: boolean;
+  is_amended: boolean;
 }
 
 export interface ApiEndpoint {
@@ -17,6 +18,7 @@ export interface ApiEndpoint {
   amended: boolean;
   endpoint_size: string;
   queues: ApiQueue[];
+  exclude_throughput: ApiQueue[];
 }
 
 export interface ApiQueue {
@@ -35,27 +37,42 @@ export enum EndpointClassification {
   SendOnly = 1,
 }
 
-export interface Queue {
+export class Queue {
   nameHash: string;
   scopeHash: string;
   originalLocation?: string;
-  details: QueueThroughputSummary;
+  details?: QueueThroughputSummary;
+
+  constructor(nameHash: string, scopeHash: string, originalLocation?: string, details?: QueueThroughputSummary) {
+    this.nameHash = nameHash;
+    this.scopeHash = scopeHash;
+    this.originalLocation = originalLocation ?? undefined;
+    this.details = details;
+  }
+
+  matches(other: Queue | ApiQueue) {
+    return "nameHash" in other
+      ? this.nameHash === other.nameHash && ((!this.scopeHash && !other.scopeHash) || this.scopeHash === other.scopeHash)
+      : this.nameHash === other.name_hash && ((!this.scopeHash && !other.scope_hash) || this.scopeHash === other.scope_hash);
+  }
 }
 
 export class Endpoint {
   readonly clientId: string;
   name: string;
   queues: Queue[];
+  excludeThroughput: Queue[];
   classification: EndpointClassification;
   readonly licensedSize: EndpointSize | null;
   readonly availableSizes: EndpointSize[];
 
   amended: boolean;
 
-  constructor(clientId: string, name: string, queues: Queue[], classification: EndpointClassification, amended: boolean, licensedSize: EndpointSize | null, availableSizes: EndpointSize[]) {
+  constructor(clientId: string, name: string, queues: Queue[], excludeThroughput: Queue[], classification: EndpointClassification, amended: boolean, licensedSize: EndpointSize | null, availableSizes: EndpointSize[]) {
     this.clientId = clientId;
     this.name = name;
     this.queues = queues;
+    this.excludeThroughput = excludeThroughput;
     this.classification = classification;
     this.amended = amended;
     this.licensedSize = licensedSize;
@@ -63,7 +80,10 @@ export class Endpoint {
   }
 
   get totalAverageMonthlyThroughput() {
-    return this.queues.map((queue) => queue.details?.average_monthly_throughput ?? 0).reduce((total, value) => total + value, 0);
+    return this.queues
+      .filter((queue) => !this.excludeThroughput.includes(queue))
+      .map((queue) => queue.details?.average_monthly_throughput ?? 0)
+      .reduce((total, value) => total + value, 0);
   }
 
   get currentSize() {

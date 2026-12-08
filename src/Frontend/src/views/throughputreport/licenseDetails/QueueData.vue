@@ -4,10 +4,15 @@ import InlineThroughputGraph from "../queues/InlineThroughputGraph.vue";
 import QueueName from "./QueueName.vue";
 import type { Queue } from "@/resources/LicenseDetails";
 import useIsLicenseDetailAmendmentSupported from "./isLicenseDetailAmendmentSupported.ts";
+import { computed } from "vue";
+import OnOffSwitch from "@/components/OnOffSwitch.vue";
 
 const isLicenseDetailAmendmentSupported = useIsLicenseDetailAmendmentSupported();
 
-defineProps<{ queues: Queue[]; currentLocation?: string }>();
+const props = defineProps<{ queues: Queue[]; currentLocation?: string; excludeThroughput?: Queue[] }>();
+
+const showInclude = computed(() => !!props.excludeThroughput);
+const includeThroughputQueues = computed(() => (showInclude.value ? props.queues.filter((queue) => !(props.excludeThroughput ?? []).some((et) => queue.matches(et))) : props.queues));
 </script>
 
 <template>
@@ -17,6 +22,7 @@ defineProps<{ queues: Queue[]; currentLocation?: string }>();
         <thead>
           <tr>
             <th class="queue-name">Queue Name</th>
+            <th v-if="showInclude">Include Throughput</th>
             <th class="text-end">Throughput</th>
             <th v-if="isLicenseDetailAmendmentSupported && $slots.actions"></th>
           </tr>
@@ -25,6 +31,16 @@ defineProps<{ queues: Queue[]; currentLocation?: string }>();
           <tr v-for="queue in pageData" :key="`${queue.nameHash}`">
             <td class="queue-name">
               <QueueName :queue="queue" :amended="queue.originalLocation != currentLocation" />
+            </td>
+            <td v-if="showInclude" class="exclude-throughput">
+              <div>
+                <OnOffSwitch
+                  :id="`${queue.nameHash}##${queue.scopeHash}`"
+                  :value="includeThroughputQueues.includes(queue)"
+                  readonly
+                  title="Particular may include queues for logical grouping reasons that do not contribute to endpoint size. This field is not user editable"
+                />
+              </div>
             </td>
             <td class="text-end">
               <div class="throughput">

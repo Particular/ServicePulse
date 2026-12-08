@@ -26,6 +26,10 @@ const isLicenseDetailAmendmentSupported = useIsLicenseDetailAmendmentSupported()
 const licenseDetailsStore = useLicenseDetailsStore();
 const { endpoints, endpointSizes, serviceEndDate, validId, hasLicenseDetails, error, infrastructureQueues, excludedQueues, unassignedQueues, hasChanges, hasAmendments, saving } = storeToRefs(licenseDetailsStore);
 
+const serviceControlDownloadsUrl = "https://particular.net/downloads";
+const customerPortalUrl = "https://customers.particular.net";
+const pricingUrl = "https://particular.net/pricing";
+
 const confirmReset = ref(false);
 
 const sizes = computed(() =>
@@ -64,7 +68,7 @@ async function removeAmendments() {
           <span> {{ minimumSCVersionForLicenseDetails }} </span>.
         </p>
         <div>
-          <ExternalLink class="btn btn-default btn-primary" href="https://particular.net/downloads">Update ServiceControl to latest version</ExternalLink>
+          <ExternalLink class="btn btn-default btn-primary" :href="serviceControlDownloadsUrl">Update ServiceControl to latest version</ExternalLink>
         </div>
       </div>
     </template>
@@ -76,7 +80,7 @@ async function removeAmendments() {
       <template v-if="!validId">
         <div class="id-warning alert alert-danger">
           <span>The stored endpoint metadata file does not match the current license. Please download a new version from the Particular customer portal</span>
-          <ExternalLink href="https://customers.particular.net" class="btn btn-primary" show-icon>Customer Portal</ExternalLink>
+          <ExternalLink :href="customerPortalUrl" class="btn btn-primary" show-icon>Customer Portal</ExternalLink>
         </div>
         <UploadMetadata />
       </template>
@@ -115,7 +119,7 @@ async function removeAmendments() {
         <div class="action-buttons">
           <ActionButton v-if="isLicenseDetailAmendmentSupported && hasAmendments" variant="danger" @click="confirmReset = true" :disabled="saving">Remove Amendments</ActionButton>
           <!-- awaiting update to the pricing page to support this functionality -->
-          <ExternalLink v-if="false" :href="`https://particular.net/pricing?${estimateUrlParams}`" class="btn btn-primary" show-icon>Estimate Renewal Price</ExternalLink>
+          <ExternalLink v-if="false" :href="`${pricingUrl}?${estimateUrlParams}`" class="btn btn-primary" show-icon>Estimate Renewal Price</ExternalLink>
         </div>
       </div>
       <div>

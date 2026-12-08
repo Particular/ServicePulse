@@ -11,7 +11,7 @@ const validQueues = computed(() => props.queues.filter((queue) => queue.details)
   <tippy v-if="validQueues.length">
     <template #content>
       <ul>
-        <li v-for="queue in validQueues" :key="queue.details.name">{{ queue.details.name }}</li>
+        <li v-for="queue in validQueues" :key="queue.details?.name">{{ queue.details?.name }}</li>
       </ul>
     </template>
     <span class="badge rounded-pill" v-if="queues.length"> {{ queues.length }} {{ queues.length === 1 ? "queue" : "queues" }} </span>
