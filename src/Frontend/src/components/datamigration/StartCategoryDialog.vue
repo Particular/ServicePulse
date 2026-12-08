@@ -109,7 +109,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ModalDialog id="start-migration-category" :title="`${label}: start copying`" @close="emit('close')">
+  <ModalDialog id="start-migration-category" :title="`${label}: start copying`" :busy="submitting" @close="emit('close')">
     <template #modalBody>
       <div class="start-category">
         <template v-if="!locked">
@@ -159,7 +159,7 @@ onMounted(async () => {
       <ActionButton v-if="locked" id="start-migration-category-close" ref="closeButton" @click="emit('close')">Close</ActionButton>
       <template v-else>
         <ActionButton variant="primary" :disabled="!canSubmit" :loading="submitting" @click="submit">Start copying</ActionButton>
-        <ActionButton @click="emit('close')">Don't start</ActionButton>
+        <ActionButton :disabled="submitting" @click="emit('close')">Don't start</ActionButton>
       </template>
     </template>
   </ModalDialog>

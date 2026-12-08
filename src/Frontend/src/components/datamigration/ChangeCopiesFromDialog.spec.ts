@@ -25,7 +25,7 @@ async function openDialog(factories: SetupFactory[], categoryId = archived) {
   const store = useDataMigrationStore();
   await store.refresh();
   const rendered = render(ChangeCopiesFromDialog, { props: { categoryId, label: categoryLabel(categoryId) } });
-  return { store, requests, user: userEvent.setup(), ...rendered };
+  return { driver, store, requests, user: userEvent.setup(), ...rendered };
 }
 
 const dateInput = () => screen.getByLabelText<HTMLInputElement>(/^Date \(/);
@@ -292,6 +292,37 @@ describe("ChangeCopiesFromDialog", () => {
     await user.keyboard("{Escape}");
 
     expect(emitted().close).toHaveLength(1);
+  });
+
+  describe("while the request runs", () => {
+    async function changePending() {
+      const opened = await openDialog([precondition.hasDataMigrationCopying()]);
+      const { release } = await opened.driver.setUp(precondition.hasDataMigrationRequestPending("copiesFrom"));
+      await pick("2026-11-12");
+      await opened.user.click(screen.getByRole("button", { name: "Change date" }));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Keep current date" })).toBeDisabled());
+      return { ...opened, release };
+    }
+
+    test("Escape, the Close button and the backdrop do not close the dialog", async () => {
+      const { user, emitted, release } = await changePending();
+
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      await user.click(document.querySelector("dialog")!);
+
+      expect(emitted().close).toBeUndefined();
+      release({ status: 409, body: { outcome: "copyFinished", reason: "no" } });
+    });
+
+    test("a refusal that arrives is shown because the dialog is still open", async () => {
+      const { release } = await changePending();
+
+      release({ status: 400, body: { outcome: "invalidCopiesFrom", reason: "That day is too early." } });
+
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("That day is too early."));
+      expect(screen.getByRole("button", { name: "Keep current date" })).toBeEnabled();
+    });
   });
 
   test("Keep current date closes the dialog", async () => {

@@ -136,7 +136,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ModalDialog id="change-copies-from" :title="`${label}: change how far back to copy`" @close="emit('close')">
+  <ModalDialog id="change-copies-from" :title="`${label}: change how far back to copy`" :busy="submitting" @close="emit('close')">
     <template #modalBody>
       <div class="change-copies-from">
         <p class="changed-notice" role="status">{{ changedNotice }}</p>
@@ -203,7 +203,7 @@ onMounted(async () => {
       <ActionButton v-if="locked" id="change-copies-from-close" ref="closeButton" @click="emit('close')">Close</ActionButton>
       <template v-else>
         <ActionButton variant="primary" :disabled="!canSubmit" :loading="submitting" @click="submit">{{ primaryLabel }}</ActionButton>
-        <ActionButton @click="emit('close')">Keep current date</ActionButton>
+        <ActionButton :disabled="submitting" @click="emit('close')">Keep current date</ActionButton>
       </template>
     </template>
   </ModalDialog>

@@ -537,6 +537,15 @@ export const hasDataMigrationActionFailing =
     driver.mockEndpoint(url, { method: "post", status, body: (body ?? actionFailureBody(status)) as Record<string, unknown> });
   };
 
+export const hasDataMigrationRequestPending =
+  (action: MigrationAction | "copiesFrom") =>
+  ({ driver }: SetupFactoryOptions) => {
+    let release!: (result: { status: number; body: Record<string, unknown> }) => void;
+    const pending = new Promise<{ status: number; body: Record<string, unknown> }>((resolve) => (release = resolve));
+    driver.mockEndpointDynamic(action === "copiesFrom" ? copiesFromUrl() : actionUrl(action), action === "copiesFrom" ? "put" : "post", () => pending);
+    return { release };
+  };
+
 export const hasDataMigrationActionUnconfirmed =
   (action: MigrationAction, { status }: { status?: number } = {}) =>
   ({ driver }: SetupFactoryOptions) => {

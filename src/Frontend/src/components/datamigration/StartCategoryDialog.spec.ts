@@ -209,6 +209,43 @@ describe("StartCategoryDialog", () => {
     expect(emitted().close).toHaveLength(1);
   });
 
+  describe("while the request runs", () => {
+    async function startPending() {
+      const opened = await openDialog([precondition.hasDataMigrationNotStarted()]);
+      const { release } = await opened.driver.setUp(precondition.hasDataMigrationRequestPending("start"));
+      await opened.user.click(primary());
+      await waitFor(() => expect(screen.getByRole("button", { name: "Don't start" })).toBeDisabled());
+      return { ...opened, release };
+    }
+
+    test("Don't start is disabled", async () => {
+      const { release } = await startPending();
+
+      expect(screen.getByRole("button", { name: "Don't start" })).toBeDisabled();
+      release({ status: 409, body: { outcome: "notAvailable", reason: "no" } });
+    });
+
+    test("Escape, the Close button and the backdrop do not close the dialog", async () => {
+      const { user, emitted, release } = await startPending();
+
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      await user.click(document.querySelector("dialog")!);
+
+      expect(emitted().close).toBeUndefined();
+      release({ status: 409, body: { outcome: "notAvailable", reason: "no" } });
+    });
+
+    test("a refusal that arrives is shown because the dialog is still open", async () => {
+      const { release } = await startPending();
+
+      release({ status: 400, body: { outcome: "invalidCopiesFrom", reason: "That day is too early." } });
+
+      await waitFor(() => expect(alertText()).toBe("That day is too early."));
+      expect(screen.getByRole("button", { name: "Don't start" })).toBeEnabled();
+    });
+  });
+
   test("Don't start closes the dialog without a request", async () => {
     const { requests, user, emitted } = await openDialog([precondition.hasDataMigrationNotStarted()]);
 

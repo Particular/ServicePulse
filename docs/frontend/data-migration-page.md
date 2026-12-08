@@ -345,6 +345,8 @@ Start on a category with `copy_range` opens `StartCategoryDialog` (`ModalDialog 
   - while the copier runs: "The running copy stops and starts again to apply the start."
 - Buttons: the primary "Start copying" and the secondary "Don't start".
 
+While the request runs, "Don't start" is disabled, and Escape, the Close button and a click on the backdrop do not close the dialog (`ModalDialog` with `busy`), because the request can take up to 30 seconds and a refusal that arrives after the dialog closed would show nowhere.
+
 The store's `startFrom(categoryId, copiesFrom)` posts `{ copies_from }`. The dialog sends `null` when the picked instant equals `earliest`, or when no day is picked, and the instant otherwise. For `null`, ServiceControl starts from its earliest date at the time of the request, so the start stays valid when `earliest` moves to the next UTC day between the last poll and the request.
 
 A success closes the dialog, and focus moves to the row heading. A refusal keeps the dialog open, shows its text in a mounted `role="alert"` container, and moves focus to the date input.
@@ -369,7 +371,7 @@ A 409, a 5xx and a network error refresh the status. When the category no longer
 - Validation, only once the draft is edited, under the input with `aria-invalid="true"`: "Enter a date.", "Pick {earliest day} or later." or "Pick {latest day} or earlier."
 - Buttons: the primary "Change date" and the secondary "Keep current date", because the page uses "Cancel" for the irreversible migration action. The primary reads "Change date and finish the migration" when the category is the last outstanding one and the walk has already reached the new date, because the migration finishes at the next run and dates lock after that. It shows `loading` while the request runs, which can take up to 30 seconds while ServiceControl stops the copy.
 
-Focus moves to the date input when the dialog opens. Escape, "Keep current date" and "Close" close the dialog. Focus returns to the button, or moves to the row heading when the button is gone, for example because the category locked while the dialog was open.
+While the request runs, "Keep current date" is disabled, and Escape, the Close button and a click on the backdrop do not close the dialog. Otherwise Escape, "Keep current date" and "Close" close the dialog. Focus moves to the date input when the dialog opens. Focus returns to the button, or moves to the row heading when the button is gone, for example because the category locked while the dialog was open.
 
 ### Days and zones
 

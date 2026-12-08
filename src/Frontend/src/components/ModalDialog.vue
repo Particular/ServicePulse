@@ -2,14 +2,21 @@
 import { onMounted, onUnmounted, useTemplateRef } from "vue";
 import type * as CSS from "csstype";
 
-defineProps<{ id: string; title: string; width?: CSS.Property.Width }>();
+const props = defineProps<{ id: string; title: string; width?: CSS.Property.Width; busy?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
 const ref = useTemplateRef("dialog");
 const currentFocus = document.activeElement;
 
 function closeDialog() {
-  emit("close");
+  if (!props.busy) {
+    emit("close");
+  }
+}
+function onCancel(event: Event) {
+  if (props.busy) {
+    event.preventDefault();
+  }
 }
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") {
@@ -36,13 +43,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <dialog class="modal-mask" ref="dialog" @click.self="closeDialog">
+  <dialog class="modal-mask" ref="dialog" @click.self="closeDialog" @cancel="onCancel">
     <div class="modal-wrapper">
       <div :class="`modal-container ${id}-modal`" :style="{ width }" role="dialog" aria-modal="true" :aria-labelledby="`${id}-title`">
         <div class="modal-header">
           <div class="modal-title">
             <h3 :id="`${id}-title`">{{ title }}</h3>
-            <button class="btn-close" aria-label="Close" @click="closeDialog" />
+            <button class="btn-close" aria-label="Close" :disabled="busy" @click="closeDialog" />
           </div>
         </div>
         <div class="modal-body">
