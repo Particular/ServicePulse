@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RouterLink } from "vue-router";
+import { RouterLink, type RouteLocationRaw } from "vue-router";
 import FAIcon from "@/components/FAIcon.vue";
 import ExternalLink from "@/components/ExternalLink.vue";
 import { faInfoCircle, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
@@ -17,8 +17,7 @@ withDefaults(
     actionUrl?: string;
     dismissible?: boolean;
     severity?: "info" | "warning";
-    actionTo?: string;
-    role?: string;
+    actionTo?: RouteLocationRaw;
   }>(),
   { severity: "info" }
 );
@@ -30,7 +29,7 @@ defineEmits<{
 </script>
 
 <template>
-  <div class="capability-banner" :class="`banner-${severity}`" :role="role">
+  <div class="capability-banner" :class="`banner-${severity}`">
     <div class="banner-content">
       <FAIcon :icon="severity === 'warning' ? faTriangleExclamation : faInfoCircle" class="banner-icon" />
       <div class="banner-text">

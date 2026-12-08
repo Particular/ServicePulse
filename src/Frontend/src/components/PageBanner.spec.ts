@@ -37,8 +37,8 @@ describe("PageBanner", () => {
     expect(container.querySelector('[data-icon="circle-info"]')).toBeNull();
   });
 
-  test("applies the role to the root", () => {
-    const { container } = render(PageBanner, { props: { message, role: "status" } });
+  test("passes a role attribute through to the root", () => {
+    const { container } = render(PageBanner, { props: { message }, attrs: { role: "status" } });
 
     expect(container.querySelector(".capability-banner")).toHaveAttribute("role", "status");
   });
@@ -61,6 +61,14 @@ describe("PageBanner", () => {
     expect(link).toHaveAttribute("href", "/data-migration");
     expect(link).toHaveClass("banner-link");
     expect(screen.queryByRole("button", { name: "View migration" })).not.toBeInTheDocument();
+  });
+
+  test("renders the action as a router link for a route location object", async () => {
+    const router = makeRouter();
+    await router.push("/");
+    render(PageBanner, { props: { message, showAction: true, actionLabel: "View migration", actionTo: { path: "/data-migration", query: { tab: "categories" } } }, global: { plugins: [router] } });
+
+    expect(screen.getByRole("link", { name: "View migration" })).toHaveAttribute("href", "/data-migration?tab=categories");
   });
 
   test("renders the action as an external link when actionUrl is set", () => {
