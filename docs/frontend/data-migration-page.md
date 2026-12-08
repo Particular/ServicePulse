@@ -92,6 +92,8 @@ There is no danger level. Nothing in the migration makes ServiceControl unavaila
 - the copier's error, when `copier.has_error` is true
 - the acknowledge section, when ServiceControl offers `acknowledge`
 
+A visually hidden `role="status"` region with `aria-live="polite"` repeats the phase title when it changes, so a poll that turns the phase into "Needs attention" or "The background copy stopped" is announced. It is empty on first render, and counts, times and detail text do not change it.
+
 When the phase changes, the new icon, title and detail text fade in, and the acknowledge section slides open when it appears. See `docs/DESIGN.md`, "Motion".
 
 | Phase | Title | Detail |
@@ -166,7 +168,7 @@ A row for a category without `kind: "optional"`, including one without a `kind` 
 
 An optional row always shows:
 
-- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Waiting, Paused, Done, Failed or Abandoned), a summary once the category has started (see "Counts and the records line"), the Details toggle and the category actions (see "Category actions"); a state that this version does not know shows its raw value in the neutral Not started badge; `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it
+- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Waiting, Paused, Done, Failed or Abandoned), a summary once the category has started (see "Counts and the records line"), the Details toggle and the category actions (see "Category actions"); a state that this version does not know shows its raw value in the neutral Not started badge; `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it, and `aria-describedby` pointing at the badge, so focus on the heading reads the state as well as the label
 - the "Copies from" row of the copy dates section when the category has `copy_range` (see "Copy dates")
 
 It adds, when they apply:

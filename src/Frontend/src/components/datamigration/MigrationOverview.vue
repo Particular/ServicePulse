@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import StatusIcon, { type StatusType } from "@/components/StatusIcon.vue";
 import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
 import TimeSince from "@/components/TimeSince.vue";
@@ -47,6 +47,14 @@ const phaseState = computed<{ icon: StatusType; title: string; detail: string }>
   }
 });
 
+const announcement = ref("");
+watch(
+  () => phaseState.value.title,
+  (title) => {
+    announcement.value = title;
+  }
+);
+
 const recordsText = computed(() => {
   const { processed, total, hasTotal, atLeast, visible } = store.optionalRecords;
   if (!visible) {
@@ -80,6 +88,7 @@ function latest(values: (string | null)[]) {
 
 <template>
   <section class="overview" :class="phaseState.icon" aria-labelledby="migration-phase">
+    <p class="phase-announcement visually-hidden" role="status" aria-live="polite">{{ announcement }}</p>
     <h2 id="migration-phase" ref="phaseHeading" class="phase-line" tabindex="-1">
       <Transition name="phase-fade" v-bind="fadeInTransitionHooks">
         <span :key="`${phaseState.icon}:${phaseState.title}`" class="phase-heading">

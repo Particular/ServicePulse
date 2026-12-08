@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { nextTick } from "vue";
 import { makeDriverForTests, render, screen, userEvent, within } from "@component-test-utils";
 import { waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
@@ -245,6 +246,50 @@ describe("DataMigrationView", () => {
       await waitFor(() => expect(screen.getByRole("heading", { name: "Needs attention" }).querySelector(".status-icon.text-warning")).not.toBeNull());
     });
 
+    describe("phase announcement", () => {
+      const announcement = () => screen.getAllByRole("status").find((element) => element.classList.contains("phase-announcement"))!;
+
+      test("says nothing on first load", async () => {
+        await renderView(precondition.hasDataMigrationCopying());
+
+        expect(announcement()).toBeEmptyDOMElement();
+      });
+
+      test("announces a poll that turns the phase into Needs attention", async () => {
+        const { store } = await renderView(precondition.hasDataMigrationCopying());
+
+        store.response = normalizeMigrationStatus(precondition.createMigrationStatusFor("failed"));
+
+        await waitFor(() => expect(announcement()).toHaveTextContent("Needs attention"));
+      });
+
+      test("announces that the background copy stopped", async () => {
+        const { store } = await renderView(precondition.hasDataMigrationCopying());
+
+        store.response = normalizeMigrationStatus(precondition.createMigrationStatusFor("source-unreachable"));
+
+        await waitFor(() => expect(announcement()).toHaveTextContent("The background copy stopped"));
+      });
+
+      test("does not announce a poll that changes counts and times but not the phase title", async () => {
+        const { store } = await renderView(precondition.hasDataMigrationCopying());
+        const next = migrationStatusTemplate("copying");
+        withCategory(next, "ArchivedAndResolvedFailedMessages", { copied_count: 5, last_progress_at: "2026-11-18T09:00:00Z" });
+
+        store.response = normalizeMigrationStatus(next);
+        await nextTick();
+
+        expect(announcement()).toBeEmptyDOMElement();
+      });
+
+      test("is polite and hidden from sight", async () => {
+        await renderView(precondition.hasDataMigrationCopying());
+
+        expect(announcement()).toHaveAttribute("aria-live", "polite");
+        expect(announcement()).toHaveClass("visually-hidden");
+      });
+    });
+
     test("shows the copier error to a manager", async () => {
       await renderView(precondition.hasDataMigrationSourceUnreachable());
 
@@ -281,6 +326,16 @@ describe("DataMigrationView", () => {
       expect(within(card(archivedName)).getByText("Paused")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: `Resume ${archivedName}` })).toBeEnabled();
       expect(screen.queryByRole("button", { name: `Pause ${archivedName}` })).not.toBeInTheDocument();
+    });
+
+    test("the heading is described by the state badge, so focus on it reads the new state", async () => {
+      const { user } = await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
+      expect(heading(archivedName)).toHaveAccessibleDescription("Copying");
+
+      await user.click(screen.getByRole("button", { name: `Pause ${archivedName}` }));
+
+      await waitFor(() => expect(document.activeElement).toBe(heading(archivedName)));
+      expect(heading(archivedName)).toHaveAccessibleDescription("Paused");
     });
 
     test("a refused pause keeps focus on the button", async () => {

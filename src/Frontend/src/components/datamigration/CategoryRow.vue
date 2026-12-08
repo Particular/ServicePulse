@@ -60,6 +60,7 @@ const actionLabels: Record<MigrationCategoryAction, string> = { start: "Start", 
 
 const id = computed(() => `migration-category-${props.category.category_id}`);
 const headingId = computed(() => `${id.value}-heading`);
+const badgeId = computed(() => `${id.value}-state`);
 const label = computed(() => categoryLabel(props.category.category_id));
 const badge = computed(() => categoryBadge(props.category));
 const required = computed(() => props.category.kind !== "optional");
@@ -170,8 +171,8 @@ async function keepCategory() {
     <span v-if="changeCount > 0" :key="changeCount" class="row-flash" aria-hidden="true"></span>
     <header class="category-header">
       <div class="category-title">
-        <h3 :id="headingId" ref="heading" class="category-name" tabindex="-1">{{ label }}</h3>
-        <StateBadge :variant="badge.variant" :label="badge.label" />
+        <h3 :id="headingId" ref="heading" class="category-name" tabindex="-1" :aria-describedby="badgeId">{{ label }}</h3>
+        <StateBadge :id="badgeId" :variant="badge.variant" :label="badge.label" />
         <span v-if="summary && !required" class="category-summary">{{ summary }}</span>
       </div>
       <div class="category-tools">
