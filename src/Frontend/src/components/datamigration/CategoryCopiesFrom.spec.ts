@@ -4,7 +4,7 @@ import { makeDriverForTests, render, screen, userEvent } from "@component-test-u
 import { fireEvent, waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
 import CategoryCopiesFrom from "@/components/datamigration/CategoryCopiesFrom.vue";
-import OptionalCategoryCard from "@/components/datamigration/OptionalCategoryCard.vue";
+import CategoryRow from "@/components/datamigration/CategoryRow.vue";
 import { formatCopiesFrom } from "@/components/datamigration/copiesFrom";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
@@ -190,7 +190,7 @@ describe("CategoryCopiesFrom", () => {
   test("renders no date section without a copy range", () => {
     const store = loadStatus(migrationStatusTemplate("finished"));
     for (const categoryId of ["UnresolvedFailedMessages", "GroupComments", "RetryBatchHistory"]) {
-      const { unmount } = render(OptionalCategoryCard, { props: { category: store.response!.categories.find((row) => row.category_id === categoryId)! } });
+      const { unmount } = render(CategoryRow, { props: { category: store.response!.categories.find((row) => row.category_id === categoryId)! } });
 
       expect(screen.queryByText("Copies from")).not.toBeInTheDocument();
       unmount();

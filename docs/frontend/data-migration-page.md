@@ -113,7 +113,7 @@ Focus moves to the warning's heading when it appears. "Keep migrating" or Escape
 
 ### Background copy
 
-The section heading "Background copy" carries the background category counts, for example "0 of 4 Done, 4 Not started" or "3 of 4 Done, 1 Paused". Below it, the page renders one `OptionalCategoryCard` per category with `kind: "optional"`, in server order, as rows of one list. A row shows only what its state needs, so a Done category takes one line, and the rest sits behind a Details toggle.
+The section heading "Background copy" carries the background category counts, for example "0 of 4 Done, 4 Not started" or "3 of 4 Done, 1 Paused". Below it, the page renders one `CategoryRow` per category with `kind: "optional"`, in server order, as rows of one list. A row shows only what its state needs, so a Done category takes one line, and the rest sits behind a Details toggle.
 
 Each row always shows:
 
@@ -556,7 +556,7 @@ npx vitest run test/specs/datamigration
 |------|---------|
 | `src/Frontend/src/views/DataMigrationView.vue` | The page and its availability states |
 | `src/Frontend/src/components/datamigration/MigrationOverview.vue` | Phase, its sentence and the copier error |
-| `src/Frontend/src/components/datamigration/OptionalCategoryCard.vue` | One background category and its actions |
+| `src/Frontend/src/components/datamigration/CategoryRow.vue` | One background category and its actions |
 | `src/Frontend/src/components/datamigration/CancelMigrationSection.vue` | The cancel section at the end of the page and its confirmation |
 | `src/Frontend/src/components/datamigration/StartCategoryDialog.vue` | The dialog that starts a category with a date |
 | `src/Frontend/src/components/datamigration/migrationText.ts` | State labels, phase sentences and the not-copyable notes |

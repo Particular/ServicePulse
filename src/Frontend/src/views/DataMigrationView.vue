@@ -6,7 +6,7 @@ import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import ExternalLink from "@/components/ExternalLink.vue";
 import FAIcon from "@/components/FAIcon.vue";
 import MigrationOverview from "@/components/datamigration/MigrationOverview.vue";
-import OptionalCategoryCard from "@/components/datamigration/OptionalCategoryCard.vue";
+import CategoryRow from "@/components/datamigration/CategoryRow.vue";
 import RequiredCategoryTable from "@/components/datamigration/RequiredCategoryTable.vue";
 import CancelMigrationSection from "@/components/datamigration/CancelMigrationSection.vue";
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
@@ -77,7 +77,7 @@ const staleText = computed(() => (store.isStale && store.lastLoadError ? `Last u
                 <span class="section-summary">{{ backgroundSummary }}</span>
               </h2>
               <div class="category-list">
-                <OptionalCategoryCard v-for="category in store.optionalCategories" :key="category.category_id" :category="category" />
+                <CategoryRow v-for="category in store.optionalCategories" :key="category.category_id" :category="category" />
               </div>
             </section>
 
