@@ -234,6 +234,18 @@ describe("DataMigrationStore", () => {
       expect(store.severity).toBe("info");
     });
 
+    test.each(["cancelling", "finished"] as const)("a copier stopped on an error is not reported as stopped while the phase is %s", async (phase) => {
+      const status = precondition.createMigrationStatusFor("source-unreachable");
+      status.phase = phase;
+      const { store } = await setup(precondition.hasDataMigrationStatus(status));
+
+      await store.refresh();
+
+      expect(store.response?.copier).toMatchObject({ run_state: "stopped", has_error: true });
+      expect(store.copierStopped).toBe(false);
+      expect(store.severity).toBe("info");
+    });
+
     test("a copier stopped on an error is reported as stopped", async () => {
       const { store } = await setup(precondition.hasDataMigrationSourceUnreachable());
 

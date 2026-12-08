@@ -97,7 +97,10 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   });
   const outstanding = computed(() => optionalCategories.value.filter((category) => category.operator_state !== "done" && category.operator_state !== "abandoned"));
   const finished = computed(() => response.value?.phase === "finished");
-  const copierStopped = computed(() => response.value?.copier.run_state === "stopped" && response.value.copier.has_error);
+  const copierStopped = computed(() => {
+    const status = response.value;
+    return status?.copier.run_state === "stopped" && status.copier.has_error && status.phase !== "cancelling" && status.phase !== "finished";
+  });
   const failedCategories = computed(() => optionalCategories.value.filter((category) => category.operator_state === "failed"));
   const failedCanRetry = computed(() => failedCategories.value.some((category) => category.available_actions.includes("retry")));
   // ServiceControl reports phase copying while any category copies, even when another is Failed

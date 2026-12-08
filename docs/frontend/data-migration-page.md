@@ -45,7 +45,7 @@ Nothing shows before the first answer, so on an instance with a migration the na
 
 | Severity | When | Nav mark | Banner |
 |----------|------|----------|--------|
-| `warning` | Phase `failed`, phase `copying` with a Failed category, or the copier stopped with an error (`copier.run_state` is `stopped` and `copier.has_error` is true) | Warning | Warning style |
+| `warning` | Phase `failed`, phase `copying` with a Failed category, or the copier stopped with an error (`copier.run_state` is `stopped` and `copier.has_error` is true) in a phase other than `cancelling` and `finished` | Warning | Warning style |
 | `info` | Phases `notStarted`, `waiting`, `paused`, `cancelling` and `finished`, and phase `copying` with no Failed category | Info | Info style |
 | `none` | Every availability that is not live | No mark | Hidden |
 
@@ -100,9 +100,11 @@ When the phase changes, the new icon, title and detail text fade in, and the ack
 | `failed` | Needs attention | The banner's Failed sentence |
 | `copying` with a Failed category | Needs attention | The banner's sentence for this state |
 | `finished` | Migration finished | Every category was copied, or {names} was abandoned |
-| Copier stopped with an error, in any phase | The background copy stopped | It stopped on an error. Resume the category to try again, or cancel the remaining migration. |
+| Copier stopped with an error, in a phase other than `cancelling` and `finished` | The background copy stopped | It stopped on an error. Resume the category to try again, or cancel the remaining migration. |
 
 The finished and cancelling texts add "Copy dates can no longer change." when any category has `copy_range`.
+
+While the migration is cancelling or finished, no category offers Resume and Cancel is gone, so a stopped copier does not change the phase text or the severity. The overview still shows the copier's error.
 
 ### Cancel
 

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@component-test-utils";
+import { waitFor } from "@testing-library/vue";
 import { defineComponent, h } from "vue";
 import { createPinia, setActivePinia } from "pinia";
 import DataMigrationBanner from "@/components/datamigration/DataMigrationBanner.vue";
@@ -103,6 +104,15 @@ describe("DataMigrationBanner", () => {
     expect(region()).toHaveTextContent("Data migration cannot reach RavenDB");
     expect(region()).toHaveTextContent("The background copy stopped. Resume the category to try again, or cancel the remaining migration.");
     expect(document.querySelector(".banner-warning")).not.toBeNull();
+  });
+
+  test("does not advise resuming a category while the migration is being cancelled", async () => {
+    const { store } = renderBanner("source-unreachable");
+    store.response!.phase = "cancelling";
+
+    await waitFor(() => expect(region()).toHaveTextContent("Data migration is being cancelled"));
+    expect(region()).not.toHaveTextContent("Resume the category");
+    expect(document.querySelector(".banner-warning")).toBeNull();
   });
 
   test.each([
