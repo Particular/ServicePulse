@@ -396,6 +396,38 @@ describe("DataMigrationStore", () => {
         expect(store.optionalRecords.total).toBeGreaterThanOrEqual(store.optionalRecords.processed);
       });
 
+      test("counts an empty optional category as having a total of zero", async () => {
+        const status = precondition.createMigrationStatusFor("copying");
+        const optional = status.categories.filter((row) => row.kind === "optional");
+        optional.forEach((row, index) => {
+          row.source_total = index === 0 ? 0 : (row.source_total ?? 10);
+        });
+        optional[0].copied_count = 0;
+        optional[0].skipped_count = 0;
+        optional[0].already_present_count = 0;
+        const { store } = await setup(precondition.hasDataMigrationStatus(status));
+
+        await store.refresh();
+
+        expect(store.optionalRecords).toMatchObject({ hasTotal: true, atLeast: false, visible: true });
+        expect(store.optionalRecords.total).toBe(optional.reduce((sum, row) => sum + (row.source_total ?? 0), 0));
+      });
+
+      test("is hidden when every optional category is empty", async () => {
+        const status = precondition.createMigrationStatusFor("copying");
+        for (const row of status.categories.filter((entry) => entry.kind === "optional")) {
+          row.source_total = 0;
+          row.copied_count = 0;
+          row.skipped_count = 0;
+          row.already_present_count = 0;
+        }
+        const { store } = await setup(precondition.hasDataMigrationStatus(status));
+
+        await store.refresh();
+
+        expect(store.optionalRecords).toMatchObject({ processed: 0, total: 0, visible: false });
+      });
+
       test("is hidden when no optional category has a total and nothing was processed", async () => {
         const { store } = await setup(precondition.hasDataMigrationNotStarted());
 

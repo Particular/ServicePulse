@@ -92,9 +92,9 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const optionalRecords = computed(() => {
     const rows = optionalCategories.value;
     const processed = rows.reduce((sum, category) => sum + processedCount(category), 0);
-    const withTotal = rows.filter((category) => typeof category.source_total === "number" && category.source_total > 0);
-    const total = rows.reduce((sum, category) => sum + (withTotal.includes(category) ? (category.source_total as number) : processedCount(category)), 0);
-    return { processed, total, hasTotal: withTotal.length > 0, atLeast: withTotal.length < rows.length, visible: withTotal.length > 0 || processed > 0 };
+    const total = rows.reduce((sum, category) => sum + (typeof category.source_total === "number" ? category.source_total : processedCount(category)), 0);
+    const withTotal = rows.filter((category) => typeof category.source_total === "number").length;
+    return { processed, total, hasTotal: withTotal > 0, atLeast: withTotal < rows.length, visible: total > 0 || processed > 0 };
   });
   const outstanding = computed(() => optionalCategories.value.filter((category) => category.operator_state !== "done" && category.operator_state !== "abandoned"));
   const finished = computed(() => response.value?.phase === "finished");

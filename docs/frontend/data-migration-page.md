@@ -195,14 +195,14 @@ The summary of an optional row depends on its state:
 
 Every summary that shows a count appends ", {skipped} skipped" when `skipped_count` is above zero, and a Done row shows "{skipped} skipped" on its own. The counts stay in Details for every row.
 
-`MigrationOverview` adds one records line over the optional categories: `DataMigrationStore.optionalRecords` sums `processed` over every optional row. The total adds each row's `source_total`, or its `processed` count when it has none, so the total is never below what was processed.
+`MigrationOverview` adds one records line over the optional categories: `DataMigrationStore.optionalRecords` sums `processed` over every optional row. The total adds each row's `source_total`, or its `processed` count when it has none, so the total is never below what was processed. A `source_total` of 0 is a total: an empty category counts as having one.
 
 | Optional rows | Line |
 |---------------|------|
 | Every row has a total | {processed} of {total} records |
 | Some row has no total | {processed} of at least {total} records |
 | No row has a total, and something was processed | {processed} records copied |
-| No row has a total, and nothing was processed | No line |
+| No row has a total, and nothing was processed, or every total is 0 and nothing was processed | No line |
 
 ### Category actions
 
