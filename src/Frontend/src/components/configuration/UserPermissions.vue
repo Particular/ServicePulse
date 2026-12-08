@@ -4,21 +4,6 @@ import { ApiRoutes, type ApplicationCapabilityGroup } from "@/composables/apiRou
 // Static capability groupings: each area lists the API routes the user may or may not be able to call.
 // Permissions are derived at render time from canCall — no permission strings are involved.
 // Defined at module scope (outside setup) so it is shared across component instances.
-export const dataMigrationGroup: ApplicationCapabilityGroup = {
-  area: "Data migration",
-  capabilities: [
-    { label: "View", ref: ApiRoutes.viewMigration },
-    { label: "Start", ref: ApiRoutes.startMigrationCategory },
-    { label: "Pause", ref: ApiRoutes.pauseMigrationCategory },
-    { label: "Resume", ref: ApiRoutes.resumeMigrationCategory },
-    { label: "Retry", ref: ApiRoutes.retryMigrationCategory },
-    { label: "Abandon", ref: ApiRoutes.abandonMigrationCategory },
-    { label: "Cancel", ref: ApiRoutes.cancelMigration },
-    { label: "Mark complete", ref: ApiRoutes.acknowledgeMigration },
-    { label: "Change dates", ref: ApiRoutes.changeMigrationCopiesFrom },
-  ],
-};
-
 export const groups: ApplicationCapabilityGroup[] = [
   {
     area: "Failed messages",
@@ -60,7 +45,20 @@ export const groups: ApplicationCapabilityGroup[] = [
     area: "Event log",
     capabilities: [{ label: "View", ref: ApiRoutes.viewEventLog }],
   },
-  dataMigrationGroup,
+  {
+    area: "Data migration",
+    capabilities: [
+      { label: "View", ref: ApiRoutes.viewMigration },
+      { label: "Start", ref: ApiRoutes.startMigrationCategory },
+      { label: "Pause", ref: ApiRoutes.pauseMigrationCategory },
+      { label: "Resume", ref: ApiRoutes.resumeMigrationCategory },
+      { label: "Retry", ref: ApiRoutes.retryMigrationCategory },
+      { label: "Abandon", ref: ApiRoutes.abandonMigrationCategory },
+      { label: "Cancel", ref: ApiRoutes.cancelMigration },
+      { label: "Mark complete", ref: ApiRoutes.acknowledgeMigration },
+      { label: "Change dates", ref: ApiRoutes.changeMigrationCopiesFrom },
+    ],
+  },
   {
     area: "Configuration — License",
     capabilities: [{ label: "View", ref: ApiRoutes.viewLicense }],
@@ -112,19 +110,15 @@ import ConditionalRender from "@/components/ConditionalRender.vue";
 import ExternalLink from "@/components/ExternalLink.vue";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
 import { useAuthStore } from "@/stores/AuthStore";
-import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
 
 const { canCall, supported, roles } = useAllowedRoutes();
 const { authorizationEnabled } = storeToRefs(useAuthStore());
-const { availability: dataMigrationAvailability } = storeToRefs(useDataMigrationStoreAutoRefresh().store);
 
 const rows = computed(() =>
-  groups
-    .filter((g) => g !== dataMigrationGroup || (dataMigrationAvailability.value !== "not-applicable" && dataMigrationAvailability.value !== "unsupported"))
-    .map((g) => ({
-      area: g.area,
-      capabilities: g.capabilities.map((c) => ({ label: c.label, granted: canCall(c.ref) })),
-    }))
+  groups.map((g) => ({
+    area: g.area,
+    capabilities: g.capabilities.map((c) => ({ label: c.label, granted: canCall(c.ref) })),
+  }))
 );
 </script>
 

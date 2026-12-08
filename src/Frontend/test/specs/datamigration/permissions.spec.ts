@@ -13,7 +13,6 @@ import { queryCategoryCard } from "./questions/queryCategoryCard";
 import { queryDashboardBanner } from "./questions/queryDashboardBanner";
 import { queryCategoryCopiesFrom, queryChangeDateButtons } from "./questions/queryCategoryCopiesFrom";
 import { queryPermissionAreas, queryPermissionRows } from "./questions/queryUserPermissions";
-import { migrationStatusAnswered } from "./questions/migrationStatusAnswered";
 
 const allRoutes: RouteRef[] = Object.values(ApiRoutes);
 const readerRoutes = allRoutes.filter((route) => route.method === "GET");
@@ -127,21 +126,6 @@ describe("FEATURE: Data migration permissions", () => {
       expect(await screen.findByText("This version of ServiceControl does not report data migration progress.")).toBeInTheDocument();
       expect(screen.queryByRole("heading", { name: "Access denied" })).not.toBeInTheDocument();
     });
-
-    test("EXAMPLE: User Permissions leaves the Data migration group out", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
-      await driver.setUp(precondition.hasOlderServiceControlWithoutMigration());
-      await driver.setUp(precondition.hasAuthenticationEnabled());
-      await driver.setUp(precondition.hasAllowedRoutes(routesBeforeMigration, ["admin"]));
-
-      await driver.goTo("/configuration/user-permissions");
-
-      await waitFor(async () => {
-        const areas = await queryPermissionAreas();
-        expect(areas).toContain("Event log");
-        expect(areas).not.toContain("Data migration");
-      });
-    });
   });
 
   describe("RULE: A user ServiceControl refuses sees that access is denied", () => {
@@ -179,23 +163,6 @@ describe("FEATURE: Data migration permissions", () => {
       );
       const areas = await queryPermissionAreas();
       expect(areas.indexOf("Data migration")).toBe(areas.indexOf("Event log") + 1);
-    });
-
-    test.for([
-      ["no migration", precondition.hasNoDataMigration()],
-      ["an older ServiceControl", precondition.hasOlderServiceControlWithoutMigration()],
-    ] as const)("EXAMPLE: An instance with %s leaves the group out", async ([, migration], { driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
-      await driver.setUp(migration);
-      await driver.setUp(precondition.hasAuthenticationEnabled());
-      await driver.setUp(precondition.hasAllowedRoutes([...readerRoutes, ...migrationRoutes]));
-      const answered = migrationStatusAnswered();
-
-      await driver.goTo("/configuration/user-permissions");
-      await answered;
-
-      await waitFor(async () => expect(await queryPermissionAreas()).toContain("Event log"));
-      expect(await queryPermissionAreas()).not.toContain("Data migration");
     });
   });
 });

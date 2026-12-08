@@ -14,7 +14,7 @@ ServicePulse:
 - acts on one background category with `POST /api/migration/categories/{categoryId}/start`, `/pause`, `/resume`, `/retry` and `/abandon`, on the whole migration with `POST /api/migration/cancel` and `POST /api/migration/acknowledge`, and on a category's copy date with `PUT /api/migration/categories/{categoryId}/copies-from`
 - calls these routes on the primary instance only, following `docs/platform-topology.md`
 - keeps the answer in `DataMigrationStore`, which derives availability, severity, the poll interval and what the user may do
-- polls while a consumer is mounted: the side bar, which keeps the nav item working on every view of the full layout, the Dashboard banner, the Data migration page and the User Permissions page
+- polls while a consumer is mounted: the side bar, which keeps the nav item working on every view of the full layout, the Dashboard banner, and the Data migration page
 - renders whatever `kind`, `copy_range` and `available_actions` the API reports, and never decides from a category id which categories are required, copied in the background, have a date, or offer an action
 - starts no category on its own: ServiceControl auto-starts them, and the page offers Start only when a category lists it
 
@@ -463,11 +463,11 @@ ServicePulse gates each control on its route with `canCall` and the `my/routes` 
 
 ServiceControl sends `last_error` and `copier.last_error` only to callers with `error:migration:manage`, because the text can contain the RavenDB URL and data directory. Every caller gets `has_error`.
 
-The User Permissions page under Configuration has a "Data migration" group after "Event log", with View, Start, Pause, Resume, Retry, Abandon, Cancel, Mark complete and Change dates. The group is hidden when `availability` is `not-applicable` or `unsupported`. The manifest lists the routes on instances without a migration too, and a manifest from a ServiceControl that predates the API lists none of them, which would otherwise show every capability as not allowed.
+The User Permissions page under Configuration has a "Data migration" group after "Event log", with View, Start, Pause, Resume, Retry, Abandon, Cancel, Mark complete and Change dates.
 
 ## Polling
 
-`useDataMigrationStoreAutoRefresh()` returns the store and drives the poll interval from `pollIntervalMs`. Every component that reads migration data calls it: `NavigationSideBar.vue`, `DataMigrationBanner.vue`, `DataMigrationView.vue` and `UserPermissions.vue`. The side bar is mounted on every view of the full layout, so the poll runs while the nav item is hidden.
+`useDataMigrationStoreAutoRefresh()` returns the store and drives the poll interval from `pollIntervalMs`. Every component that reads migration data calls it: `NavigationSideBar.vue`, `DataMigrationBanner.vue` and `DataMigrationView.vue`. The side bar is mounted on every view of the full layout, so the poll runs while the nav item is hidden.
 
 The consumers share one poll. The shared auto-refresh counts its users: it starts with the first one, runs an immediate refresh for each later one, and stops with the last one that unmounts.
 
