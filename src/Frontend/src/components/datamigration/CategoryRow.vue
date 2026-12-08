@@ -8,12 +8,12 @@ import ActionButton from "@/components/ActionButton.vue";
 import InlineConfirm from "@/components/InlineConfirm.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
 import FAIcon from "@/components/FAIcon.vue";
+import CollapsePanel from "@/components/CollapsePanel.vue";
 import CategoryCopiesFrom from "@/components/datamigration/CategoryCopiesFrom.vue";
 import StartCategoryDialog from "@/components/datamigration/StartCategoryDialog.vue";
 import { faChevronDown, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { collapseTransitionHooks } from "@/composables/collapseTransition";
 import { partsText, progressParts } from "@/components/datamigration/copiesFrom";
 import { categoryBadge, errorRecordedText, notCopyableText, skipReasonLabel, timeLeftText, waitsForText } from "@/components/datamigration/migrationText";
 import { categoryLabel, categoryPercent, processedCount, type MigrationCategoryAction, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";
@@ -223,47 +223,45 @@ async function keepCategory() {
       </div>
     </template>
 
-    <Transition v-bind="collapseTransitionHooks">
-      <div v-show="showDetails" :id="`${id}-details`" class="details-panel">
-        <div class="details-body">
-          <p v-if="progressText" class="progress-sentence">{{ progressText }}</p>
+    <CollapsePanel :id="`${id}-details`" :open="showDetails">
+      <div class="details-body">
+        <p v-if="progressText" class="progress-sentence">{{ progressText }}</p>
 
-          <dl class="counts">
-            <div>
-              <dt>Copied</dt>
-              <dd>{{ category.copied_count.toLocaleString() }}</dd>
-            </div>
-            <div>
-              <dt>Skipped</dt>
-              <dd>{{ category.skipped_count.toLocaleString() }}</dd>
-            </div>
-            <div>
-              <dt>Already present</dt>
-              <dd>{{ category.already_present_count.toLocaleString() }}</dd>
-            </div>
-            <div v-if="category.started_at">
-              <dt>Started</dt>
-              <dd><AdaptiveTimestamp :date-utc="category.started_at" part="absolute" /></dd>
-            </div>
-            <div v-if="category.last_progress_at">
-              <dt>Last progress</dt>
-              <dd><TimeSince :date-utc="category.last_progress_at" /></dd>
-            </div>
-            <div v-if="category.settled_at">
-              <dt>Settled</dt>
-              <dd><AdaptiveTimestamp :date-utc="category.settled_at" part="absolute" /></dd>
-            </div>
-          </dl>
-
-          <div v-if="category.skip_reasons.length > 0" class="skip-reasons">
-            <h4>Skip reasons ({{ skipCount.toLocaleString() }})</h4>
-            <ul :id="`${id}-skip-reasons`" class="skip-reason-list">
-              <li v-for="reason in category.skip_reasons" :key="reason.reason">{{ skipReasonLabel(reason.reason) }}: {{ reason.count.toLocaleString() }}<template v-if="reason.benign"> (harmless)</template></li>
-            </ul>
+        <dl class="counts">
+          <div>
+            <dt>Copied</dt>
+            <dd>{{ category.copied_count.toLocaleString() }}</dd>
           </div>
+          <div>
+            <dt>Skipped</dt>
+            <dd>{{ category.skipped_count.toLocaleString() }}</dd>
+          </div>
+          <div>
+            <dt>Already present</dt>
+            <dd>{{ category.already_present_count.toLocaleString() }}</dd>
+          </div>
+          <div v-if="category.started_at">
+            <dt>Started</dt>
+            <dd><AdaptiveTimestamp :date-utc="category.started_at" part="absolute" /></dd>
+          </div>
+          <div v-if="category.last_progress_at">
+            <dt>Last progress</dt>
+            <dd><TimeSince :date-utc="category.last_progress_at" /></dd>
+          </div>
+          <div v-if="category.settled_at">
+            <dt>Settled</dt>
+            <dd><AdaptiveTimestamp :date-utc="category.settled_at" part="absolute" /></dd>
+          </div>
+        </dl>
+
+        <div v-if="category.skip_reasons.length > 0" class="skip-reasons">
+          <h4>Skip reasons ({{ skipCount.toLocaleString() }})</h4>
+          <ul :id="`${id}-skip-reasons`" class="skip-reason-list">
+            <li v-for="reason in category.skip_reasons" :key="reason.reason">{{ skipReasonLabel(reason.reason) }}: {{ reason.count.toLocaleString() }}<template v-if="reason.benign"> (harmless)</template></li>
+          </ul>
         </div>
       </div>
-    </Transition>
+    </CollapsePanel>
 
     <template v-if="!required">
       <Teleport to="#modalDisplay">

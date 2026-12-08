@@ -598,7 +598,6 @@ A check against a real ServiceControl needs a Debug build started with `SERVICEC
 | `src/Frontend/src/components/StateBadge.spec.ts` | Component | Variants and button mode |
 | `src/Frontend/src/components/PageBanner.spec.ts` | Component | Severity, `actionTo` as a path or a route location, and a role passed as an attribute |
 | `src/Frontend/src/components/ModalDialog.spec.ts` | Component | Closing on Escape, the Close button, the backdrop and the footer function, and none of them while `busy` |
-| `src/Frontend/src/composables/collapseTransition.spec.ts` | Unit | The collapse hooks: the gap read from the parent, continuing from the current size when reversed, and reduced motion |
 | `src/Frontend/src/components/EventLogItem.spec.ts` | Component | The `Migration` icon and navigation |
 | `src/Frontend/test/specs/datamigration/menu-item.spec.ts` | Application | When the nav item shows, and its marks, including info once finished |
 | `src/Frontend/test/specs/datamigration/dashboard-banner.spec.ts` | Application | The banner per state, including finished, and its link |
@@ -668,7 +667,7 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/components/PageBanner.vue` | Shared banner with `severity` and `actionTo` |
 | `src/Frontend/src/components/ProgressBar.vue` | Shared progress bar with the ARIA values and an eased width |
 | `src/Frontend/src/components/StateBadge.vue` | Shared state badge, also used by Platform health, with a fade-in on a new label and a colour transition |
-| `src/Frontend/src/composables/collapseTransition.ts` | Height transition hooks for the Details panel and the acknowledge section, which read the parent's row gap themselves and continue from the current size when a panel reverses mid-transition; `fadeInTransition.ts` removes a leaving element at once so a fade-in never leaves two copies of a label |
+| `src/Frontend/src/components/CollapsePanel.vue` | The CSS height and opacity transition for the Details panel and the acknowledge section |
 | `src/Frontend/src/components/configuration/UserPermissions.vue` | The Data migration permissions group |
 | `src/Frontend/test/preconditions/dataMigration.ts` | Preconditions and the shared status helpers |
 | `src/Frontend/test/mocks/data-migration-state.ts` | The `window.__dataMigration` runtime helpers |

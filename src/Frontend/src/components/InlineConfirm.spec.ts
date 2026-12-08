@@ -10,7 +10,6 @@ function renderConfirm(props: Props = {}, body = "<p>This cannot be undone.</p>"
   return render(InlineConfirm, {
     props: { heading: "Delete it?", confirmLabel: "Yes, delete", cancelLabel: "Keep it", ...props },
     slots: { default: body },
-    global: { stubs: { transition: false } },
   });
 }
 
@@ -21,7 +20,7 @@ function renderOpenedByButton(props: Props = {}) {
       return () => [h("button", { onClick: () => (open.value = true) }, "Open"), open.value ? h(InlineConfirm, { heading: "Delete it?", confirmLabel: "Yes, delete", cancelLabel: "Keep it", ...props }, () => h("p", "This cannot be undone.")) : null];
     },
   });
-  return render(Host, { global: { stubs: { transition: false } } });
+  return render(Host);
 }
 
 describe("FEATURE: Inline confirmation", () => {

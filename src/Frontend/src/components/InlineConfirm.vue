@@ -26,18 +26,16 @@ onMounted(() => headingElement.value?.focus());
 </script>
 
 <template>
-  <Transition name="inline-confirm" appear>
-    <div ref="panel" class="inline-confirm" :class="{ neutral: tone === 'neutral' }" role="group" :aria-labelledby="headingId" @keydown.esc.stop="!loading && emit('cancel')">
-      <component :is="`h${headingLevel}`" :id="headingId" ref="headingElement" class="inline-confirm-heading" tabindex="-1">{{ heading }}</component>
-      <div class="inline-confirm-body">
-        <slot />
-      </div>
-      <div class="inline-confirm-actions">
-        <ActionButton :variant="tone === 'neutral' ? 'primary' : 'danger'" :loading="loading" @click="emit('confirm')">{{ confirmLabel }}</ActionButton>
-        <ActionButton :disabled="loading" @click="emit('cancel')">{{ cancelLabel }}</ActionButton>
-      </div>
+  <div ref="panel" class="inline-confirm" :class="{ neutral: tone === 'neutral' }" role="group" :aria-labelledby="headingId" @keydown.esc.stop="!loading && emit('cancel')">
+    <component :is="`h${headingLevel}`" :id="headingId" ref="headingElement" class="inline-confirm-heading" tabindex="-1">{{ heading }}</component>
+    <div class="inline-confirm-body">
+      <slot />
     </div>
-  </Transition>
+    <div class="inline-confirm-actions">
+      <ActionButton :variant="tone === 'neutral' ? 'primary' : 'danger'" :loading="loading" @click="emit('confirm')">{{ confirmLabel }}</ActionButton>
+      <ActionButton :disabled="loading" @click="emit('cancel')">{{ cancelLabel }}</ActionButton>
+    </div>
+  </div>
 </template>
 
 <style scoped>
@@ -87,13 +85,13 @@ onMounted(() => headingElement.value?.focus());
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .inline-confirm-enter-active {
-    transition:
-      opacity var(--sp-motion-duration) var(--sp-motion-ease),
-      transform var(--sp-motion-duration) var(--sp-motion-ease);
+  .inline-confirm {
+    animation: inline-confirm-in var(--sp-motion-duration) var(--sp-motion-ease);
   }
+}
 
-  .inline-confirm-enter-from {
+@keyframes inline-confirm-in {
+  from {
     opacity: 0;
     transform: translateY(-4px);
   }

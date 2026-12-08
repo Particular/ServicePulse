@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import FAIcon from "@/components/FAIcon.vue";
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
-import { fadeInTransitionHooks } from "@/composables/fadeInTransition";
 
 export type StateBadgeVariant = "healthy" | "degraded" | "unavailable" | "notStarted" | "copying" | "waiting" | "done" | "failed" | "abandoned" | "paused";
 
@@ -23,15 +22,11 @@ defineEmits<{
 
 <template>
   <button v-if="as === 'button'" type="button" class="badge rounded-pill state-badge state-badge-button" :class="variant" :aria-expanded="expanded" :aria-controls="controls" @click="$emit('toggle')">
-    <Transition name="state-badge-label" v-bind="fadeInTransitionHooks">
-      <span :key="label">{{ label }}</span>
-    </Transition>
+    <span :key="label" class="state-badge-label">{{ label }}</span>
     <FAIcon class="state-badge-chevron" :class="{ expanded }" :icon="faChevronDown" />
   </button>
   <span v-else class="badge rounded-pill state-badge" :class="variant">
-    <Transition name="state-badge-label" v-bind="fadeInTransitionHooks">
-      <span :key="label">{{ label }}</span>
-    </Transition>
+    <span :key="label" class="state-badge-label">{{ label }}</span>
   </span>
 </template>
 
@@ -125,11 +120,13 @@ defineEmits<{
     transition: transform var(--sp-motion-duration) var(--sp-motion-ease);
   }
 
-  .state-badge-label-enter-active {
-    transition: opacity var(--sp-motion-duration) var(--sp-motion-ease);
+  .state-badge-label {
+    animation: state-badge-label-in var(--sp-motion-duration) var(--sp-motion-ease);
   }
+}
 
-  .state-badge-label-enter-from {
+@keyframes state-badge-label-in {
+  from {
     opacity: 0;
   }
 }

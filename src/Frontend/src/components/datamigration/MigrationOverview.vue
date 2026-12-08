@@ -5,8 +5,7 @@ import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
 import TimeSince from "@/components/TimeSince.vue";
 import FAIcon from "@/components/FAIcon.vue";
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
-import { fadeInTransitionHooks } from "@/composables/fadeInTransition";
-import { collapseTransitionHooks } from "@/composables/collapseTransition";
+import CollapsePanel from "@/components/CollapsePanel.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import AcknowledgeMigrationSection from "@/components/datamigration/AcknowledgeMigrationSection.vue";
 import { errorRecordedText, failedSentence, failedWhileCopyingSentence, joinNames, pausedSentence, stoppedCopierAdvice } from "@/components/datamigration/migrationText";
@@ -89,16 +88,12 @@ function latest(values: (string | null)[]) {
   <section class="overview" :class="phaseState.icon" aria-labelledby="migration-phase">
     <p class="phase-announcement visually-hidden" role="status" aria-live="polite">{{ announcement }}</p>
     <h2 id="migration-phase" ref="phaseHeading" class="phase-line" tabindex="-1">
-      <Transition name="phase-fade" v-bind="fadeInTransitionHooks">
-        <span :key="`${phaseState.icon}:${phaseState.title}`" class="phase-heading">
-          <StatusIcon :status="phaseState.icon" :show-message="false" />
-          <span>{{ phaseState.title }}</span>
-        </span>
-      </Transition>
+      <span :key="`${phaseState.icon}:${phaseState.title}`" class="phase-heading phase-fade">
+        <StatusIcon :status="phaseState.icon" :show-message="false" />
+        <span>{{ phaseState.title }}</span>
+      </span>
     </h2>
-    <Transition name="phase-fade" v-bind="fadeInTransitionHooks">
-      <p v-if="phaseState.detail" :key="phaseState.detail" class="phase-detail">{{ phaseState.detail }}</p>
-    </Transition>
+    <p v-if="phaseState.detail" :key="phaseState.detail" class="phase-detail phase-fade">{{ phaseState.detail }}</p>
     <p v-if="recordsText" class="phase-records">{{ recordsText }}</p>
     <p v-if="startedAt || lastProgressAt" class="phase-meta">
       <span v-if="startedAt">Started <AdaptiveTimestamp :date-utc="startedAt" part="absolute" /></span>
@@ -110,9 +105,9 @@ function latest(values: (string | null)[]) {
       <p>{{ status.copier.last_error ?? errorRecordedText }}</p>
     </section>
 
-    <Transition v-bind="collapseTransitionHooks">
-      <AcknowledgeMigrationSection v-if="offersAcknowledge" />
-    </Transition>
+    <CollapsePanel v-if="offersAcknowledge" open>
+      <AcknowledgeMigrationSection />
+    </CollapsePanel>
   </section>
 </template>
 
@@ -203,11 +198,13 @@ function latest(values: (string | null)[]) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .phase-fade-enter-active {
-    transition: opacity var(--sp-motion-duration) var(--sp-motion-ease);
+  .phase-fade {
+    animation: phase-fade-in var(--sp-motion-duration) var(--sp-motion-ease);
   }
+}
 
-  .phase-fade-enter-from {
+@keyframes phase-fade-in {
+  from {
     opacity: 0;
   }
 }
