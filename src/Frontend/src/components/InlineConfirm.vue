@@ -89,8 +89,8 @@ onMounted(() => headingElement.value?.focus());
 @media (prefers-reduced-motion: no-preference) {
   .inline-confirm-enter-active {
     transition:
-      opacity 0.18s ease,
-      transform 0.18s ease;
+      opacity var(--sp-motion-duration) var(--sp-motion-ease),
+      transform var(--sp-motion-duration) var(--sp-motion-ease);
   }
 
   .inline-confirm-enter-from {

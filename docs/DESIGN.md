@@ -146,8 +146,9 @@ On the Data migration page:
 - A state badge swaps its label at once and fades the new one in over `--sp-motion-duration`, while its colour changes over the same duration. The old label is removed at once so the badge never holds two labels.
 - The Details panel of a row opens and closes by animating its height and opacity, and its chevron rotates. The "Mark migration complete" section slides in the same way when it appears.
 - The icon, title and detail text of the status box fade in when the phase changes. The old text is removed at once.
+- An in-place confirmation panel (`InlineConfirm`) fades in and slides down 4px over `--sp-motion-duration` when it appears.
 
-Every other animation takes 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new animations use the same two tokens. The shared `collapseTransitionHooks` in `composables/collapseTransition.ts` animate height, margin, padding and opacity for panels that open and close. They read the gap that the parent puts between its items from the parent's computed style, so a panel works in any parent, and a panel that opens or closes again mid-transition continues from its current size. When the user prefers reduced motion, every one of these changes at once and the tint does not show.
+Every other transition in these two areas takes 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new transitions use the same two tokens. The spinner inside a loading `ActionButton` is the exception: it rotates continuously on its own timing. The shared `collapseTransitionHooks` in `composables/collapseTransition.ts` animate height, margin, padding and opacity for panels that open and close. They read the gap that the parent puts between its items from the parent's computed style, so a panel works in any parent, and a panel that opens or closes again mid-transition continues from its current size. When the user prefers reduced motion, every one of these changes at once and the tint does not show.
 
 ## Shapes
 
