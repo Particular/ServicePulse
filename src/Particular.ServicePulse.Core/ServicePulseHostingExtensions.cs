@@ -23,7 +23,16 @@ public static class ServicePulseHostingExtensions
         var defaultFilesOptions = new DefaultFilesOptions { FileProvider = fileProvider };
         app.UseDefaultFiles(defaultFilesOptions);
 
-        var staticFileOptions = new StaticFileOptions { FileProvider = fileProvider };
+        // Vite emits content-hashed files under /assets/. Everything else (index.html, ...) must be revalidated so an upgrade is picked up.
+        var staticFileOptions = new StaticFileOptions
+        {
+            FileProvider = fileProvider,
+            OnPrepareResponse = ctx =>
+            {
+                var isHashedAsset = ctx.Context.Request.Path.StartsWithSegments("/assets");
+                ctx.Context.Response.Headers.CacheControl = isHashedAsset ? "public, max-age=31536000, immutable" : "no-cache";
+            }
+        };
         app.UseStaticFiles(staticFileOptions);
 
         var constantsFile = ConstantsFile.GetContent(settings);
@@ -31,6 +40,7 @@ public static class ServicePulseHostingExtensions
         app.MapGet("/js/app.constants.js", (HttpContext context) =>
         {
             context.Response.ContentType = MediaTypeNames.Text.JavaScript;
+            context.Response.Headers.CacheControl = "no-store";
             return constantsFile;
         }).AllowAnonymous();
     }
