@@ -9,7 +9,7 @@ export { worker };
 installDataMigrationDevControls();
 
 export const setupComplete = (async () => {
-  await runScenario(precondition.serviceControlWithMonitoring);
+  await runScenario(precondition.serviceControlWithDataMigration);
   await runScenario(() => {
     const migrationUrl = `${window.defaultConfig.service_control_url}migration`;
 

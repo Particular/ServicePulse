@@ -9,7 +9,7 @@ import { followBannerLink } from "./actions/followBannerLink";
 describe("FEATURE: Data migration banner on the Dashboard", () => {
   describe("RULE: The banner says what the migration is doing", () => {
     test("EXAMPLE: A running copy shows how many categories are done", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("dashboard");
@@ -24,7 +24,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
     });
 
     test("EXAMPLE: No started category asks to start or abandon each one", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
 
       await driver.goTo("dashboard");
@@ -38,7 +38,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
     });
 
     test("EXAMPLE: A paused category warns that RavenDB keeps deleting", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationPaused());
 
       await driver.goTo("dashboard");
@@ -52,7 +52,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
     });
 
     test("EXAMPLE: A migration being cancelled says so", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCancelling());
 
       await driver.goTo("dashboard");
@@ -61,7 +61,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
     });
 
     test("EXAMPLE: Failed categories are a warning that names them", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
 
       await driver.goTo("dashboard");
@@ -75,7 +75,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
     });
 
     test("EXAMPLE: A Failed category while another copies is a warning", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedWhileCopying());
 
       await driver.goTo("dashboard");
@@ -89,7 +89,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
     });
 
     test("EXAMPLE: A finished migration asks to check the result and mark it complete", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
 
       await driver.goTo("dashboard");
@@ -104,7 +104,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
     });
 
     test("EXAMPLE: A copier that cannot reach RavenDB is a warning", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationSourceUnreachable());
 
       await driver.goTo("dashboard");
@@ -120,7 +120,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
 
   describe("RULE: The banner leads to the Data migration page", () => {
     test("EXAMPLE: Following the banner opens the page", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("dashboard");
@@ -136,7 +136,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
       ["an older ServiceControl", precondition.hasOlderServiceControlWithoutMigration()],
       ["a 403 from ServiceControl", precondition.hasDataMigrationForbidden()],
     ] as const)("EXAMPLE: %s shows no banner", async ([, migration], { driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(migration);
       const answered = migrationStatusAnswered();
 

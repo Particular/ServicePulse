@@ -83,7 +83,7 @@ describe("DataMigrationView", () => {
     test("an older ServiceControl gets the not-supported message", async () => {
       await renderView(precondition.hasOlderServiceControlWithoutMigration());
 
-      expect(screen.getByText("This version of ServiceControl does not report data migration progress.")).toBeInTheDocument();
+      expect(screen.getByText("Data migration requires ServiceControl 7.1.0 or later.")).toBeInTheDocument();
     });
 
     test("an instance without a migration redirects to the root", async () => {
@@ -116,7 +116,7 @@ describe("DataMigrationView", () => {
       grantOnly([ApiRoutes.viewFailedMessages]);
       await renderView(precondition.hasDataMigrationCopying());
 
-      expect(screen.getByText("This version of ServiceControl does not report data migration progress.")).toBeInTheDocument();
+      expect(screen.getByText("Data migration requires ServiceControl 7.1.0 or later.")).toBeInTheDocument();
       expect(screen.queryByRole("heading", { name: "Access denied" })).not.toBeInTheDocument();
     });
 

@@ -13,7 +13,7 @@ const finishedToAcknowledge = () => precondition.hasDataMigrationStatus(precondi
 describe("FEATURE: Acknowledging the finished data migration", () => {
   describe("RULE: The section is offered only when ServiceControl lists acknowledge", () => {
     test("EXAMPLE: A finished migration that lists acknowledge offers Mark migration complete", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(finishedToAcknowledge());
 
       await driver.goTo("data-migration");
@@ -25,7 +25,7 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
     });
 
     test("EXAMPLE: A finished migration that does not list acknowledge offers nothing", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationStatus({ ...precondition.createMigrationStatusFor("finished"), available_actions: [] }));
 
       await driver.goTo("data-migration");
@@ -35,7 +35,7 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
     });
 
     test("EXAMPLE: A running migration offers Cancel and not Mark migration complete", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
@@ -47,7 +47,7 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
 
   describe("RULE: Acknowledge confirms in place and can be backed out of", () => {
     test("EXAMPLE: The confirmation replaces the section and takes focus", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(finishedToAcknowledge());
 
       await driver.goTo("data-migration");
@@ -60,7 +60,7 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
     });
 
     test("EXAMPLE: Backing out sends nothing and returns focus to the button", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(finishedToAcknowledge());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -75,7 +75,7 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
 
   describe("RULE: A confirmed acknowledge removes the page and the nav item", () => {
     test("EXAMPLE: The page redirects to the root, the nav item and the banner go away, and a toast confirms", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(finishedToAcknowledge());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -92,7 +92,7 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
 
   describe("RULE: A refused acknowledge leaves the migration finished and returns to the button", () => {
     test("EXAMPLE: A 409 shows an information toast and focuses Mark migration complete", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(finishedToAcknowledge());
       await driver.setUp(precondition.hasDataMigrationActionFailing("acknowledge", 409, { outcome: "notAvailable", reason: "The migration is not finished, so there is nothing to mark complete." }));
 

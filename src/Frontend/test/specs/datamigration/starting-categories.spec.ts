@@ -31,7 +31,7 @@ describe("FEATURE: Starting a background category", () => {
       ["Unresolved failed messages", "UnresolvedFailedMessages"],
       ["Group comments", "GroupComments"],
     ] as const)("EXAMPLE: Starting %s copies it without asking", async ([name, categoryId], { driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -51,7 +51,7 @@ describe("FEATURE: Starting a background category", () => {
     });
 
     test("EXAMPLE: An unreachable ServiceControl shows an error", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       await driver.setUp(precondition.hasDataMigrationActionUnconfirmed("start"));
 
@@ -64,7 +64,7 @@ describe("FEATURE: Starting a background category", () => {
 
   describe("RULE: A category with a date asks for the day to copy from", () => {
     test("EXAMPLE: The dialog offers the days from the earliest to when ServiceControl opened on SQL, starting at the earliest", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
 
       await driver.goTo("data-migration");
@@ -82,7 +82,7 @@ describe("FEATURE: Starting a background category", () => {
     });
 
     test("EXAMPLE: Starting from the earliest day leaves the date to ServiceControl", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -103,7 +103,7 @@ describe("FEATURE: Starting a background category", () => {
     });
 
     test("EXAMPLE: A later day sends the start of that day", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -118,7 +118,7 @@ describe("FEATURE: Starting a background category", () => {
     });
 
     test("EXAMPLE: A category without a retention period starts with everything RavenDB still holds", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { accepts_no_lower_bound: true, earliest: null } }));
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
@@ -134,7 +134,7 @@ describe("FEATURE: Starting a background category", () => {
     });
 
     test("EXAMPLE: Not starting sends nothing and returns to the Start button", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -151,7 +151,7 @@ describe("FEATURE: Starting a background category", () => {
 
   describe("RULE: A refused start keeps the dialog open with the reason", () => {
     test("EXAMPLE: A day before the earliest day ServiceControl accepts", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -167,7 +167,7 @@ describe("FEATURE: Starting a background category", () => {
     });
 
     test("EXAMPLE: A category someone else abandoned while the dialog was open", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -188,7 +188,7 @@ describe("FEATURE: Starting a background category", () => {
 
   describe("RULE: An unconfirmed start says the outcome is unknown", () => {
     test("EXAMPLE: ServiceControl cannot be reached", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       await driver.setUp(precondition.hasDataMigrationActionUnconfirmed("start"));
 
@@ -203,7 +203,7 @@ describe("FEATURE: Starting a background category", () => {
 
   describe("RULE: A category this version cannot copy cannot be started", () => {
     test("EXAMPLE: It offers only Abandon and says why", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationWaiting());
 
       await driver.goTo("data-migration");

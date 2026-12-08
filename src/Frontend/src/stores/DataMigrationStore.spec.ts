@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { flushPromises } from "@vue/test-utils";
 import { TYPE } from "vue-toastification";
 import { makeDriverForTests } from "@component-test-utils";
 import * as precondition from "../../test/preconditions";
@@ -9,6 +10,7 @@ import type { Driver } from "../../test/driver";
 import { copiesFromForbiddenText, copiesFromUnknownOutcomeText, startForbiddenText, startUnknownOutcomeText, useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useAllowedRoutesStore, type ManifestEntry } from "@/stores/AllowedRoutesStore";
 import { useAuthStore } from "@/stores/AuthStore";
+import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { categoryLabel, type NormalizedMigrationCategory } from "@/resources/DataMigration";
@@ -72,6 +74,63 @@ describe("DataMigrationStore", () => {
   });
 
   describe("availability", () => {
+    test("a ServiceControl older than 7.1.0 is unsupported without a status request", async () => {
+      useEnvironmentAndVersionsStore().environment.sc_version = "7.0.9";
+      const { store } = await setup(precondition.hasDataMigrationCopying());
+
+      await store.refresh();
+
+      expect(store.availability).toBe("unsupported");
+      expect(statusRequests).toBe(0);
+      expect(store.showNavItem).toBe(false);
+      expect(store.showDashboardBanner).toBe(false);
+    });
+
+    test("a ServiceControl version older than 7.1.0 that loads after a live answer hides the migration", async () => {
+      const { store } = await setup(precondition.hasDataMigrationCopying());
+      await store.refresh();
+      expect(store.showNavItem).toBe(true);
+
+      useEnvironmentAndVersionsStore().environment.sc_version = "7.0.9";
+      await flushPromises();
+
+      expect(store.availability).toBe("unsupported");
+      expect(store.response).toBeNull();
+      expect(store.showNavItem).toBe(false);
+    });
+
+    test("a version older than 7.1.0 that loads while a status request is in flight wins over its answer", async () => {
+      const { store } = await setup(precondition.hasDataMigrationCopying());
+      mockServer.events.on("request:start", ({ request }) => {
+        if (request.url === migrationUrl()) {
+          useEnvironmentAndVersionsStore().environment.sc_version = "7.0.9";
+        }
+      });
+
+      await store.refresh();
+
+      expect(store.availability).toBe("unsupported");
+      expect(store.showNavItem).toBe(false);
+    });
+
+    test("a version that reaches 7.1.0 after an older one loads the migration again", async () => {
+      useEnvironmentAndVersionsStore().environment.sc_version = "7.0.9";
+      const { store } = await setup(precondition.hasDataMigrationCopying());
+      await store.refresh();
+
+      useEnvironmentAndVersionsStore().environment.sc_version = "7.1.0";
+      await vi.waitFor(() => expect(store.availability).toBe("available"));
+    });
+
+    test("ServiceControl 7.1.0 makes the migration available", async () => {
+      useEnvironmentAndVersionsStore().environment.sc_version = "7.1.0";
+      const { store } = await setup(precondition.hasDataMigrationCopying());
+
+      await store.refresh();
+
+      expect(store.availability).toBe("available");
+    });
+
     test("a live phase makes the migration available and polls every 5 seconds", async () => {
       const { store } = await setup(precondition.hasDataMigrationCopying());
 

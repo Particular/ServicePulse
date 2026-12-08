@@ -10,6 +10,7 @@ import CategoryRow from "@/components/datamigration/CategoryRow.vue";
 import CancelMigrationSection from "@/components/datamigration/CancelMigrationSection.vue";
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
+import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { formatInstant } from "@/composables/migrationDateFormat";
 
@@ -72,7 +73,7 @@ const staleText = computed(() => (store.isStale && store.lastLoadedAt ? `Service
           <div v-if="store.availability === 'unsupported'" class="not-supported">
             <div>
               <div class="text-center message">
-                <p>This version of ServiceControl does not report data migration progress.</p>
+                <p>Data migration requires ServiceControl {{ minimumSCVersionForDataMigration }} or later.</p>
                 <p><ExternalLink href="https://particular.net/downloads">Update ServiceControl to the latest version</ExternalLink></p>
               </div>
             </div>

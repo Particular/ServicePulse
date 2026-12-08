@@ -28,7 +28,7 @@ describe("FEATURE: Viewing migration progress", () => {
 
   describe("RULE: An instance without a migration has no Data migration page", () => {
     test("EXAMPLE: Opening the page redirects to the root", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasNoDataMigration());
 
       await driver.goTo("data-migration");
@@ -40,7 +40,7 @@ describe("FEATURE: Viewing migration progress", () => {
 
   describe("RULE: The overview says what the migration is doing", () => {
     test("EXAMPLE: A running copy shows the phase, the copier and the counts", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
@@ -62,7 +62,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: A migration where no category started asks to start or abandon each one", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
 
       await driver.goTo("data-migration");
@@ -80,7 +80,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: A paused category names it and warns that RavenDB keeps deleting", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationPaused());
 
       await driver.goTo("data-migration");
@@ -92,7 +92,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: Categories this version cannot copy leave the migration waiting", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationWaiting());
 
       await driver.goTo("data-migration");
@@ -104,7 +104,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: A finished migration names what was abandoned", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFinished());
 
       await driver.goTo("data-migration");
@@ -119,7 +119,7 @@ describe("FEATURE: Viewing migration progress", () => {
 
   describe("RULE: Every category sits in one list, with problems first and settled categories last", () => {
     test("EXAMPLE: A Failed category is listed above the Copying one and Done categories come last, newest first", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedWhileCopying());
 
       await driver.goTo("data-migration");
@@ -135,7 +135,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: A finished migration lists the most recently settled category first and the oldest Done last", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFinished());
 
       await driver.goTo("data-migration");
@@ -147,7 +147,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: Required categories show their label, Done and Details", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
@@ -165,7 +165,7 @@ describe("FEATURE: Viewing migration progress", () => {
 
   describe("RULE: Optional rows say how many records are processed of the total", () => {
     test("EXAMPLE: A category with a total reads processed of total and skipped", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
@@ -175,7 +175,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: A category without a total reads processed copied", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("copying-missing-total")));
 
       await driver.goTo("data-migration");
@@ -185,7 +185,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: With every total known the overview states the records without at least", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
@@ -196,7 +196,7 @@ describe("FEATURE: Viewing migration progress", () => {
 
   describe("RULE: A percentage needs a total from ServiceControl", () => {
     test("EXAMPLE: With a total the running category shows its percentage and the time left", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
@@ -213,7 +213,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: Without a total there is no percentage and no time left, but the counts remain", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying({ withTotals: false }));
 
       await driver.goTo("data-migration");
@@ -225,7 +225,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: A paused copy shows no time left", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationPaused());
 
       await driver.goTo("data-migration");
@@ -238,7 +238,7 @@ describe("FEATURE: Viewing migration progress", () => {
 
   describe("RULE: Progress reads as dates", () => {
     test("EXAMPLE: A running category says how far back it copied and where it stops", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
@@ -249,7 +249,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: A Done category says how far back it copied", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
@@ -262,7 +262,7 @@ describe("FEATURE: Viewing migration progress", () => {
       ["Event log", "2026-11-04T00:00:00Z"],
       ["Archived and resolved failed messages", "2026-11-08T00:00:00Z"],
     ] as const)("EXAMPLE: %s before it starts shows the day it starts from by default and no Change date", async ([name, earliest], { driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
 
       await driver.goTo("data-migration");
@@ -275,7 +275,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: A dated category this version cannot copy keeps its date and says it waits", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationWaiting());
 
       await driver.goTo("data-migration");
@@ -288,7 +288,7 @@ describe("FEATURE: Viewing migration progress", () => {
     });
 
     test("EXAMPLE: A required category has no date", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");

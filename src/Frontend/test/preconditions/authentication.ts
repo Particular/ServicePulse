@@ -84,7 +84,7 @@ export const hasAuthenticationEnabled =
  * A restrictive allowed-route manifest on both instances. Register it after hasAuthenticationEnabled(), which answers 404 for the manifest.
  */
 export const hasAllowedRoutes =
-  (routes: RouteRef[], roles: string[] = []) =>
+  (routes: RouteRef[], roles: string[] = [], serviceControlVersion = precondition.serviceControlVersionSupportingAllMessages) =>
   ({ driver }: SetupFactoryOptions) => {
     const serviceControlInstanceUrl = window.defaultConfig.service_control_url;
     const monitoringInstanceUrl = window.defaultConfig.monitoring_urls[0];
@@ -92,7 +92,7 @@ export const hasAllowedRoutes =
     const manifest = { roles, routes: routes.map((route) => ({ method: route.method, url_template: route.path })) };
     driver.mockEndpoint(serviceControlInstanceUrl, {
       body: { ...serviceControlMainInstance, my_routes_url: myRoutesUrl },
-      headers: { "X-Particular-Version": precondition.serviceControlVersionSupportingAllMessages },
+      headers: { "X-Particular-Version": serviceControlVersion },
     });
     driver.mockEndpoint(myRoutesUrl, { body: manifest });
     driver.mockEndpoint(`${monitoringInstanceUrl}api/my/routes`, { body: manifest });

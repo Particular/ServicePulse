@@ -30,7 +30,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
 
   describe("RULE: A later date stops the copy sooner and keeps the rows already copied", () => {
     test("EXAMPLE: The running category stops at the new date", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       const { requests } = await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
@@ -50,7 +50,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
 
   describe("RULE: An earlier date reopens a Done category", () => {
     test("EXAMPLE: Event log waits to copy again behind the running category and the Dashboard count drops", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ EventLog: { earliest: "2026-11-01T00:00:00Z" } }));
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
@@ -71,7 +71,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
 
   describe("RULE: A Failed category that can be retried keeps its state", () => {
     test("EXAMPLE: The date applies after a retry", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
@@ -88,7 +88,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
 
   describe("RULE: A change that finishes the migration says so", () => {
     test("EXAMPLE: The button names the finish and the page shows the migration finished once the copy settles", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
@@ -110,7 +110,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
 
   describe("RULE: Only a category without a retention period offers no start date", () => {
     test("EXAMPLE: A category without a retention period offers no start date", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { accepts_no_lower_bound: true, earliest: null } }));
 
@@ -121,7 +121,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
     });
 
     test("EXAMPLE: A category with a retention period needs a date", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { accepts_no_lower_bound: true, earliest: null } }));
 
@@ -132,7 +132,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
     });
 
     test("EXAMPLE: Picking no start date copies everything RavenDB still holds", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { accepts_no_lower_bound: true, earliest: null } }));
       const { requests } = await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
@@ -154,7 +154,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       ["finished", precondition.hasDataMigrationFinished()],
       ["being cancelled", precondition.hasDataMigrationCancelling()],
     ] as const)("EXAMPLE: A migration that is %s offers no Change date and says so once", async ([, migration], { driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(migration);
 
       await driver.goTo("data-migration");
@@ -165,7 +165,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
     });
 
     test("EXAMPLE: An abandoned category says its date can no longer change", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationStatus(precondition.lockMigrationCategory(precondition.createMigrationStatusFor("copying"), "EventLog", "categoryAbandoned", now())));
 
       await driver.goTo("data-migration");
@@ -176,7 +176,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
     });
 
     test("EXAMPLE: A Failed category that cannot be retried says it can only be abandoned", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
 
       await driver.goTo("data-migration");
@@ -190,7 +190,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
 
   describe("RULE: A refused change keeps the dialog open with the reason", () => {
     test("EXAMPLE: A date before the earliest date ServiceControl accepts", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
@@ -206,7 +206,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
 
     test("EXAMPLE: The migration finished while the dialog was open", async ({ driver }) => {
       const reason = "The background copy is finished, so its dates can no longer change.";
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopiesFromRefused({ status: 409, outcome: "copyFinished", reason, lockAs: "copyFinished" }));
 
@@ -226,7 +226,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
 
   describe("RULE: An unconfirmed change says the outcome is unknown", () => {
     test("EXAMPLE: A gateway timeout while the copy stops", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopiesFromUnconfirmed({ status: 504 }));
 

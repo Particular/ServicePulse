@@ -16,7 +16,7 @@ describe("FEATURE: Cancelling the data migration", () => {
       ["not started", precondition.hasDataMigrationNotStarted(), "Unresolved failed messages, Group comments, Event log and Archived and resolved failed messages"],
       ["waiting", precondition.hasDataMigrationWaiting(), "Unresolved failed messages, Group comments, Event log and Archived and resolved failed messages"],
     ] as const)("EXAMPLE: The confirmation names the %s categories and the missing history", async ([, migration, outstanding], { driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(migration);
 
       await driver.goTo("data-migration");
@@ -29,7 +29,7 @@ describe("FEATURE: Cancelling the data migration", () => {
     });
 
     test("EXAMPLE: Declining keeps the migration running", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -45,7 +45,7 @@ describe("FEATURE: Cancelling the data migration", () => {
 
   describe("RULE: A confirmed cancel abandons the outstanding categories", () => {
     test("EXAMPLE: The migration finishes with the outstanding category abandoned", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -66,7 +66,7 @@ describe("FEATURE: Cancelling the data migration", () => {
     });
 
     test("EXAMPLE: The Dashboard banner asks to check the result once the migration finished", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -85,7 +85,7 @@ describe("FEATURE: Cancelling the data migration", () => {
 
   describe("RULE: A failed cancel leaves the migration running and returns to the Cancel button", () => {
     test("EXAMPLE: A server error closes the confirmation, shows the error and focuses Cancel migration", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationActionFailing("cancel", 500));
 

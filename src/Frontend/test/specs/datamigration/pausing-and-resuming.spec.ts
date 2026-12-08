@@ -13,7 +13,7 @@ const archived = "Archived and resolved failed messages";
 describe("FEATURE: Pausing and resuming a background category", () => {
   describe("RULE: An administrator can pause a copying category without confirming", () => {
     test("EXAMPLE: Pausing shows the category paused and offers Resume", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -32,7 +32,7 @@ describe("FEATURE: Pausing and resuming a background category", () => {
     });
 
     test("EXAMPLE: The menu item follows the paused state", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -50,7 +50,7 @@ describe("FEATURE: Pausing and resuming a background category", () => {
         status.categories.find((category) => category.category_id === "GroupComments")!,
         { stored_state: "inProgress", operator_state: "copying", settled_at: undefined }
       );
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationStatus(precondition.recomputeMigrationStatus(status)));
       await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -67,7 +67,7 @@ describe("FEATURE: Pausing and resuming a background category", () => {
 
   describe("RULE: An administrator can resume a paused category", () => {
     test("EXAMPLE: Resuming returns the category to copying", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationPaused());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -86,7 +86,7 @@ describe("FEATURE: Pausing and resuming a background category", () => {
 
   describe("RULE: An administrator can resume a category whose copy stopped on an error", () => {
     test("EXAMPLE: Resuming the stopped category starts the copy again", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationSourceUnreachable());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -115,7 +115,7 @@ describe("FEATURE: Pausing and resuming a background category", () => {
 
   describe("RULE: A refused action says why", () => {
     test("EXAMPLE: A category someone else already paused shows the reason as information and the current state", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -129,7 +129,7 @@ describe("FEATURE: Pausing and resuming a background category", () => {
     });
 
     test("EXAMPLE: A server error shows an error and keeps focus on the button", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationPaused());
       await driver.setUp(precondition.hasDataMigrationActionFailing("resume", 500));
 

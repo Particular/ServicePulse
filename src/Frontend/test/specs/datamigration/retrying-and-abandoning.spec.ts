@@ -24,7 +24,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
 
   describe("RULE: Only a Failed category that can be retried offers Retry", () => {
     test("EXAMPLE: The Failed archive offers Retry and the Failed event log does not", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
 
       await driver.goTo("data-migration");
@@ -34,7 +34,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
     });
 
     test("EXAMPLE: Retrying copies the category again from its date", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -57,7 +57,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
 
   describe("RULE: Abandon asks for confirmation and says it is final", () => {
     test("EXAMPLE: The confirmation says the copied rows stay and nothing copies the category again", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
 
       await driver.goTo("data-migration");
@@ -69,7 +69,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
     });
 
     test("EXAMPLE: Declining keeps the category", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -85,7 +85,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
 
   describe("RULE: A confirmed abandon settles the category", () => {
     test("EXAMPLE: The Failed event log is abandoned and the archive still needs attention", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -106,7 +106,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
     });
 
     test("EXAMPLE: A category abandoned before it started copied nothing", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       await driver.setUp(precondition.hasDataMigrationActions());
 
@@ -123,7 +123,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
 
   describe("RULE: A failed abandon keeps the category and returns to the Abandon button", () => {
     test("EXAMPLE: A server error closes the confirmation, shows the error and focuses Abandon", async ({ driver }) => {
-      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
       await driver.setUp(precondition.hasDataMigrationActionFailing("abandon", 500));
 

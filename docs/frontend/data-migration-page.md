@@ -22,13 +22,14 @@ An administrator controls each background category on its own row: Start, Pause,
 
 ## Availability
 
-`DataMigrationStore.refresh()` waits for the route manifest, fetches `migration`, and maps the answer to `availability`:
+`DataMigrationStore.refresh()` waits for the route manifest, checks the ServiceControl version, fetches `migration`, and maps the answer to `availability`:
 
 | Answer | `availability` | Nav item | Dashboard banner | Page | Poll |
 |--------|----------------|----------|------------------|------|------|
 | 200 with a phase other than `none`, including `finished` until the user marks it complete | `available` | Shown | Shown | The migration | 5 s, 60 s once finished |
 | 200 with phase `none`, which includes a migration that was marked complete | `not-applicable` | Hidden | Hidden | Redirects to the root | 60 s |
 | 501, from a primary that stores data in RavenDB | `not-applicable` | Hidden | Hidden | Redirects to the root | 60 s |
+| No request: the primary reports a version older than 7.1.0 in `X-Particular-Version` | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
 | 404, from a ServiceControl without the API | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
 | No request: the manifest lists none of the migration routes | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
 | 403, or no request because the manifest denies `GET /api/migration` and lists another migration route | `forbidden` | Hidden | Hidden | An access-denied message | Stopped |
@@ -38,6 +39,8 @@ An administrator controls each background category on its own row: Start, Pause,
 A 2xx answer that is not a migration status, such as a 204 or a body without `phase`, `copier` or `optional`, counts as a failure. `normalizeMigrationStatus` throws "ServiceControl returned a migration status that this version of ServicePulse cannot read.", and the page shows that text as the load error.
 
 The nav item, the banner and the 5 s poll follow `isLive`: the last answer had a phase other than `none`, and `availability` is `available` or `unreachable`. A failed poll after a live answer keeps all three, and `isStale` shows the stale-data line (`role="status"`), so an operator can tell a stalled copy from a lost connection. The line reads "ServiceControl did not answer. Showing the last known state, loaded {time}.", with the time of the last successful load (`lastLoadedAt`). It does not name the latest failure, so its text changes only when the page goes stale and screen readers do not announce it again on every failed poll. After a 403 from ServiceControl, the store sends no further request until the page reloads.
+
+`minimumSCVersionForDataMigration` in `components/datamigration/isDataMigrationSupported.ts` sets the minimum version, and the not-supported block names it. The store reads the version from `EnvironmentAndVersionsStore`, which `BackendChecksNotifications` refreshes. Until that version loads it is empty and does not gate, so the manifest and the 404 still detect an older ServiceControl. When the version check changes, the store refreshes at once. The refresh supersedes a status request in flight, so a version older than the minimum hides the migration even when the answer arrives later, and an upgrade to the minimum loads it without waiting for the 60 s poll.
 
 Every role that ServiceControl defines holds `error:migration:view`. A manifest that lists none of the migration routes therefore comes from a ServiceControl with role-based access (6.18 or later) that predates the migration API, and the store reports it as `unsupported` without sending the request.
 
@@ -463,7 +466,7 @@ ServicePulse gates each control on its route with `canCall` and the `my/routes` 
 
 ServiceControl sends `last_error` and `copier.last_error` only to callers with `error:migration:manage`, because the text can contain the RavenDB URL and data directory. Every caller gets `has_error`.
 
-The User Permissions page under Configuration has a "Data migration" group after "Event log", with View, Start, Pause, Resume, Retry, Abandon, Cancel, Mark complete and Change dates.
+The User Permissions page under Configuration has a "Data migration" group after "Event log", with View, Start, Pause, Resume, Retry, Abandon, Cancel, Mark complete and Change dates. `groups` in `UserPermissions.vue` adds the group only while the primary reports 7.1.0 or later, so the page leaves it out for an older version and before the version loads. It does not read the migration store, so an instance without a migration still lists it.
 
 ## Polling
 
@@ -487,7 +490,7 @@ Start from the shared workflow in `docs/frontend/testing-basics.md`, then start 
 VITE_MOCK_SCENARIO=data-migration npm run dev:mocks
 ```
 
-The scenario starts in `copying`. On top of `serviceControlWithMonitoring` it serves `GET /api/migration`, the five category action routes, the cancel and acknowledge routes and the PUT route from a mock state. Every optional category that has started and can be copied gets a total in every scenario except `copying-without-totals` and `copying-missing-total`. Every other scenario answers `GET /api/migration` with phase `none`, so the nav item and the banner stay hidden there.
+The scenario starts in `copying`. On top of `serviceControlWithDataMigration`, which is `serviceControlWithMonitoring` with a primary that reports the minimum version, it serves `GET /api/migration`, the five category action routes, the cancel and acknowledge routes and the PUT route from a mock state. Every optional category that has started and can be copied gets a total in every scenario except `copying-without-totals` and `copying-missing-total`. Every other scenario answers `GET /api/migration` with phase `none`, so the nav item and the banner stay hidden there.
 
 ### Runtime helpers
 
@@ -608,20 +611,21 @@ A check against a real ServiceControl needs a Debug build started with `SERVICEC
 | `src/Frontend/test/specs/datamigration/cancelling-the-migration.spec.ts` | Application | The cancel confirmation and the finished page |
 | `src/Frontend/test/specs/datamigration/acknowledging-the-migration.spec.ts` | Application | Acknowledge offered only when listed, the in-place confirmation, backing out, success removing the page, the nav item and the banner, and a refused request |
 | `src/Frontend/test/specs/datamigration/changing-copy-dates.spec.ts` | Application | Later and earlier dates, locks, the finishing case, refusals and unconfirmed changes |
-| `src/Frontend/test/specs/datamigration/permissions.spec.ts` | Application | Denied routes, including the disabled acknowledge button and users who see dates but cannot change them, users with only some actions, and a manifest from a ServiceControl that predates the API |
+| `src/Frontend/test/specs/datamigration/service-control-version.spec.ts` | Application | The page and the nav item on each side of the minimum ServiceControl version |
+| `src/Frontend/test/specs/datamigration/permissions.spec.ts` | Application | Denied routes, including the disabled acknowledge button and users who see dates but cannot change them, users with only some actions, and a manifest from a ServiceControl that predates the API, and the User Permissions group on each side of the minimum version |
 
 The application specs share questions and actions under `test/specs/datamigration/questions/` and `test/specs/datamigration/actions/`. The mock modules have no spec of their own, because CI runs only the specs under `src` and `test/specs`. The store and application specs exercise the status helpers in `test/preconditions/dataMigration.ts` through the preconditions.
 
 ### Preconditions
 
-Application specs build state with the preconditions in `test/preconditions/dataMigration.ts`. Each one is curried, so call it with parentheses, as in `driver.setUp(precondition.hasDataMigrationPaused())`.
+Application specs start from `serviceControlWithDataMigration`, so the primary reports the minimum version, and build state with the preconditions in `test/preconditions/dataMigration.ts`. Each one is curried, so call it with parentheses, as in `driver.setUp(precondition.hasDataMigrationPaused())`.
 
 - `hasNoDataMigration()` is a default in `serviceControlWithMonitoring` and in the `platformCapabilities` scenarios that build their own handler lists. Without a migration precondition, a spec logs an unhandled `GET migration` and the store becomes unreachable.
 - Status: `hasDataMigrationStatus(status)`, `hasDataMigrationNotStarted()`, `hasDataMigrationWaiting()`, `hasDataMigrationCopying({ withTotals })`, `hasDataMigrationPaused()`, `hasDataMigrationCancelling()`, `hasDataMigrationFailedOptionalCategory({ reader })`, `hasDataMigrationFailedWhileCopying()`, `hasDataMigrationSourceUnreachable({ reader })` and `hasDataMigrationFinished({ abandoned })`. `hasDataMigrationStatus(createMigrationStatusFor("copying-missing-total"))` and `createMigrationStatusFor("finished-to-acknowledge")` build the scenarios with a missing total and with `acknowledge` listed.
 - Other answers: `hasDataMigrationNotSupported()` (501), `hasOlderServiceControlWithoutMigration()` (404) and `hasDataMigrationForbidden()` (403).
 - Actions: `hasDataMigrationActions()` records each request as `{ action, categoryId, body }` and changes a shared status, a cancel finishes on the next GET, and an acknowledge on a status that lists it answers with phase `none`. It offers and accepts the actions that ServiceControl's `MigrationCheckpointRules` gives for the phase, each category and a stopped copier, and refuses the others with the same outcomes. `hasDataMigrationActionFailing(action, status, body?)` refuses one action on every category, and `hasDataMigrationActionUnconfirmed(action, { status? })` answers with a 5xx, or fails with a network error when `status` is omitted.
 - Dates: `hasDataMigrationCopyRanges(overrides)`, `hasDataMigrationCategoryWithoutRetention(categoryId?)`, `hasDataMigrationCopiesFromChanges()` (records each PUT and applies it as the API would), `hasDataMigrationCopiesFromRefused({ status, outcome, reason?, lockAs? })` and `hasDataMigrationCopiesFromUnconfirmed({ status? })`, which fails with a network error when `status` is omitted.
-- Permissions: `hasAllowedRoutes(routes, roles?)`, registered after `hasAuthenticationEnabled()`, which answers 404 for the manifest.
+- Permissions: `hasAllowedRoutes(routes, roles?, serviceControlVersion?)`, registered after `hasAuthenticationEnabled()`, which answers 404 for the manifest. It answers the root with its own version, so the Data migration specs pass `minimumSCVersionForDataMigration`.
 
 `test/mocks/data-migration-template.ts` loads the contract fixtures from `test/mocks/data-migration-contract/`. They are byte-identical copies of ServiceControl's `MigrationApiContractApprovals.*.approved.txt` files. When ServiceControl regenerates them, copy them again from `src/Frontend`:
 
@@ -661,6 +665,7 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/components/datamigration/DataMigrationMenuItem.vue` | The nav item and its severity mark |
 | `src/Frontend/src/components/datamigration/DataMigrationBanner.vue` | The Dashboard banner |
 | `src/Frontend/src/stores/DataMigrationStore.ts` | Availability, severity, poll interval, permissions and actions |
+| `src/Frontend/src/components/datamigration/isDataMigrationSupported.ts` | The minimum ServiceControl version and the check against it |
 | `src/Frontend/src/resources/DataMigration.ts` | Wire types, normalization, category labels and percentages |
 | `src/Frontend/src/composables/useDataMigrationStoreAutoRefresh.ts` | The shared poll that each consumer calls, and its interval |
 | `src/Frontend/src/components/NavigationSideBar.vue` | Hosts the poll and the nav item |
@@ -680,10 +685,11 @@ Use `docs/frontend/testing-basics.md` for shared troubleshooting.
 
 ### The nav item or the banner is missing
 
-1. Check the answer to `GET /api/migration` in the browser's network panel.
-2. Compare it with the availability table: phase `none`, 501, 404 and 403 hide both.
-3. Check the manifest for `GET /api/migration`. A denied route hides both and stops the poll. A manifest without any migration route hides both and reports an older ServiceControl.
-4. If both are missing after the migration finished, check whether the user marked it complete. ServiceControl then answers with phase `none`.
+1. Check the `X-Particular-Version` header on the primary's root answer. A version older than 7.1.0 hides both.
+2. Check the answer to `GET /api/migration` in the browser's network panel.
+3. Compare it with the availability table: phase `none`, 501, 404 and 403 hide both.
+4. Check the manifest for `GET /api/migration`. A denied route hides both and stops the poll. A manifest without any migration route hides both and reports an older ServiceControl.
+5. If both are missing after the migration finished, check whether the user marked it complete. ServiceControl then answers with phase `none`.
 
 ### The page shows a stale-data line
 
