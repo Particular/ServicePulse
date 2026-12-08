@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import StatusIcon, { type StatusType } from "@/components/StatusIcon.vue";
 import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
 import TimeSince from "@/components/TimeSince.vue";
@@ -67,6 +67,14 @@ const recordsText = computed(() => {
 const startedAt = computed(() => earliest((status.value?.categories ?? []).map((category) => category.started_at)));
 const lastProgressAt = computed(() => latest(store.optionalCategories.map((category) => category.last_progress_at)));
 
+const phaseHeading = useTemplateRef<HTMLHeadingElement>("phaseHeading");
+
+defineExpose({ focusPhase });
+
+function focusPhase() {
+  phaseHeading.value?.focus();
+}
+
 function earliest(values: (string | null)[]) {
   return values.filter((value): value is string => value !== null).sort((first, second) => Date.parse(first) - Date.parse(second))[0] ?? null;
 }
@@ -78,7 +86,7 @@ function latest(values: (string | null)[]) {
 
 <template>
   <section class="overview" :class="phaseState.icon" aria-labelledby="migration-phase">
-    <h2 id="migration-phase" class="phase-line" tabindex="-1">
+    <h2 id="migration-phase" ref="phaseHeading" class="phase-line" tabindex="-1">
       <Transition name="phase-fade" v-bind="fadeInTransitionHooks">
         <span :key="`${phaseState.icon}:${phaseState.title}`" class="phase-heading">
           <StatusIcon :status="phaseState.icon" :show-message="false" />

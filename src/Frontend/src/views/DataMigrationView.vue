@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import LicenseNotExpired from "@/components/LicenseNotExpired.vue";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
@@ -27,6 +27,13 @@ watch(
   },
   { immediate: true }
 );
+
+const overview = useTemplateRef<InstanceType<typeof MigrationOverview>>("overview");
+
+async function focusPhase() {
+  await nextTick();
+  overview.value?.focusPhase();
+}
 
 const offersCancel = computed(() => store.response?.available_actions.includes("cancel") ?? false);
 const categoriesSummary = computed(() => {
@@ -81,7 +88,7 @@ const staleText = computed(() => (store.isStale && store.lastLoadError ? `Last u
           </section>
 
           <div v-else-if="store.response" class="migration-page">
-            <MigrationOverview />
+            <MigrationOverview ref="overview" />
 
             <section v-if="store.orderedCategories.length > 0" class="categories" aria-labelledby="categories-heading">
               <h2 id="categories-heading" class="section-heading">
@@ -93,7 +100,7 @@ const staleText = computed(() => (store.isStale && store.lastLoadError ? `Last u
               </TransitionGroup>
             </section>
 
-            <CancelMigrationSection v-if="offersCancel" />
+            <CancelMigrationSection v-if="offersCancel" @cancelled="focusPhase" />
           </div>
 
           <LoadingSpinner v-else />

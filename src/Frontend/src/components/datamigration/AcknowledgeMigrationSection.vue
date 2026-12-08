@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { nextTick, ref, useTemplateRef } from "vue";
 import ActionButton from "@/components/ActionButton.vue";
 import InlineConfirm from "@/components/InlineConfirm.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
@@ -7,11 +7,12 @@ import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 
 const store = useDataMigrationStore();
 const confirming = ref(false);
+const acknowledgeButton = useTemplateRef<InstanceType<typeof ActionButton>>("acknowledgeButton");
 
 async function backOut() {
   confirming.value = false;
   await nextTick();
-  document.getElementById("migration-acknowledge")?.focus();
+  acknowledgeButton.value?.focus();
 }
 
 async function confirmAcknowledge() {
@@ -42,7 +43,7 @@ async function confirmAcknowledge() {
     <div v-else class="acknowledge-resting">
       <p class="acknowledge-text">Once you have checked the result, mark the migration complete. That removes the Data migration page and its nav item.</p>
       <PermissionGate :allowed="store.canAcknowledge" reason="You don't have permission to mark the migration complete.">
-        <ActionButton id="migration-acknowledge" variant="primary" :disabled="!store.canAcknowledge" :loading="store.isInFlight('acknowledge')" @click="confirming = true">Mark migration complete</ActionButton>
+        <ActionButton id="migration-acknowledge" ref="acknowledgeButton" variant="primary" :disabled="!store.canAcknowledge" :loading="store.isInFlight('acknowledge')" @click="confirming = true">Mark migration complete</ActionButton>
       </PermissionGate>
     </div>
   </div>

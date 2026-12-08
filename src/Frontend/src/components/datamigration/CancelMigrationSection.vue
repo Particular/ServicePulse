@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, useTemplateRef } from "vue";
 import ActionButton from "@/components/ActionButton.vue";
 import InlineConfirm from "@/components/InlineConfirm.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
@@ -10,7 +10,9 @@ import { joinNames } from "@/components/datamigration/migrationText";
 
 const store = useDataMigrationStore();
 const { zone } = useTimestampZone();
+const props = defineProps<{ onCancelled?: () => void }>();
 const confirming = ref(false);
+const cancelButton = useTemplateRef<InstanceType<typeof ActionButton>>("cancelButton");
 
 const status = computed(() => store.response);
 const openedOnSqlText = computed(() => (status.value?.host_opened_at ? `ServiceControl opened on SQL on ${formatInstant(status.value.host_opened_at, zone.value)}: from here the migration can only finish or be cancelled.` : ""));
@@ -19,7 +21,7 @@ const outstandingNames = computed(() => joinNames(store.outstanding.map((categor
 async function backOut() {
   confirming.value = false;
   await nextTick();
-  document.getElementById("migration-cancel")?.focus();
+  cancelButton.value?.focus();
 }
 
 async function confirmCancel() {
@@ -29,8 +31,7 @@ async function confirmCancel() {
     return;
   }
   confirming.value = false;
-  await nextTick();
-  document.getElementById("migration-phase")?.focus();
+  props.onCancelled?.();
 }
 </script>
 
@@ -47,7 +48,7 @@ async function confirmCancel() {
         <p>Cancel abandons every category that is still outstanding.</p>
       </div>
       <PermissionGate :allowed="store.canCancel" reason="You don't have permission to cancel the migration.">
-        <ActionButton id="migration-cancel" variant="danger" :disabled="!store.canCancel" :loading="store.isInFlight('cancel')" @click="confirming = true">Cancel migration</ActionButton>
+        <ActionButton id="migration-cancel" ref="cancelButton" variant="danger" :disabled="!store.canCancel" :loading="store.isInFlight('cancel')" @click="confirming = true">Cancel migration</ActionButton>
       </PermissionGate>
     </div>
   </section>

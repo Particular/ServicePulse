@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import ModalDialog from "@/components/ModalDialog.vue";
 import ActionButton from "@/components/ActionButton.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
@@ -37,6 +37,8 @@ const category = computed(() => store.response?.categories.find((row) => row.cat
 const withRange = computed(() => (category.value?.copy_range ? (category.value as CategoryWithCopyRange) : null));
 const range = computed(() => withRange.value?.copy_range ?? null);
 
+const closeButton = useTemplateRef<InstanceType<typeof ActionButton>>("closeButton");
+const dayInput = useTemplateRef<HTMLInputElement>("dayInput");
 const mode = ref<CopiesFromMode>(range.value ? storedMode(range.value) : "date");
 const day = ref(range.value ? (storedDay(range.value, zone.value) ?? "") : "");
 const edited = ref(false);
@@ -77,7 +79,7 @@ const describedBy = computed(() =>
 watch(locked, async (isLocked) => {
   if (isLocked) {
     await nextTick();
-    document.getElementById("change-copies-from-close")?.focus();
+    closeButton.value?.focus();
   }
 });
 
@@ -134,12 +136,16 @@ async function submit() {
   }
   error.value = result.reason;
   await nextTick();
-  document.getElementById(locked.value ? "change-copies-from-close" : "copies-from-day")?.focus();
+  if (locked.value) {
+    closeButton.value?.focus();
+  } else {
+    dayInput.value?.focus();
+  }
 }
 
 onMounted(async () => {
   await nextTick();
-  document.getElementById("copies-from-day")?.focus();
+  dayInput.value?.focus();
 });
 </script>
 
@@ -165,6 +171,7 @@ onMounted(async () => {
               <label for="copies-from-day">Date ({{ zoneLabel(zone) }})</label>
               <input
                 id="copies-from-day"
+                ref="dayInput"
                 class="form-control"
                 :class="{ 'is-invalid': !!validationError }"
                 type="date"
@@ -207,7 +214,7 @@ onMounted(async () => {
       </div>
     </template>
     <template #modalFooter>
-      <ActionButton v-if="locked" id="change-copies-from-close" @click="emit('close')">Close</ActionButton>
+      <ActionButton v-if="locked" id="change-copies-from-close" ref="closeButton" @click="emit('close')">Close</ActionButton>
       <template v-else>
         <ActionButton variant="primary" :disabled="!canSubmit" :loading="submitting" @click="submit">{{ primaryLabel }}</ActionButton>
         <ActionButton @click="emit('close')">Keep current date</ActionButton>

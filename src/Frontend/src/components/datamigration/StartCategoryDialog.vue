@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import ModalDialog from "@/components/ModalDialog.vue";
 import ActionButton from "@/components/ActionButton.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
@@ -23,6 +23,8 @@ const locked = computed(() => !category.value?.available_actions.includes("start
 const minDay = computed(() => (earliest.value ? dayOf(earliest.value, zone.value) : undefined));
 const maxDay = computed(() => (range.value?.latest ? dayOf(range.value.latest, zone.value) : undefined));
 
+const closeButton = useTemplateRef<InstanceType<typeof ActionButton>>("closeButton");
+const dayInput = useTemplateRef<HTMLInputElement>("dayInput");
 const day = ref(minDay.value ?? "");
 const error = ref("");
 const submitting = computed(() => store.isInFlight("start", props.categoryId));
@@ -66,13 +68,21 @@ const lines = computed(() => {
 watch(locked, async (isLocked) => {
   if (isLocked) {
     await nextTick();
-    document.getElementById("start-migration-category-close")?.focus();
+    closeButton.value?.focus();
   }
 });
 
 function useEarliest() {
   if (minDay.value) {
     day.value = minDay.value;
+  }
+}
+
+function focusEntry() {
+  if (locked.value) {
+    closeButton.value?.focus();
+  } else {
+    dayInput.value?.focus();
   }
 }
 
@@ -88,12 +98,12 @@ async function submit() {
   }
   error.value = result.reason ?? "";
   await nextTick();
-  document.getElementById(locked.value ? "start-migration-category-close" : "start-copies-from-day")?.focus();
+  focusEntry();
 }
 
 onMounted(async () => {
   await nextTick();
-  document.getElementById(locked.value ? "start-migration-category-close" : "start-copies-from-day")?.focus();
+  focusEntry();
 });
 </script>
 
@@ -107,6 +117,7 @@ onMounted(async () => {
             <label for="start-copies-from-day">Copy rows from ({{ zoneLabel(zone) }})</label>
             <input
               id="start-copies-from-day"
+              ref="dayInput"
               class="form-control"
               :class="{ 'is-invalid': !!validationError }"
               type="date"
@@ -144,7 +155,7 @@ onMounted(async () => {
       </div>
     </template>
     <template #modalFooter>
-      <ActionButton v-if="locked" id="start-migration-category-close" @click="emit('close')">Close</ActionButton>
+      <ActionButton v-if="locked" id="start-migration-category-close" ref="closeButton" @click="emit('close')">Close</ActionButton>
       <template v-else>
         <ActionButton variant="primary" :disabled="!canSubmit" :loading="submitting" @click="submit">Start copying</ActionButton>
         <ActionButton @click="emit('close')">Don't start</ActionButton>

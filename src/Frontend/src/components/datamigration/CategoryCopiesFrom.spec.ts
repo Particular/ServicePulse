@@ -47,6 +47,7 @@ const Host = defineComponent({
               label,
               changeAllowed: props.changeAllowed,
               headingId,
+              onFocusHeading: () => document.getElementById(headingId)?.focus(),
             })
           : null,
       ]);

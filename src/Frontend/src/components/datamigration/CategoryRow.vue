@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
 import StateBadge from "@/components/StateBadge.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
 import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
@@ -22,6 +22,8 @@ const props = defineProps<{ category: NormalizedMigrationCategory }>();
 
 const store = useDataMigrationStore();
 const { zone } = useTimestampZone();
+const heading = useTemplateRef<HTMLHeadingElement>("heading");
+const actionButtons = new Map<MigrationCategoryAction, InstanceType<typeof ActionButton>>();
 const showDetails = ref(false);
 const showStartDialog = ref(false);
 const confirmingAbandon = ref(false);
@@ -91,12 +93,21 @@ function buttonId(action: MigrationCategoryAction) {
 
 async function settleFocus(succeeded: boolean, action: MigrationCategoryAction) {
   await nextTick();
-  const button = document.getElementById(buttonId(action));
-  if (!succeeded && button instanceof HTMLButtonElement && !button.disabled) {
+  const entry = actions.value.find((candidate) => candidate.action === action);
+  const button = actionButtons.get(action);
+  if (!succeeded && button && entry && entry.allowed && !entry.loading) {
     button.focus();
     return;
   }
-  document.getElementById(headingId.value)?.focus();
+  heading.value?.focus();
+}
+
+function setActionButton(action: MigrationCategoryAction, instance: Element | ComponentPublicInstance | null) {
+  if (instance) {
+    actionButtons.set(action, instance as InstanceType<typeof ActionButton>);
+  } else {
+    actionButtons.delete(action);
+  }
 }
 
 async function run(action: MigrationCategoryAction) {
@@ -139,7 +150,7 @@ async function keepCategory() {
     <span v-if="changeCount > 0" :key="changeCount" class="row-flash" aria-hidden="true"></span>
     <header class="category-header">
       <div class="category-title">
-        <h3 :id="headingId" class="category-name" tabindex="-1">{{ label }}</h3>
+        <h3 :id="headingId" ref="heading" class="category-name" tabindex="-1">{{ label }}</h3>
         <StateBadge :variant="badge.variant" :label="badge.label" />
         <span v-if="summary && !required" class="category-summary">{{ summary }}</span>
       </div>
@@ -150,7 +161,9 @@ async function keepCategory() {
         </button>
         <div v-if="!required && actions.length > 0 && !confirmingAbandon" class="category-actions">
           <PermissionGate v-for="entry in actions" :key="entry.action" :allowed="entry.allowed" :reason="`You don't have permission to ${entry.action} migration categories.`">
-            <ActionButton :id="entry.buttonId" size="sm" :aria-label="`${entry.text} ${label}`" :disabled="!entry.allowed" :loading="entry.loading" @click="run(entry.action)">{{ entry.text }}</ActionButton>
+            <ActionButton :id="entry.buttonId" :ref="(instance) => setActionButton(entry.action, instance)" size="sm" :aria-label="`${entry.text} ${label}`" :disabled="!entry.allowed" :loading="entry.loading" @click="run(entry.action)">{{
+              entry.text
+            }}</ActionButton>
           </PermissionGate>
         </div>
       </div>
@@ -181,7 +194,7 @@ async function keepCategory() {
         </span>
       </div>
 
-      <CategoryCopiesFrom v-if="withRange" :show-progress="false" :category="withRange" :label="label" :change-allowed="store.canChangeCopiesFromRoute" :heading-id="headingId" />
+      <CategoryCopiesFrom v-if="withRange" :show-progress="false" :category="withRange" :label="label" :change-allowed="store.canChangeCopiesFromRoute" :heading-id="headingId" @focus-heading="heading?.focus()" />
 
       <section v-if="category.has_error" class="error-note" :aria-labelledby="`${id}-error`">
         <h4 :id="`${id}-error`"><FAIcon :icon="faTriangleExclamation" class="note-icon" /> Error</h4>
