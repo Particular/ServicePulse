@@ -176,7 +176,7 @@ It adds, when they apply:
 - a muted note when `copyable` is false: "This version of ServiceControl cannot copy this category, so it cannot be started." for a category that has not started, and "This version of ServiceControl cannot copy this category, so it waits for a version that can." for a Copying, Waiting or Paused one
 - a muted note on a Waiting category whose `must_follow` category cannot run until someone acts, because it is Paused, Failed or Not started: "Waits for {label}, which is paused. Resume or abandon {label} to copy this category.", with "which is Failed. Retry or abandon" and "which has not started. Start or abandon" for the other two; while the category it must follow is Copying or Waiting, the row shows only its badge
 - a `ProgressBar` with the percentage, and the time left, for a category that is neither Done nor Abandoned, when the rules in "Progress, percentage and time left" allow them
-- an error note with `last_error` for users with `error:migration:manage`, or "An error was recorded. Details are in the ServiceControl log." when `has_error` is true and the response has no `last_error`
+- an error note with `last_error` for users with `error:migration:manage`, or "An error was recorded. Details are in the ServiceControl log." when `has_error` is true and the response has no `last_error`; the note is a block under the visible heading "Error" inside the row and not a landmark, because several failed rows would each add a region with the same name
 
 The Details toggle is a button named "Details for {label}" with `aria-expanded` and `aria-controls`. It starts closed and reveals:
 

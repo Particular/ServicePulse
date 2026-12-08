@@ -670,6 +670,16 @@ describe("DataMigrationView", () => {
       expect(within(card("Event log")).getByText(eventLog.last_error!)).toBeInTheDocument();
     });
 
+    test("a category error has the visible heading Error and is not a landmark named just Error", async () => {
+      const status = migrationStatusTemplate("failed.manage");
+      withCategory(status, "ArchivedAndResolvedFailedMessages", { operator_state: "failed", stored_state: "halted", has_error: true, last_error: "Archive copy failed.", available_actions: ["retry", "abandon"] });
+      await renderView(precondition.hasDataMigrationStatus(status));
+
+      expect(within(card("Event log")).getByRole("heading", { name: "Error" })).toBeInTheDocument();
+      expect(within(card("Archived and resolved failed messages")).getByRole("heading", { name: "Error" })).toBeInTheDocument();
+      expect(screen.queryAllByRole("region", { name: "Error" })).toHaveLength(0);
+    });
+
     test("tells a reader an error was recorded without its details", async () => {
       await renderView(precondition.hasDataMigrationFailedOptionalCategory({ reader: true }));
 

@@ -218,10 +218,10 @@ async function keepCategory() {
 
       <CategoryCopiesFrom v-if="withRange" :show-progress="false" :category="withRange" :label="label" :change-allowed="store.canChangeCopiesFromRoute" :heading-id="headingId" @focus-heading="heading?.focus()" />
 
-      <section v-if="category.has_error" class="error-note" :aria-labelledby="`${id}-error`">
-        <h4 :id="`${id}-error`"><FAIcon :icon="faTriangleExclamation" class="note-icon" /> Error</h4>
+      <div v-if="category.has_error" class="error-note">
+        <h4><FAIcon :icon="faTriangleExclamation" class="note-icon" /> Error</h4>
         <p class="error-text">{{ category.last_error ?? errorRecordedText }}</p>
-      </section>
+      </div>
     </template>
 
     <Transition name="sp-collapse" v-bind="detailsHooks">
