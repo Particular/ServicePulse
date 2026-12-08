@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from "vue";
+import { computed, nextTick, ref } from "vue";
 import ActionButton from "@/components/ActionButton.vue";
 import ChangeCopiesFromDialog from "@/components/datamigration/ChangeCopiesFromDialog.vue";
 import { useTimestampZone } from "@/composables/timestampZone";
@@ -22,7 +22,6 @@ const { zone } = useTimestampZone();
 const { formatDateTooltip } = useDateFormatter();
 const emit = defineEmits<{ focusHeading: [] }>();
 const showDialog = ref(false);
-const changeButton = useTemplateRef<InstanceType<typeof ActionButton>>("changeButton");
 
 const range = computed(() => props.category.copy_range);
 const buttonId = computed(() => `${props.headingId}-change-date`);
@@ -39,8 +38,7 @@ const sentence = computed(() => {
 async function closeDialog() {
   showDialog.value = false;
   await nextTick();
-  await nextTick();
-  if (!changeButton.value) {
+  if (!canChange.value) {
     emit("focusHeading");
   }
 }
@@ -58,7 +56,7 @@ async function closeDialog() {
               <template v-else>{{ part }}</template>
             </template>
           </span>
-          <ActionButton v-if="canChange" ref="changeButton" :id="buttonId" size="sm" :aria-label="`Change date for ${label}`" @click="showDialog = true">Change date</ActionButton>
+          <ActionButton v-if="canChange" :id="buttonId" size="sm" :aria-label="`Change date for ${label}`" @click="showDialog = true">Change date</ActionButton>
         </dd>
       </div>
       <div v-if="progress" class="copies-from-row">
