@@ -490,10 +490,11 @@ function orderRank(category: NormalizedMigrationCategory) {
       return 2;
     case "paused":
       return 3;
-    case "notStarted":
-      return 4;
-    default:
+    case "done":
+    case "abandoned":
       return settledRank;
+    default:
+      return 4;
   }
 }
 

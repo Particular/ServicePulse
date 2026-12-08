@@ -340,6 +340,17 @@ describe("DataMigrationStore", () => {
         expect(order).toEqual(["Failed", "Copying", "Waiting", "Paused", "NotStarted", "Done"]);
       });
 
+      test("ranks a state this version does not know with the active rows, before Done and Abandoned", async () => {
+        const order = await orderOf(
+          row("Done", "done", { settled: "2026-11-18T02:00:00Z" }),
+          row("Abandoned", "abandoned", { settled: "2026-11-18T01:00:00Z" }),
+          row("Unknown", "quarantined" as NormalizedMigrationCategory["operator_state"], { started: "2026-11-18T01:00:00Z" }),
+          row("Copying", "copying", { started: "2026-11-18T01:00:00Z" })
+        );
+
+        expect(order).toEqual(["Copying", "Unknown", "Done", "Abandoned"]);
+      });
+
       test("orders a group by start time, newest first, with rows without one last and then by server order", async () => {
         const order = await orderOf(
           row("NoStartA", "copying"),

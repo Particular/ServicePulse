@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { failedSentence, failedWhileCopyingSentence, notCopyableText, notStartedSentence, pausedSentence, pausedRetentionWarning } from "@/components/datamigration/migrationText";
+import { categoryBadge, failedSentence, failedWhileCopyingSentence, notCopyableText, notStartedSentence, pausedSentence, pausedRetentionWarning } from "@/components/datamigration/migrationText";
 import type { MigrationOperatorState } from "@/resources/DataMigration";
 
 describe("notCopyableText", () => {
@@ -37,5 +37,20 @@ describe("phase sentences", () => {
 
   test("say the copy goes on when a category is Failed while another copies", () => {
     expect(failedWhileCopyingSentence(["Event log"], false)).toBe("Event log is Failed. Abandon it, or cancel the remaining migration. ServiceControl keeps copying the other categories in the background.");
+  });
+});
+
+describe("categoryBadge", () => {
+  test("names the state in a badge for every state it knows", () => {
+    expect(categoryBadge({ operator_state: "notStarted" })).toEqual({ variant: "notStarted", label: "Not started" });
+    expect(categoryBadge({ operator_state: "failed" })).toEqual({ variant: "failed", label: "Failed" });
+  });
+
+  test("shows the raw state in a neutral badge for a state it does not know", () => {
+    expect(categoryBadge({ operator_state: "quarantined" as MigrationOperatorState })).toEqual({ variant: "notStarted", label: "quarantined" });
+  });
+
+  test("does not read a state from the object prototype", () => {
+    expect(categoryBadge({ operator_state: "toString" as MigrationOperatorState })).toEqual({ variant: "notStarted", label: "toString" });
   });
 });

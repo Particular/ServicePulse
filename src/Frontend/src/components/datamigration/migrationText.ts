@@ -92,6 +92,8 @@ export function timeLeftText(seconds: number) {
 }
 
 export function categoryBadge(category: Pick<NormalizedMigrationCategory, "operator_state">): { variant: StateBadgeVariant; label: string } {
-  const variant: StateBadgeVariant = Object.hasOwn(operatorStateLabels, category.operator_state) ? category.operator_state : "copying";
-  return { variant, label: operatorStateLabels[variant] };
+  if (Object.hasOwn(operatorStateLabels, category.operator_state)) {
+    return { variant: category.operator_state, label: operatorStateLabels[category.operator_state] };
+  }
+  return { variant: "notStarted", label: category.operator_state };
 }

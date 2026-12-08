@@ -147,7 +147,7 @@ The list orders rows by state, then by time:
 2. Copying
 3. Waiting
 4. Paused
-5. Not started
+5. Not started, and any state this version does not know
 6. Done and Abandoned together
 
 Rows in the first five groups sort by `started_at`, newest first, with rows without one last. Done and Abandoned rows sort by `settled_at`, newest first, so the oldest Done category is at the bottom. Rows that tie keep the server order. `DataMigrationStore.orderedCategories` holds the order, so a poll that changes a state moves the row.
@@ -164,7 +164,7 @@ A row for a category without `kind: "optional"`, including one without a `kind` 
 
 An optional row always shows:
 
-- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Waiting, Paused, Done, Failed or Abandoned), a summary once the category has started (see "Counts and the records line"), the Details toggle and the category actions (see "Category actions"); `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it
+- a header with the category label, a `StateBadge` that names the operator state (Not started, Copying, Waiting, Paused, Done, Failed or Abandoned), a summary once the category has started (see "Counts and the records line"), the Details toggle and the category actions (see "Category actions"); a state that this version does not know shows its raw value in the neutral Not started badge; `categoryLabel(id)` falls back to the raw id, and the heading has `tabindex="-1"` and an id, so focus can move to it
 - the "Copies from" row of the copy dates section when the category has `copy_range` (see "Copy dates")
 
 It adds, when they apply:
