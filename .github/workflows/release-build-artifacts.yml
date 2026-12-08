@@ -13,7 +13,7 @@ defaults:
   run:
     shell: pwsh
 jobs:
-  build-artifacts:
+  windows-standalone:
     runs-on: windows-latest
     steps:
       - name: Check for secrets
