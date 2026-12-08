@@ -12,7 +12,6 @@ import AcknowledgeMigrationSection from "@/components/datamigration/AcknowledgeM
 import { errorRecordedText, failedSentence, failedWhileCopyingSentence, joinNames, pausedSentence, stoppedCopierAdvice } from "@/components/datamigration/migrationText";
 
 const store = useDataMigrationStore();
-const acknowledgeHooks = collapseTransitionHooks("0.5rem");
 
 const status = computed(() => store.response);
 const anyCopyRange = computed(() => (status.value?.categories ?? []).some((category) => category.copy_range !== null));
@@ -111,7 +110,7 @@ function latest(values: (string | null)[]) {
       <p>{{ status.copier.last_error ?? errorRecordedText }}</p>
     </section>
 
-    <Transition name="sp-collapse" v-bind="acknowledgeHooks">
+    <Transition v-bind="collapseTransitionHooks">
       <AcknowledgeMigrationSection v-if="offersAcknowledge" />
     </Transition>
   </section>

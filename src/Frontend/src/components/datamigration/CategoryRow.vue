@@ -29,7 +29,6 @@ const showStartDialog = ref(false);
 const confirmingAbandon = ref(false);
 const abandonConfirm = useTemplateRef<InstanceType<typeof InlineConfirm>>("abandonConfirm");
 const changeCount = ref(0);
-const detailsHooks = collapseTransitionHooks("0.625rem");
 
 watch(
   () => props.category.operator_state,
@@ -224,7 +223,7 @@ async function keepCategory() {
       </div>
     </template>
 
-    <Transition name="sp-collapse" v-bind="detailsHooks">
+    <Transition v-bind="collapseTransitionHooks">
       <div v-show="showDetails" :id="`${id}-details`" class="details-panel">
         <div class="details-body">
           <p v-if="progressText" class="progress-sentence">{{ progressText }}</p>

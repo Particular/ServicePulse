@@ -665,7 +665,7 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/components/PageBanner.vue` | Shared banner with `severity`, `actionTo` and `role` |
 | `src/Frontend/src/components/ProgressBar.vue` | Shared progress bar with the ARIA values and an eased width |
 | `src/Frontend/src/components/StateBadge.vue` | Shared state badge, also used by Platform health, with a fade-in on a new label and a colour transition |
-| `src/Frontend/src/composables/collapseTransition.ts` | Height transition hooks for the Details panel and the acknowledge section, used with the `sp-collapse` classes in `main.css`; `fadeInTransition.ts` removes a leaving element at once so a fade-in never leaves two copies of a label |
+| `src/Frontend/src/composables/collapseTransition.ts` | Height transition hooks for the Details panel and the acknowledge section, which read the parent's row gap themselves and continue from the current size when a panel reverses mid-transition; `fadeInTransition.ts` removes a leaving element at once so a fade-in never leaves two copies of a label |
 | `src/Frontend/src/components/configuration/UserPermissions.vue` | The Data migration permissions group |
 | `src/Frontend/test/preconditions/dataMigration.ts` | Preconditions and the shared status helpers |
 | `src/Frontend/test/mocks/data-migration-state.ts` | The `window.__dataMigration` runtime helpers |

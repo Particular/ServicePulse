@@ -147,7 +147,7 @@ On the Data migration page:
 - The Details panel of a row opens and closes by animating its height and opacity, and its chevron rotates. The "Mark migration complete" section slides in the same way when it appears.
 - The icon, title and detail text of the status box fade in when the phase changes. The old text is removed at once.
 
-Every other animation takes 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new animations use the same two tokens. The shared `sp-collapse` transition classes in `main.css` animate height, margin and opacity for panels that open and close. When the user prefers reduced motion, every one of these changes at once and the tint does not show.
+Every other animation takes 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new animations use the same two tokens. The shared `collapseTransitionHooks` in `composables/collapseTransition.ts` animate height, margin, padding and opacity for panels that open and close. They read the gap that the parent puts between its items from the parent's computed style, so a panel works in any parent, and a panel that opens or closes again mid-transition continues from its current size. When the user prefers reduced motion, every one of these changes at once and the tint does not show.
 
 ## Shapes
 

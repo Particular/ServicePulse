@@ -533,21 +533,3 @@ div.alert.alert-warning strong {
   overflow-wrap: break-word;
   word-break: break-word; /* Fallback for older browsers */
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .sp-collapse-enter-active,
-  .sp-collapse-leave-active {
-    overflow: hidden;
-    transition:
-      height var(--sp-motion-duration) var(--sp-motion-ease),
-      margin-top var(--sp-motion-duration) var(--sp-motion-ease),
-      padding-top var(--sp-motion-duration) var(--sp-motion-ease),
-      opacity var(--sp-motion-duration) var(--sp-motion-ease);
-  }
-
-  .sp-collapse-enter-from,
-  .sp-collapse-leave-to {
-    padding-top: 0 !important;
-    opacity: 0;
-  }
-}
