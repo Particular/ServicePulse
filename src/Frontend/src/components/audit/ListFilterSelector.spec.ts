@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
-import { mount } from "@vue/test-utils";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
 import ListFilterSelector from "./ListFilterSelector.vue";
 
 const hide = vi.fn();
@@ -8,8 +8,10 @@ vi.mock("bootstrap", () => ({
   Dropdown: { getOrCreateInstance: () => ({ hide }) },
 }));
 
+enableAutoUnmount(afterEach);
+
 function mountSelector(items: string[], selected = "") {
-  const wrapper = mount(ListFilterSelector, {
+  return mount(ListFilterSelector, {
     props: {
       items,
       modelValue: selected,
@@ -20,103 +22,115 @@ function mountSelector(items: string[], selected = "") {
     },
     attachTo: document.body,
   });
-  return wrapper;
 }
 
-function pressKey(wrapper: ReturnType<typeof mountSelector>, key: string) {
-  wrapper.find("input[type=search]").trigger("keydown", { key });
-}
+type Wrapper = ReturnType<typeof mountSelector>;
+
+const filterInput = (wrapper: Wrapper) => wrapper.find<HTMLInputElement>("input[type=search]");
+const rows = (wrapper: Wrapper) => wrapper.findAll<HTMLButtonElement>(".items-container button");
+const toggleButton = (wrapper: Wrapper) => wrapper.find("button.dropdown-toggle");
 
 describe("FEATURE: Endpoint filter keyboard selection", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
     hide.mockClear();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  describe("RULE: Arrow keys move a highlight and Enter picks the highlighted endpoint", () => {
-    test("EXAMPLE: Arrow keys move the highlight and Enter selects the highlighted endpoint", async () => {
+  describe("RULE: The list narrows as the user types", () => {
+    test("EXAMPLE: Typing a filter shows only the matching endpoints straight away", async () => {
       const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
 
-      pressKey(wrapper, "ArrowDown");
-      pressKey(wrapper, "ArrowDown");
-      pressKey(wrapper, "ArrowUp");
-      await wrapper.vm.$nextTick();
-      expect(wrapper.findAll(".highlighted")).toHaveLength(1);
-      expect(wrapper.find(".highlighted").text()).toBe("Sales.Endpoint");
+      await filterInput(wrapper).setValue("sales");
 
-      pressKey(wrapper, "Enter");
-      await wrapper.vm.$nextTick();
-      expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual(["Sales.Endpoint"]);
-      expect(hide).toHaveBeenCalled();
+      expect(rows(wrapper).map((row) => row.text())).toEqual(["Sales.Endpoint"]);
     });
   });
 
-  describe("RULE: Enter picks an endpoint only when the choice is unambiguous", () => {
-    test("EXAMPLE: Enter does nothing with several endpoints and no highlight", async () => {
+  describe("RULE: Arrow keys move focus between the filter and the endpoints", () => {
+    test("EXAMPLE: ArrowDown in the filter focuses the first endpoint", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
+      filterInput(wrapper).element.focus();
+
+      await filterInput(wrapper).trigger("keydown", { key: "ArrowDown" });
+
+      expect(document.activeElement).toBe(rows(wrapper)[0].element);
+    });
+
+    test("EXAMPLE: ArrowDown in the filter focuses the clear row when an endpoint is selected", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"], "Billing.Endpoint");
+
+      await filterInput(wrapper).trigger("keydown", { key: "ArrowDown" });
+
+      expect(document.activeElement?.textContent).toContain("Clear selected endpoint");
+    });
+
+    test("EXAMPLE: ArrowUp on the first endpoint returns focus to the filter", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
+      const first = rows(wrapper)[0];
+      first.element.focus();
+
+      await first.trigger("keydown", { key: "ArrowUp" });
+
+      expect(document.activeElement).toBe(filterInput(wrapper).element);
+    });
+
+    test("EXAMPLE: ArrowUp on a later endpoint is left to Bootstrap", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
+      const second = rows(wrapper)[1];
+      second.element.focus();
+
+      await second.trigger("keydown", { key: "ArrowUp" });
+
+      expect(document.activeElement).toBe(second.element);
+    });
+  });
+
+  describe("RULE: Picking an endpoint returns focus to the dropdown button", () => {
+    test("EXAMPLE: Activating an endpoint row selects it and focuses the button", async () => {
       const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
 
-      pressKey(wrapper, "Enter");
-      await wrapper.vm.$nextTick();
+      await rows(wrapper)[1].trigger("click");
+
+      expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual(["Billing.Endpoint"]);
+      expect(document.activeElement).toBe(toggleButton(wrapper).element);
+    });
+  });
+
+  describe("RULE: Enter in the filter picks the endpoint only when one is left", () => {
+    test("EXAMPLE: Enter selects the only endpoint left after typing and closes the menu", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
+      await filterInput(wrapper).setValue("sales");
+
+      await filterInput(wrapper).trigger("keydown", { key: "Enter" });
+
+      expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual(["Sales.Endpoint"]);
+      expect(hide).toHaveBeenCalled();
+      expect(document.activeElement).toBe(toggleButton(wrapper).element);
+    });
+
+    test("EXAMPLE: Enter does nothing while several endpoints match", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
+
+      await filterInput(wrapper).trigger("keydown", { key: "Enter" });
+
       expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+      expect(hide).not.toHaveBeenCalled();
     });
 
-    test("EXAMPLE: Enter selects the only endpoint left after typing, without waiting for the filter debounce", async () => {
-      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
-
-      await wrapper.find("input[type=search]").setValue("sales");
-
-      pressKey(wrapper, "Enter");
-      await wrapper.vm.$nextTick();
-      expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual(["Sales.Endpoint"]);
-    });
-
-    test("EXAMPLE: A highlight from before typing is dropped, so Enter acts on the narrowed list", async () => {
-      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
-
-      pressKey(wrapper, "ArrowDown");
-      pressKey(wrapper, "ArrowDown");
-      await wrapper.find("input[type=search]").setValue("sales");
-
-      pressKey(wrapper, "Enter");
-      await wrapper.vm.$nextTick();
-      expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual(["Sales.Endpoint"]);
-    });
-  });
-
-  describe("RULE: Focus returns to the dropdown button once an endpoint is picked", () => {
-    test("EXAMPLE: Enter closes the menu and focuses the button", async () => {
-      const wrapper = mountSelector(["Sales.Endpoint"]);
-      wrapper.find<HTMLInputElement>("input[type=search]").element.focus();
-
-      pressKey(wrapper, "Enter");
-      await wrapper.vm.$nextTick();
-      expect(hide).toHaveBeenCalled();
-      expect(document.activeElement).toBe(wrapper.find("button.dropdown-toggle").element);
-    });
-  });
-
-  describe("RULE: Enter never clears the current endpoint filter", () => {
-    test("EXAMPLE: Enter keeps an already selected endpoint instead of clearing it", async () => {
+    test("EXAMPLE: Enter keeps the only match selected when it is already the filter", async () => {
       const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"], "Sales.Endpoint");
+      await filterInput(wrapper).setValue("sales");
 
-      pressKey(wrapper, "ArrowDown");
-      pressKey(wrapper, "Enter");
-      await wrapper.vm.$nextTick();
+      await filterInput(wrapper).trigger("keydown", { key: "Enter" });
+
       expect(wrapper.emitted("update:modelValue") ?? []).not.toContainEqual([""]);
       expect(hide).toHaveBeenCalled();
     });
-  });
 
-  describe("RULE: Enter does not pick an endpoint while IME composition is in progress", () => {
     test("EXAMPLE: Enter that confirms IME composition does not select the only endpoint", async () => {
       const wrapper = mountSelector(["Sales.Endpoint"]);
 
-      wrapper.find("input[type=search]").trigger("keydown", { key: "Enter", isComposing: true });
-      await wrapper.vm.$nextTick();
+      await filterInput(wrapper).trigger("keydown", { key: "Enter", isComposing: true });
+
       expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     });
   });
