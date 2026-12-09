@@ -56,11 +56,11 @@ describe("LicenseNotifications", () => {
     if (status === LicenseStatus.ValidWithExpiringTrial) {
       const extension = within(alert).getByRole("link", { name: "Extend your license" });
       expect(extension).toHaveAttribute("href", extensionUrl);
-      expect(extension).toHaveClass("btn", "btn-warning");
-      expect(details).toHaveClass("btn", "btn-light");
+      expect(extension).toHaveClass("toast-action-primary");
+      expect(details).not.toHaveClass("toast-action-primary");
       expect(within(alert).getAllByRole("link")).toEqual([extension, details]);
     } else {
-      expect(details).toHaveClass("btn", "btn-warning");
+      expect(details).toHaveClass("toast-action-primary");
       expect(within(alert).getAllByRole("link")).toEqual([details]);
     }
   });
