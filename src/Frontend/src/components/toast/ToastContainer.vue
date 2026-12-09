@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, shallowRef, type FunctionalComponent, type VNodeChild } from "vue";
+import { onMounted, onUnmounted, useTemplateRef, watch, type FunctionalComponent, type VNodeChild } from "vue";
 import { faCircleCheck, faCircleExclamation, faCircleInfo, faTriangleExclamation, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { storeToRefs } from "pinia";
 import FAIcon from "@/components/FAIcon.vue";
@@ -13,27 +13,22 @@ const icons: Record<ToastType, { icon: IconDefinition; label: string }> = {
 };
 
 const store = useToastStore();
-const { toasts } = storeToRefs(store);
+const { toasts, toastHost } = storeToRefs(store);
 
 const RenderContent: FunctionalComponent<{ render: () => VNodeChild }> = (props) => props.render();
 
-// See "Toast" in docs/DESIGN.md: a modal dialog makes everything outside it inert, even the top layer.
-const target = shallowRef<HTMLElement | "body">("body");
-const dialogObserver = new MutationObserver(followModalDialog);
+const stack = useTemplateRef("stack");
 
-function isModal(dialog: HTMLDialogElement) {
-  try {
-    return dialog.matches(":modal");
-  } catch {
-    return false;
-  }
+function supportsPopover() {
+  return typeof HTMLElement.prototype.showPopover === "function";
 }
 
-function followModalDialog() {
-  const modals = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].filter(isModal);
-  const next = modals.at(-1) ?? "body";
-  if (next !== target.value) target.value = next;
+// Moving a popover in the DOM hides it, so show it again after each move.
+function showStack() {
+  if (supportsPopover() && stack.value && !stack.value.matches(":popover-open")) stack.value.showPopover();
 }
+
+watch(toastHost, showStack, { flush: "post" });
 
 function onWindowBlur() {
   store.setWindowFocused(false);
@@ -41,6 +36,10 @@ function onWindowBlur() {
 
 function onWindowFocus() {
   store.setWindowFocused(true);
+}
+
+function onFocusIn(id: number, event: FocusEvent) {
+  if ((event.target as Element).matches(":focus-visible")) store.pause(id, "focus");
 }
 
 function onFocusOut(id: number, event: FocusEvent) {
@@ -51,21 +50,20 @@ function onFocusOut(id: number, event: FocusEvent) {
 onMounted(() => {
   window.addEventListener("blur", onWindowBlur);
   window.addEventListener("focus", onWindowFocus);
-  dialogObserver.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
-  followModalDialog();
+  store.setWindowFocused(document.hasFocus());
+  showStack();
 });
 
 onUnmounted(() => {
   window.removeEventListener("blur", onWindowBlur);
   window.removeEventListener("focus", onWindowFocus);
-  dialogObserver.disconnect();
   store.clear();
 });
 </script>
 
 <template>
-  <Teleport :to="target">
-    <div class="toast-stack">
+  <Teleport :to="toastHost ?? 'body'">
+    <div ref="stack" class="toast-stack" :popover="supportsPopover() ? 'manual' : undefined" role="region" aria-label="Notifications">
       <TransitionGroup name="toast-slide">
         <div
           v-for="toast in toasts"
@@ -76,7 +74,7 @@ onUnmounted(() => {
           aria-atomic="true"
           @mouseenter="store.pause(toast.id, 'hover')"
           @mouseleave="store.resume(toast.id, 'hover')"
-          @focusin="store.pause(toast.id, 'focus')"
+          @focusin="onFocusIn(toast.id, $event)"
           @focusout="onFocusOut(toast.id, $event)"
         >
           <div class="toast-row">
@@ -98,9 +96,15 @@ onUnmounted(() => {
 <style scoped>
 .toast-stack {
   position: fixed;
-  inset-inline-end: 1rem;
-  inset-block-end: 1rem;
-  z-index: 1090;
+  inset: auto 1rem 1rem auto;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;

@@ -125,13 +125,13 @@ describe("ToastStore", () => {
     const id = store.show({ type: "info", message: "Message" });
     store.close(id);
 
-    expect(() => {
-      store.update(id, { type: "error", title: "Title" });
-      store.pause(id, "hover");
-      store.resume(id, "hover");
-      store.close(id);
-    }).not.toThrow();
+    store.update(id, { type: "error", title: "Title" });
+    store.pause(id, "hover");
+    store.resume(id, "hover");
+    store.close(id);
+
     expect(store.toasts).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   test("updates the type and title of a shown toast", () => {
@@ -140,6 +140,54 @@ describe("ToastStore", () => {
     store.update(id, { type: "error", title: "Expired" });
 
     expect(store.toasts[0]).toMatchObject({ type: "error", title: "Expired" });
+  });
+
+  test("restarts the timer with the new type's timeout when the type changes", () => {
+    const id = store.show({ type: "info", message: "Message" });
+    vi.advanceTimersByTime(4000);
+
+    store.update(id, { type: "error", title: undefined });
+    vi.advanceTimersByTime(9999);
+    expect(isShown(store, id)).toBe(true);
+
+    vi.advanceTimersByTime(1);
+    expect(isShown(store, id)).toBe(false);
+  });
+
+  test("keeps the timer running when only the title changes", () => {
+    const id = store.show({ type: "info", message: "Message" });
+    vi.advanceTimersByTime(4000);
+
+    store.update(id, { type: "info", title: "Title" });
+    vi.advanceTimersByTime(1000);
+
+    expect(isShown(store, id)).toBe(false);
+  });
+
+  test("uses the most recently added toast host until it is removed", () => {
+    const first = document.createElement("div");
+    const second = document.createElement("div");
+
+    store.addToastHost(first);
+    store.addToastHost(second);
+    expect(store.toastHost).toBe(second);
+
+    store.removeToastHost(second);
+    expect(store.toastHost).toBe(first);
+
+    store.removeToastHost(first);
+    expect(store.toastHost).toBeUndefined();
+  });
+
+  test("moves a toast host that is added again to the top", () => {
+    const first = document.createElement("div");
+    const second = document.createElement("div");
+
+    store.addToastHost(first);
+    store.addToastHost(second);
+    store.addToastHost(first);
+
+    expect(store.toastHost).toBe(first);
   });
 
   test("clears every toast without calling close handlers or leaving timers behind", () => {

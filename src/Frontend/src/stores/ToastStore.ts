@@ -1,11 +1,11 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
-import { reactive, type VNodeChild } from "vue";
+import { computed, reactive, shallowRef, type VNodeChild } from "vue";
 
 export type ToastType = "success" | "info" | "warning" | "error";
 
-export type PauseReason = "hover" | "focus";
+type PauseReason = "hover" | "focus";
 
-export interface ToastRequest {
+interface ToastRequest {
   type: ToastType;
   title?: string;
   message?: string;
@@ -29,7 +29,7 @@ interface Timer {
   pauses: Set<PauseReason>;
 }
 
-export const timeouts: Record<ToastType, number> = {
+const timeouts: Record<ToastType, number> = {
   success: 5000,
   info: 5000,
   warning: 10000,
@@ -42,6 +42,8 @@ export const useToastStore = defineStore("ToastStore", () => {
   const closeHandlers = new Map<number, () => void>();
   let nextId = 1;
   let windowFocused = true;
+  const toastHosts = shallowRef<HTMLElement[]>([]);
+  const toastHost = computed(() => toastHosts.value.at(-1));
 
   function run(id: number) {
     const timer = timers.get(id);
@@ -71,7 +73,14 @@ export const useToastStore = defineStore("ToastStore", () => {
 
   function update(id: number, changes: Pick<Toast, "type" | "title">) {
     const toast = toasts.find((t) => t.id === id);
-    if (toast) Object.assign(toast, changes);
+    if (!toast) return;
+    const timer = timers.get(id);
+    if (timer && changes.type !== toast.type) {
+      halt(id);
+      timer.remaining = timeouts[changes.type];
+      run(id);
+    }
+    Object.assign(toast, changes);
   }
 
   function close(id: number) {
@@ -103,15 +112,24 @@ export const useToastStore = defineStore("ToastStore", () => {
     }
   }
 
+  function addToastHost(host: HTMLElement) {
+    toastHosts.value = [...toastHosts.value.filter((h) => h !== host), host];
+  }
+
+  function removeToastHost(host: HTMLElement) {
+    toastHosts.value = toastHosts.value.filter((h) => h !== host);
+  }
+
   function clear() {
     for (const id of timers.keys()) halt(id);
     timers.clear();
     closeHandlers.clear();
     toasts.splice(0);
     windowFocused = true;
+    toastHosts.value = [];
   }
 
-  return { toasts, show, update, close, pause, resume, setWindowFocused, clear };
+  return { toasts, toastHost, show, update, close, pause, resume, setWindowFocused, addToastHost, removeToastHost, clear };
 });
 
 if (import.meta.hot) {

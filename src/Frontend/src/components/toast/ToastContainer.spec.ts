@@ -6,18 +6,11 @@ import { createPinia, setActivePinia } from "pinia";
 import { useToastStore, type ToastStore } from "@/stores/ToastStore";
 import { toast } from "@/composables/toast";
 
-function openModalDialog() {
-  const dialog = document.createElement("dialog");
-  const matches = dialog.matches.bind(dialog);
-  vi.spyOn(dialog, "matches").mockImplementation((selector: string) => selector === ":modal" || matches(selector));
-  document.body.append(dialog);
-  dialog.setAttribute("open", "");
-  return dialog;
-}
-
-async function flushObservers() {
-  await Promise.resolve();
-  await nextTick();
+function addHost(store: ToastStore, place: (host: HTMLElement) => void = (host) => document.body.append(host)) {
+  const host = document.createElement("div");
+  place(host);
+  store.addToastHost(host);
+  return host;
 }
 
 describe("ToastContainer", () => {
@@ -93,13 +86,34 @@ describe("ToastContainer", () => {
     const alert = await screen.findByRole("alert");
     const close = within(alert).getByRole("button", { name: "Close" });
 
-    await fireEvent.focusIn(close);
+    close.focus();
     vi.advanceTimersByTime(60000);
     expect(store.toasts).toHaveLength(1);
 
-    await fireEvent.focusOut(close, { relatedTarget: document.body });
+    close.blur();
     vi.advanceTimersByTime(5000);
     expect(store.toasts).toHaveLength(0);
+  });
+
+  test("keeps the timer running when focus that is not visible enters a toast, as after a mouse click", async () => {
+    render(ToastContainer);
+    toast.success("Saved");
+    const alert = await screen.findByRole("alert");
+
+    await fireEvent.focusIn(within(alert).getByRole("button", { name: "Close" }));
+    vi.advanceTimersByTime(5000);
+
+    expect(store.toasts).toHaveLength(0);
+  });
+
+  test("never moves focus to a new toast", async () => {
+    render(ToastContainer);
+    const before = document.activeElement;
+
+    toast.error("Failed");
+    await screen.findByRole("alert");
+
+    expect(document.activeElement).toBe(before);
   });
 
   test("keeps toasts open while the browser window has no focus", async () => {
@@ -116,46 +130,101 @@ describe("ToastContainer", () => {
     expect(store.toasts).toHaveLength(0);
   });
 
-  test("shows the toasts inside an open modal dialog and back on the page when it closes", async () => {
+  test("keeps toasts open when the window does not have focus as the container mounts", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
     render(ToastContainer);
-    toast.info("Message", { persistent: true });
+    toast.success("Saved");
     await screen.findByRole("alert");
 
-    const dialog = openModalDialog();
-    await flushObservers();
-    expect(dialog).toContainElement(screen.getByRole("alert"));
+    vi.advanceTimersByTime(60000);
 
-    dialog.removeAttribute("open");
-    await flushObservers();
-    expect(dialog).not.toContainElement(screen.getByRole("alert"));
-    dialog.remove();
+    expect(store.toasts).toHaveLength(1);
+    vi.mocked(document.hasFocus).mockRestore();
   });
 
-  test("shows the toasts in the most recently opened modal dialog", async () => {
+  test("renders the toasts in a region named Notifications", async () => {
+    render(ToastContainer);
+    toast.info("Message");
+
+    const region = screen.getByRole("region", { name: "Notifications" });
+
+    expect(region).toContainElement(await screen.findByRole("alert"));
+  });
+
+  test("shows the toasts inside the latest toast host and back on the page when it is removed", async () => {
     render(ToastContainer);
     toast.info("Message", { persistent: true });
     await screen.findByRole("alert");
 
-    const first = openModalDialog();
-    const second = openModalDialog();
-    await flushObservers();
+    const host = addHost(store);
+    await nextTick();
+    expect(host).toContainElement(screen.getByRole("alert"));
 
+    store.removeToastHost(host);
+    await nextTick();
+    expect(host).not.toContainElement(screen.getByRole("alert"));
+    host.remove();
+  });
+
+  test("follows the order toast hosts were added in, not their order in the page", async () => {
+    render(ToastContainer);
+    toast.info("Message", { persistent: true });
+    await screen.findByRole("alert");
+
+    const first = addHost(store);
+    const second = addHost(store, (host) => document.body.prepend(host));
+    await nextTick();
     expect(second).toContainElement(screen.getByRole("alert"));
+
+    store.removeToastHost(second);
+    await nextTick();
+    expect(first).toContainElement(screen.getByRole("alert"));
     first.remove();
     second.remove();
   });
 
-  test("moves the toasts back to the page when an open modal dialog is removed", async () => {
-    render(ToastContainer);
-    toast.info("Message", { persistent: true });
-    await screen.findByRole("alert");
-    const dialog = openModalDialog();
-    await flushObservers();
+  describe("where the browser supports popovers", () => {
+    let showPopover: ReturnType<typeof vi.fn<() => void>>;
 
-    dialog.remove();
-    await flushObservers();
+    beforeEach(() => {
+      showPopover = vi.fn<() => void>();
+      HTMLElement.prototype.showPopover = showPopover;
+    });
 
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    afterEach(() => {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+    });
+
+    test("shows the toast stack as a manual popover", () => {
+      render(ToastContainer);
+
+      const stack = showPopover.mock.contexts[0] as HTMLElement;
+      expect(stack).toHaveAttribute("popover", "manual");
+      expect(stack).toHaveAttribute("aria-label", "Notifications");
+    });
+
+    test("shows the popover again after it moves into a toast host, so it is above the dialog", async () => {
+      render(ToastContainer);
+      showPopover.mockClear();
+
+      const host = addHost(store);
+      await nextTick();
+
+      expect(showPopover).toHaveBeenCalledOnce();
+      expect(host).toContainElement(showPopover.mock.contexts[0] as HTMLElement);
+      host.remove();
+    });
+  });
+
+  test("stops following window focus once it unmounts", async () => {
+    const { unmount } = render(ToastContainer);
+    unmount();
+    toast.success("Saved");
+
+    await fireEvent.blur(window);
+    vi.advanceTimersByTime(5000);
+
+    expect(store.toasts).toHaveLength(0);
   });
 
   test("clears the toasts when it unmounts", async () => {

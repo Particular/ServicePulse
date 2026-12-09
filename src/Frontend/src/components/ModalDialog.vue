@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, useTemplateRef } from "vue";
 import type * as CSS from "csstype";
+import { useModalDialog } from "@/composables/modalDialog";
 
 defineProps<{ id: string; title: string; width?: CSS.Property.Width }>();
 const emit = defineEmits<{ close: [] }>();
 
 const ref = useTemplateRef("dialog");
+const container = useTemplateRef("container");
+const { showModal } = useModalDialog();
 const currentFocus = document.activeElement;
 
 function closeDialog() {
@@ -21,8 +24,7 @@ onMounted(() => {
   document.body.className = "modal-open";
   document.addEventListener("keydown", onKeydown);
   /* native dialog showModal captures tab focus */
-  const showModal = ref.value?.showModal?.bind(ref.value);
-  if (showModal) showModal();
+  if (ref.value) showModal(ref.value, container.value ?? ref.value);
 });
 
 onUnmounted(() => {
@@ -38,7 +40,7 @@ onUnmounted(() => {
 <template>
   <dialog class="modal-mask" ref="dialog" @click.self="closeDialog">
     <div class="modal-wrapper">
-      <div :class="`modal-container ${id}-modal`" :style="{ width }" role="dialog" aria-modal="true" :aria-labelledby="`${id}-title`">
+      <div ref="container" :class="`modal-container ${id}-modal`" :style="{ width }" role="dialog" aria-modal="true" :aria-labelledby="`${id}-title`">
         <div class="modal-header">
           <div class="modal-title">
             <h3 :id="`${id}-title`">{{ title }}</h3>
