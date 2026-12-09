@@ -12,6 +12,8 @@ import type { Driver } from "../../../test/driver";
 import * as precondition from "../../../test/preconditions";
 import { mockServer } from "../../../test/mock-server";
 import { categoryLabel } from "@/resources/DataMigration";
+import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
+import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 
 type SetupFactory = Parameters<Driver["setUp"]>[0];
 
@@ -40,6 +42,7 @@ async function pick(day: string) {
 describe("StartCategoryDialog", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    useEnvironmentAndVersionsStore().environment.sc_version = minimumSCVersionForDataMigration;
     useTimestampZone().zone.value = "utc";
   });
 

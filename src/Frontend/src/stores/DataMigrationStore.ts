@@ -2,7 +2,7 @@ import { acceptHMRUpdate, defineStore } from "pinia";
 import { computed, reactive, ref, watch } from "vue";
 import { TYPE } from "vue-toastification";
 import serviceControlClient from "@/components/serviceControlClient";
-import { useIsServiceControlTooOldForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
+import { useIsDataMigrationSupported } from "@/components/datamigration/isDataMigrationSupported";
 import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { ApiRoutes } from "@/composables/apiRoutes";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
@@ -75,8 +75,8 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
 
   const { canCall, canAnyCall, ensureManifestLoaded } = useAllowedRoutes();
   const { zone } = useTimestampZone();
-  const isServiceControlTooOld = useIsServiceControlTooOldForDataMigration();
-  watch(isServiceControlTooOld, () => refresh());
+  const isSupported = useIsDataMigrationSupported();
+  watch(isSupported, () => refresh());
 
   const isLive = computed(() => (availability.value === "available" || availability.value === "unreachable") && response.value !== null && response.value.phase !== "none");
   const isStale = computed(() => availability.value === "unreachable" && response.value !== null);
@@ -199,7 +199,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     if (!isLatest()) {
       return;
     }
-    if (isServiceControlTooOld.value) {
+    if (!isSupported.value) {
       markUnsupported();
       return;
     }

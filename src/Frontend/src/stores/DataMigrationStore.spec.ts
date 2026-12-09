@@ -14,6 +14,7 @@ import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsS
 import { useTimestampZone } from "@/composables/timestampZone";
 import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { categoryLabel, type NormalizedMigrationCategory } from "@/resources/DataMigration";
+import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 
 const mocks = vi.hoisted(() => ({ showToast: vi.fn() }));
 
@@ -59,6 +60,7 @@ function category(store: ReturnType<typeof useDataMigrationStore>, categoryId: s
 describe("DataMigrationStore", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    useEnvironmentAndVersionsStore().environment.sc_version = minimumSCVersionForDataMigration;
     statusRequests = 0;
     mockServer.events.on("request:start", ({ request }) => {
       if (request.method === "GET" && request.url === migrationUrl()) {
@@ -86,7 +88,7 @@ describe("DataMigrationStore", () => {
       expect(store.showDashboardBanner).toBe(false);
     });
 
-    test("a ServiceControl version older than 7.1.0 that loads after a live answer hides the migration", async () => {
+    test("a ServiceControl version that drops below 7.1.0 after a live answer hides the migration", async () => {
       const { store } = await setup(precondition.hasDataMigrationCopying());
       await store.refresh();
       expect(store.showNavItem).toBe(true);
@@ -99,7 +101,7 @@ describe("DataMigrationStore", () => {
       expect(store.showNavItem).toBe(false);
     });
 
-    test("a version older than 7.1.0 that loads while a status request is in flight wins over its answer", async () => {
+    test("a version that drops below 7.1.0 while a status request is in flight wins over its answer", async () => {
       const { store } = await setup(precondition.hasDataMigrationCopying());
       mockServer.events.on("request:start", ({ request }) => {
         if (request.url === migrationUrl()) {
@@ -122,13 +124,15 @@ describe("DataMigrationStore", () => {
       await vi.waitFor(() => expect(store.availability).toBe("available"));
     });
 
-    test("ServiceControl 7.1.0 makes the migration available", async () => {
-      useEnvironmentAndVersionsStore().environment.sc_version = "7.1.0";
+    test("a version that has not loaded yet makes no status request until 7.1.0 arrives", async () => {
+      useEnvironmentAndVersionsStore().environment.sc_version = "";
       const { store } = await setup(precondition.hasDataMigrationCopying());
 
       await store.refresh();
+      expect(statusRequests).toBe(0);
 
-      expect(store.availability).toBe("available");
+      useEnvironmentAndVersionsStore().environment.sc_version = "7.1.0";
+      await vi.waitFor(() => expect(store.availability).toBe("available"));
     });
 
     test("a live phase makes the migration available and polls every 5 seconds", async () => {

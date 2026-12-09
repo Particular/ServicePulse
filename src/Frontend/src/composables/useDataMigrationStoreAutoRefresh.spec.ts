@@ -8,6 +8,8 @@ import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStor
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import * as precondition from "../../test/preconditions";
 import { mockServer } from "../../test/mock-server";
+import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
+import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 
 const migrationUrl = () => `${window.defaultConfig.service_control_url}migration`;
 
@@ -23,6 +25,7 @@ let statusRequests = 0;
 describe("useDataMigrationStoreAutoRefresh", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    useEnvironmentAndVersionsStore().environment.sc_version = minimumSCVersionForDataMigration;
     statusRequests = 0;
     mockServer.events.on("request:start", ({ request }) => {
       if (request.method === "GET" && request.url === migrationUrl()) {

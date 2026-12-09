@@ -12,6 +12,8 @@ import { categoryLabel, normalizeMigrationStatus, type MigrationCategoryStatus, 
 import * as precondition from "../../../test/preconditions";
 import { mockServer } from "../../../test/mock-server";
 import { migrationStatusTemplate } from "../../../test/mocks/data-migration-template";
+import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
+import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 
 const headingId = "category-heading";
 const utc = (iso: string) => formatCopiesFrom(iso, "utc");
@@ -68,6 +70,7 @@ function rowText(label: string) {
 describe("CategoryCopiesFrom", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    useEnvironmentAndVersionsStore().environment.sc_version = minimumSCVersionForDataMigration;
     useTimestampZone().zone.value = "utc";
     const modalDisplay = document.createElement("div");
     modalDisplay.id = "modalDisplay";

@@ -16,6 +16,8 @@ import type { Driver } from "../../test/driver";
 import * as precondition from "../../test/preconditions";
 import { mockServer } from "../../test/mock-server";
 import { migrationStatusTemplate } from "../../test/mocks/data-migration-template";
+import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
+import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 
 vi.mock("@/composables/toast", () => ({
   useShowToast: vi.fn(),
@@ -66,6 +68,7 @@ function withCategory(status: MigrationStatusResponse, categoryId: string, patch
 describe("DataMigrationView", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    useEnvironmentAndVersionsStore().environment.sc_version = minimumSCVersionForDataMigration;
     replace.mockClear();
     useTimestampZone().zone.value = "utc";
     const modalDisplay = document.createElement("div");

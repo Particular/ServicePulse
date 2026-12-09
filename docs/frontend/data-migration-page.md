@@ -29,7 +29,7 @@ An administrator controls each background category on its own row: Start, Pause,
 | 200 with a phase other than `none`, including `finished` until the user marks it complete | `available` | Shown | Shown | The migration | 5 s, 60 s once finished |
 | 200 with phase `none`, which includes a migration that was marked complete | `not-applicable` | Hidden | Hidden | Redirects to the root | 60 s |
 | 501, from a primary that stores data in RavenDB | `not-applicable` | Hidden | Hidden | Redirects to the root | 60 s |
-| No request: the primary reports a version older than 7.1.0 in `X-Particular-Version` | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
+| No request: the primary reports a version older than 7.1.0 in `X-Particular-Version`, or its version has not loaded yet | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
 | 404, from a ServiceControl without the API | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
 | No request: the manifest lists none of the migration routes | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
 | 403, or no request because the manifest denies `GET /api/migration` and lists another migration route | `forbidden` | Hidden | Hidden | An access-denied message | Stopped |
@@ -685,7 +685,7 @@ Use `docs/frontend/testing-basics.md` for shared troubleshooting.
 
 ### The nav item or the banner is missing
 
-1. Check the `X-Particular-Version` header on the primary's root answer. A version older than 7.1.0 hides both.
+1. Check the `X-Particular-Version` header on the primary's root answer. A version older than 7.1.0, or one that has not loaded, hides both.
 2. Check the answer to `GET /api/migration` in the browser's network panel.
 3. Compare it with the availability table: phase `none`, 501, 404 and 403 hide both.
 4. Check the manifest for `GET /api/migration`. A denied route hides both and stops the poll. A manifest without any migration route hides both and reports an older ServiceControl.
