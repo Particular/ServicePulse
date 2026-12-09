@@ -4,7 +4,8 @@ import { fireEvent, waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
 import ChangeCopiesFromDialog from "@/components/datamigration/ChangeCopiesFromDialog.vue";
 import { startOfDay, unchangedDraftLine } from "@/components/datamigration/copiesFrom";
-import { formatCopiesFrom, formatInstant } from "@/composables/migrationDateFormat";
+import { formatCopiesFrom } from "@/composables/migrationDateFormat";
+import { useDateFormatter } from "@/composables/dateFormatter";
 import { copiesFromUnknownOutcomeText, useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import type { Driver } from "../../../test/driver";
@@ -204,7 +205,12 @@ describe("ChangeCopiesFromDialog", () => {
     const { requests, user } = await openDialog([precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCopiesFromChanges()]);
 
     await pick("2026-11-12");
-    expect(screen.getByText(`That is ${formatInstant("2026-11-12T00:00:00Z", "local")} local time, ${formatInstant("2026-11-12T00:00:00Z", "utc")} UTC.`, { exact: false })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `That is ${useDateFormatter().formatDate("2026-11-12T00:00:00Z", { showLocalTime: true, showUtcTime: false })} local time, ${useDateFormatter().formatDate("2026-11-12T00:00:00Z", { showLocalTime: false, showUtcTime: true })} UTC.`,
+        { exact: false }
+      )
+    ).toBeInTheDocument();
     await user.click(primary());
 
     await waitFor(() => expect(requests).toEqual([{ categoryId: archived, body: { copies_from: "2026-11-12T00:00:00Z" } }]));

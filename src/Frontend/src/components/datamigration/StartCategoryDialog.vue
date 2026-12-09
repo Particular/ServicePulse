@@ -5,7 +5,8 @@ import ActionButton from "@/components/ActionButton.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { dayOf, instantToSend, validateDay, zoneLabel } from "@/components/datamigration/copiesFrom";
-import { formatCopiesFrom, formatDay, formatInstant } from "@/composables/migrationDateFormat";
+import { formatCopiesFrom, formatDay } from "@/composables/migrationDateFormat";
+import { useDateFormatter } from "@/composables/dateFormatter";
 
 const props = defineProps<{
   categoryId: string;
@@ -16,6 +17,7 @@ const emit = defineEmits<{ close: []; started: [] }>();
 
 const store = useDataMigrationStore();
 const { zone } = useTimestampZone();
+const { formatDate } = useDateFormatter();
 
 const category = computed(() => store.response?.categories.find((row) => row.category_id === props.categoryId));
 const range = computed(() => category.value?.copy_range ?? null);
@@ -139,7 +141,7 @@ onMounted(async () => {
             </p>
             <p v-if="maxDay" id="start-copies-from-latest-hint" class="form-text">Latest date: {{ formatDay(maxDay) }}, when ServiceControl first opened on SQL.</p>
             <p v-if="picked" id="start-copies-from-instant-hint" class="form-text">
-              That is {{ formatInstant(picked.instant, "local") }} local time, {{ formatInstant(picked.instant, "utc") }} UTC.
+              That is {{ formatDate(picked.instant, { showLocalTime: true, showUtcTime: false }) }} local time, {{ formatDate(picked.instant, { showLocalTime: false, showUtcTime: true }) }} UTC.
               <template v-if="picked.clamped">Rows from earlier that day are past the retention period, so the copy starts at {{ formatCopiesFrom(picked.instant, zone) }}.</template>
             </p>
           </div>

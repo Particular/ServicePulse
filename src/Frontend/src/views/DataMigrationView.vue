@@ -12,10 +12,11 @@ import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatInstant } from "@/composables/migrationDateFormat";
+import { useDateFormatter } from "@/composables/dateFormatter";
 
 const { store } = useDataMigrationStoreAutoRefresh();
 const { zone } = useTimestampZone();
+const { formatDate } = useDateFormatter();
 const router = useRouter();
 
 const noMigration = computed(() => store.availability === "not-applicable" || store.response?.phase === "none");
@@ -55,7 +56,9 @@ const categoriesSummary = computed(() => {
     .filter(Boolean)
     .join(", ");
 });
-const staleText = computed(() => (store.isStale && store.lastLoadedAt ? `ServiceControl did not answer. Showing the last known state, loaded ${formatInstant(store.lastLoadedAt, zone.value)}.` : ""));
+const staleText = computed(() =>
+  store.isStale && store.lastLoadedAt ? `ServiceControl did not answer. Showing the last known state, loaded ${formatDate(store.lastLoadedAt, { showLocalTime: zone.value === "local", showUtcTime: zone.value === "utc" })}.` : ""
+);
 </script>
 
 <template>

@@ -4,7 +4,8 @@ import { fireEvent, waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
 import StartCategoryDialog from "@/components/datamigration/StartCategoryDialog.vue";
 import { startOfDay } from "@/components/datamigration/copiesFrom";
-import { formatCopiesFrom, formatDay, formatInstant } from "@/composables/migrationDateFormat";
+import { formatCopiesFrom, formatDay } from "@/composables/migrationDateFormat";
+import { useDateFormatter } from "@/composables/dateFormatter";
 import { startForbiddenText, startUnknownOutcomeText, useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import type { Driver } from "../../../test/driver";
@@ -75,7 +76,12 @@ describe("StartCategoryDialog", () => {
     await pick("2026-11-10");
 
     expect(whatHappens()).toContain(`Event log copies rows from ${utc("2026-11-10T00:00:00Z")} to the newest, starting with the newest rows. Older rows are not copied.`);
-    expect(screen.getByText(`That is ${formatInstant("2026-11-10T00:00:00Z", "local")} local time, ${formatInstant("2026-11-10T00:00:00Z", "utc")} UTC.`, { exact: false })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `That is ${useDateFormatter().formatDate("2026-11-10T00:00:00Z", { showLocalTime: true, showUtcTime: false })} local time, ${useDateFormatter().formatDate("2026-11-10T00:00:00Z", { showLocalTime: false, showUtcTime: true })} UTC.`,
+        { exact: false }
+      )
+    ).toBeInTheDocument();
     await user.click(primary());
 
     await waitFor(() => expect(requests).toEqual([{ action: "start", categoryId: eventLog, body: { copies_from: "2026-11-10T00:00:00Z" } }]));

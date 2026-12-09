@@ -1,17 +1,17 @@
+import dayjs from "@/utils/dayjs";
+import { useDateFormatter } from "./dateFormatter";
 import type { TimestampZone } from "./timestampZone";
 
+const { formatDate } = useDateFormatter();
+const dateOnly = "dddd, LL";
+
 export function formatCopiesFrom(iso: string, zone: TimestampZone) {
-  const date = new Date(iso);
-  const timeZone = zone === "utc" ? "UTC" : undefined;
-  const midnight = zone === "utc" ? date.getUTCHours() + date.getUTCMinutes() + date.getUTCSeconds() === 0 : date.getHours() + date.getMinutes() + date.getSeconds() === 0;
+  const instant = zone === "utc" ? dayjs.utc(iso) : dayjs.utc(iso).local();
+  const midnight = instant.hour() + instant.minute() + instant.second() === 0;
 
-  return new Intl.DateTimeFormat(undefined, midnight ? { dateStyle: "medium", timeZone } : { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
-}
-
-export function formatInstant(iso: string, zone: TimestampZone) {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: zone === "utc" ? "UTC" : undefined }).format(new Date(iso));
+  return formatDate(iso, { showLocalTime: zone === "local", showUtcTime: zone === "utc", format: midnight ? dateOnly : undefined });
 }
 
 export function formatDay(day: string) {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  return formatDate(`${day}T00:00:00Z`, { showLocalTime: false, showUtcTime: true, format: dateOnly });
 }

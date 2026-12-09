@@ -279,7 +279,7 @@ The copy walks each background category from the newest row to the oldest, and n
 
 The section is a `<dl>` with a "Copies from" row. The row passes `show-progress="false"`, so the "Progress" sentence below shows in the row's Details instead. Each date is a `<time datetime>` whose tooltip shows both zones. At phone width each label stacks above its value, and the button wraps below the date.
 
-In the tables below, `{date}` is `formatCopiesFrom(iso, zone)`: the medium date style, plus the short time when the instant is not midnight in the active zone, such as "1 Oct 2026" or "4 Nov 2026, 01:12".
+In the tables below, `{date}` is `formatCopiesFrom(iso, zone)`: the app's default `formatDate` format in the active zone, without the time when the instant is midnight in that zone, such as "Thursday, October 1, 2026" or "Wednesday, November 4, 2026 1:12 AM".
 
 "Copies from" row:
 
@@ -587,7 +587,7 @@ A check against a real ServiceControl needs a Debug build started with `SERVICEC
 |------|------|-------------|
 | `src/Frontend/src/stores/DataMigrationStore.spec.ts` | Component/unit | Availability, severity, poll intervals, the category order, the counts over all categories, the records line, category actions, cancel, acknowledge and their toasts, the start results, the PUT and its results, percentage, time left and `isLastOutstanding` |
 | `src/Frontend/src/components/datamigration/copiesFrom.spec.ts` | Unit | Days and instants per zone, the clamp to `earliest`, direction, validation, the row texts, the lock sentences and the "What happens" lines |
-| `src/Frontend/src/composables/migrationDateFormat.spec.ts` | Unit | `formatCopiesFrom` in UTC and local time |
+| `src/Frontend/src/composables/migrationDateFormat.spec.ts` | Unit | `formatCopiesFrom` in UTC and local time, and `formatDay` |
 | `src/Frontend/src/resources/DataMigration.spec.ts` | Unit | Category labels and percentages |
 | `src/Frontend/src/components/datamigration/migrationText.spec.ts` | Unit | The not-copyable notes and the phase sentences |
 | `src/Frontend/src/components/datamigration/CategoryCopiesFrom.spec.ts` | Component | Row texts, including a category not started or abandoned before it started, the sentences in place of the button, and focus to the heading |
@@ -661,7 +661,7 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/components/datamigration/CategoryCopiesFrom.vue` | The copy dates section of a row |
 | `src/Frontend/src/components/datamigration/ChangeCopiesFromDialog.vue` | The dialog that changes a date |
 | `src/Frontend/src/components/datamigration/copiesFrom.ts` | Date, zone, direction, validation, row texts, lock sentences and "What happens" helpers |
-| `src/Frontend/src/composables/migrationDateFormat.ts` | `formatCopiesFrom`, `formatInstant` and `formatDay`, which the store and the components share |
+| `src/Frontend/src/composables/migrationDateFormat.ts` | `formatCopiesFrom` and `formatDay`, which the store and the components share |
 | `src/Frontend/src/components/datamigration/DataMigrationMenuItem.vue` | The nav item and its severity mark |
 | `src/Frontend/src/components/datamigration/DataMigrationBanner.vue` | The Dashboard banner |
 | `src/Frontend/src/stores/DataMigrationStore.ts` | Availability, severity, poll interval, permissions and actions |

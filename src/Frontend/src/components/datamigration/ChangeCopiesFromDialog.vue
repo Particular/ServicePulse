@@ -6,7 +6,7 @@ import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { useDateFormatter } from "@/composables/dateFormatter";
 import { boundKey, changedUnderneathText, currentStateParts, dayOf, evaluateCopiesFromDraft, lockSentence, storedDay, storedMode, zoneLabel, type CategoryWithCopyRange, type CopiesFromMode } from "@/components/datamigration/copiesFrom";
-import { formatCopiesFrom, formatDay, formatInstant } from "@/composables/migrationDateFormat";
+import { formatCopiesFrom, formatDay } from "@/composables/migrationDateFormat";
 
 const props = defineProps<{
   categoryId: string;
@@ -17,7 +17,7 @@ const emit = defineEmits<{ close: []; changed: [] }>();
 
 const store = useDataMigrationStore();
 const { zone } = useTimestampZone();
-const { formatDateTooltip } = useDateFormatter();
+const { formatDate, formatDateTooltip } = useDateFormatter();
 
 const category = computed(() => store.response?.categories.find((row) => row.category_id === props.categoryId));
 const withRange = computed(() => (category.value?.copy_range ? (category.value as CategoryWithCopyRange) : null));
@@ -173,7 +173,7 @@ onMounted(async () => {
               </p>
               <p v-if="maxDay" id="copies-from-latest-hint" class="form-text">Latest date: {{ formatDay(maxDay) }}, when ServiceControl first opened on SQL.</p>
               <p v-if="sentInstant" id="copies-from-instant-hint" class="form-text">
-                That is {{ formatInstant(sentInstant, "local") }} local time, {{ formatInstant(sentInstant, "utc") }} UTC.
+                That is {{ formatDate(sentInstant, { showLocalTime: true, showUtcTime: false }) }} local time, {{ formatDate(sentInstant, { showLocalTime: false, showUtcTime: true }) }} UTC.
                 <template v-if="draft?.clamped">Rows from earlier that day are past the retention period, so the copy starts at {{ formatCopiesFrom(sentInstant, zone) }}.</template>
               </p>
             </div>
