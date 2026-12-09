@@ -2,65 +2,35 @@
   margin-bottom: 0;
 }
 
-.toast-message a.btn:hover {
-  opacity: 0.85;
-  text-decoration: none;
-}
-
-.toast-message a {
-  color: #000080;
-}
-
-.toast-message a:hover {
-  color: #000080;
+.toast-message a:not(.btn) {
+  color: inherit;
   text-decoration: underline;
 }
 
-.toast-message a.btn.btn-light {
-  margin-top: 16px;
-  margin-left: 10px;
-  color: #000;
-  border: 1px solid #000;
-  background-color: rgba(0, 0, 0, 0);
+.toast-message a.btn {
+  margin-top: 10px;
+  margin-right: 8px;
+  padding: 4px 12px;
+  font-size: 13px;
+  color: var(--toast-action-color);
+  background-color: transparent;
+  border: 1px solid var(--toast-action-border);
 }
 
-.toast-message a.btn.btn-light:hover {
-  background-color: rgba(0, 0, 0, 0.1);
+.toast-message a.btn:hover {
+  color: var(--toast-action-color);
+  background-color: var(--toast-action-hover-bg);
   text-decoration: none;
 }
 
 .toast-message a.btn.btn-warning {
-  margin-top: 16px;
-  color: #f3bc52;
-  border: 1px solid #000;
-  background-color: rgba(0, 0, 0, 1);
+  color: var(--toast-action-primary-color);
+  background-color: var(--toast-accent);
+  border-color: var(--toast-accent);
 }
 
-.toast-message a.btn.btn-error {
-  margin-top: 16px;
-  color: #ce4844;
-  border: 1px solid #000;
-  background-color: rgba(0, 0, 0, 1);
-}
-
-.toast-error a.btn.btn-default {
-  color: #bd362f;
-  padding-right: 20px;
-  padding-left: 20px;
-  border: none;
-  margin-top: 16px;
-}
-
-.toast-message a.btn.btn-info {
-  margin-top: 16px;
-  color: #1b809e;
-  border: 1px solid #000;
-  background-color: rgba(0, 0, 0, 1);
-}
-
-.toast-message a.btn.btn-success {
-  margin-top: 16px;
-  color: #00c468;
-  border: 1px solid #000;
-  background-color: rgba(0, 0, 0, 1);
+.toast-message a.btn.btn-warning:hover {
+  color: var(--toast-action-primary-color);
+  background-color: var(--toast-accent);
+  opacity: 0.9;
 }
