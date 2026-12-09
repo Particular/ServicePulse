@@ -430,20 +430,31 @@ describe("DataMigrationStore", () => {
         return store.orderedCategories.map((entry) => entry.category_id);
       }
 
-      test("puts Failed first, then Copying, Waiting, Paused, Not started, and settled rows last", async () => {
+      test("puts Failed first, then Copying, the other in-progress rows, and settled rows last", async () => {
         const order = await orderOf(
           row("Done", "done", { settled: "2026-11-18T02:00:00Z" }),
           row("NotStarted", "notStarted"),
           row("Paused", "paused", { started: "2026-11-18T01:00:00Z" }),
+          row("Failed", "failed", { started: "2026-11-18T01:00:00Z" }),
           row("Waiting", "waiting", { started: "2026-11-18T03:00:00Z" }),
-          row("Copying", "copying", { started: "2026-11-18T01:00:00Z" }),
-          row("Failed", "failed", { started: "2026-11-18T01:00:00Z" })
+          row("Copying", "copying", { started: "2026-11-18T01:00:00Z" })
         );
 
-        expect(order).toEqual(["Failed", "Copying", "Waiting", "Paused", "NotStarted", "Done"]);
+        expect(order).toEqual(["Failed", "Copying", "NotStarted", "Paused", "Waiting", "Done"]);
       });
 
-      test("ranks a state this version does not know with the active rows, before Done and Abandoned", async () => {
+      test("keeps the other in-progress rows in server order whatever their state or start time", async () => {
+        const order = await orderOf(
+          row("Waiting", "waiting", { started: "2026-11-18T01:00:00Z" }),
+          row("NoStart", "notStarted"),
+          row("Copying", "copying", { started: "2026-11-18T03:00:00Z" }),
+          row("Paused", "paused", { started: "2026-11-18T02:00:00Z" })
+        );
+
+        expect(order).toEqual(["Copying", "Waiting", "NoStart", "Paused"]);
+      });
+
+      test("ranks a state this version does not know with the in-progress rows, before Done and Abandoned", async () => {
         const order = await orderOf(
           row("Done", "done", { settled: "2026-11-18T02:00:00Z" }),
           row("Abandoned", "abandoned", { settled: "2026-11-18T01:00:00Z" }),
@@ -452,19 +463,6 @@ describe("DataMigrationStore", () => {
         );
 
         expect(order).toEqual(["Copying", "Unknown", "Done", "Abandoned"]);
-      });
-
-      test("orders a group by start time, newest first, with rows without one last and then by server order", async () => {
-        const order = await orderOf(
-          row("NoStartA", "copying"),
-          row("Old", "copying", { started: "2026-11-18T01:00:00Z" }),
-          row("New", "copying", { started: "2026-11-18T03:00:00Z" }),
-          row("NoStartB", "copying"),
-          row("SameA", "copying", { started: "2026-11-18T02:00:00Z" }),
-          row("SameB", "copying", { started: "2026-11-18T02:00:00Z" })
-        );
-
-        expect(order).toEqual(["New", "SameA", "SameB", "Old", "NoStartA", "NoStartB"]);
       });
 
       test("puts Done and Abandoned together by settled time, newest first", async () => {

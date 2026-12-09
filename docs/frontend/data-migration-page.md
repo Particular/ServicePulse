@@ -148,16 +148,14 @@ The copier copies one background category at a time. ServiceControl reports `ope
 
 #### Order
 
-The list orders rows by state, then by time:
+The list has four groups:
 
 1. Failed
 2. Copying
-3. Waiting
-4. Paused
-5. Not started, and any state this version does not know
-6. Done and Abandoned together
+3. The other in-progress rows: Waiting, Paused, Not started, and any state this version does not know
+4. Done and Abandoned together
 
-Rows in the first five groups sort by `started_at`, newest first, with rows without one last. Done and Abandoned rows sort by `settled_at`, newest first, so the oldest Done category is at the bottom. Rows that tie keep the server order. `DataMigrationStore.orderedCategories` holds the order, so a poll that changes a state moves the row.
+Rows in the first three groups keep the server order, whatever their state or start time. The copier works on one category at a time, so a row moves only when the copier moves to another category, or when the row fails, settles or reopens, and the move happens with the badge change. Done and Abandoned rows sort by `settled_at`, newest first, so the oldest Done category is at the bottom. Rows that tie keep the server order. `DataMigrationStore.orderedCategories` holds the order.
 
 The list is a `TransitionGroup` named `category-reorder`. A row that changes position slides to its new place over `--sp-motion-duration`. Rows that appear or disappear do not animate.
 

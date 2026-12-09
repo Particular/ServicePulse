@@ -415,23 +415,20 @@ function countState(categories: NormalizedMigrationCategory[], state: Normalized
   return categories.filter((category) => category.operator_state === state).length;
 }
 
-const settledRank = 5;
+const settledRank = 3;
 
+// Only the copying row leaves the server order among in-progress rows, so the list moves once per copier turn, not on every poll
 function orderRank(category: NormalizedMigrationCategory) {
   switch (category.operator_state) {
     case "failed":
       return 0;
     case "copying":
       return 1;
-    case "waiting":
-      return 2;
-    case "paused":
-      return 3;
     case "done":
     case "abandoned":
       return settledRank;
     default:
-      return 4;
+      return 2;
   }
 }
 
@@ -450,7 +447,7 @@ function orderCategories(categories: NormalizedMigrationCategory[]) {
       if (byRank !== 0) {
         return byRank;
       }
-      const byTime = first.rank === settledRank ? newestFirst(first.category.settled_at, second.category.settled_at) : newestFirst(first.category.started_at, second.category.started_at);
+      const byTime = first.rank === settledRank ? newestFirst(first.category.settled_at, second.category.settled_at) : 0;
       return byTime !== 0 ? byTime : first.index - second.index;
     })
     .map((entry) => entry.category);
