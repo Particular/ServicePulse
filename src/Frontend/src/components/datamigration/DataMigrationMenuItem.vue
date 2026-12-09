@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
-import { computed } from "vue";
+import { computed, useId } from "vue";
 import { storeToRefs } from "pinia";
 import { faDatabase } from "@fortawesome/free-solid-svg-icons";
 import FAIcon from "@/components/FAIcon.vue";
-import ExclamationMark from "@/components/ExclamationMark.vue";
+import MenuItemWarning from "@/components/MenuItemWarning.vue";
 import routeLinks from "@/router/routeLinks";
 import { WarningLevel } from "@/components/WarningLevel";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
@@ -47,22 +47,13 @@ const state = computed(() => {
   }
 });
 
-const tooltip = computed(() => `Data migration: ${state.value}`);
+const stateId = useId();
 </script>
 
 <template>
-  <RouterLink aria-describedby="data-migration-menu-state" :to="routeLinks.dataMigration">
+  <RouterLink :aria-describedby="stateId" :to="routeLinks.dataMigration">
     <FAIcon :icon="faDatabase" />
     <span class="side-bar-label">Data migration</span>
-    <span title="" class="tooltip-target" v-tippy="tooltip">
-      <ExclamationMark :type="warningLevel" v-if="warningLevel !== WarningLevel.None" />
-    </span>
-    <span id="data-migration-menu-state" hidden>{{ state }}</span>
+    <MenuItemWarning :description-id="stateId" :level="warningLevel" label="Data migration" :state="state" />
   </RouterLink>
 </template>
-
-<style scoped>
-.tooltip-target {
-  display: inline-flex;
-}
-</style>

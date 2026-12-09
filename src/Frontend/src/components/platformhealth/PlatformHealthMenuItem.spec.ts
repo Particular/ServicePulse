@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@component-test-utils";
-import { RouterLinkStub } from "@vue/test-utils";
+import { defineComponent, h } from "vue";
 import PlatformHealthMenuItem from "@/components/platformhealth/PlatformHealthMenuItem.vue";
 
 const store = vi.hoisted(() => ({
@@ -13,6 +13,13 @@ vi.mock("@/composables/usePlatformHealthStoreAutoRefresh", () => ({
     store,
   }),
 }));
+
+const RouterLinkAnchor = defineComponent({
+  props: { to: { type: String, required: true } },
+  setup(props, { slots }) {
+    return () => h("a", { href: props.to }, slots.default?.());
+  },
+});
 
 describe("PlatformHealthMenuItem", () => {
   test("shows a no-issues tooltip when there are no issues", () => {
@@ -66,6 +73,17 @@ describe("PlatformHealthMenuItem", () => {
     expect(tooltipTarget).toHaveAttribute("data-tooltip", "Platform health: Action required. One or more platform instances are unavailable.");
     expect(container.querySelector(".danger")).not.toBeNull();
   });
+
+  test("describes the state in text so the mark has an accessible equivalent", () => {
+    store.severity = "warning";
+    store.outdatedOnly = false;
+
+    renderMenuItem();
+
+    const link = screen.getByRole("link", { name: "Platform health" });
+
+    expect(link).toHaveAccessibleDescription("Attention needed. One or more platform instances are degraded.");
+  });
 });
 
 function renderMenuItem() {
@@ -82,7 +100,7 @@ function renderMenuItem() {
         },
       },
       stubs: {
-        RouterLink: RouterLinkStub,
+        RouterLink: RouterLinkAnchor,
       },
     },
   });
