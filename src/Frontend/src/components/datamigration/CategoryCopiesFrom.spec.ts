@@ -10,7 +10,6 @@ import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { categoryLabel, normalizeMigrationStatus, type MigrationCategoryStatus, type MigrationCopyRange, type MigrationStatusResponse, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";
 import * as precondition from "../../../test/preconditions";
-import { mockServer } from "../../../test/mock-server";
 import { migrationStatusTemplate } from "../../../test/mocks/data-migration-template";
 import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
@@ -78,7 +77,6 @@ describe("CategoryCopiesFrom", () => {
   });
 
   afterEach(() => {
-    mockServer.resetHandlers();
     useTimestampZone().zone.value = "local";
     document.getElementById("modalDisplay")?.remove();
   });

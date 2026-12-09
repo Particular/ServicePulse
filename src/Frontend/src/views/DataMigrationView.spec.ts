@@ -14,7 +14,6 @@ import { normalizeRouteKey } from "@/composables/routeMatching";
 import { normalizeMigrationStatus, type MigrationStatusResponse } from "@/resources/DataMigration";
 import type { Driver } from "../../test/driver";
 import * as precondition from "../../test/preconditions";
-import { mockServer } from "../../test/mock-server";
 import { migrationStatusTemplate } from "../../test/mocks/data-migration-template";
 import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
@@ -77,7 +76,6 @@ describe("DataMigrationView", () => {
   });
 
   afterEach(() => {
-    mockServer.resetHandlers();
     useTimestampZone().zone.value = "local";
     document.getElementById("modalDisplay")?.remove();
   });

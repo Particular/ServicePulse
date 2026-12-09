@@ -63,7 +63,6 @@ describe("DataMigrationStore", () => {
 
   afterEach(() => {
     mockServer.events.removeAllListeners();
-    mockServer.resetHandlers();
     useTimestampZone().zone.value = "local";
   });
 

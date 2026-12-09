@@ -37,7 +37,6 @@ describe("useDataMigrationStoreAutoRefresh", () => {
   afterEach(() => {
     vi.useRealTimers();
     mockServer.events.removeAllListeners();
-    mockServer.resetHandlers();
   });
 
   test("a consumer loads the migration without the side bar being mounted", async () => {

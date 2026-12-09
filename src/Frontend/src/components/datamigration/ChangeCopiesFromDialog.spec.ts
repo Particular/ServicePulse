@@ -11,7 +11,6 @@ import { copiesFromUnknownOutcomeText, useDataMigrationStore } from "@/stores/Da
 import { useTimestampZone } from "@/composables/timestampZone";
 import type { Driver } from "../../../test/driver";
 import * as precondition from "../../../test/preconditions";
-import { mockServer } from "../../../test/mock-server";
 import { categoryLabel } from "@/resources/DataMigration";
 import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
@@ -56,7 +55,6 @@ describe("ChangeCopiesFromDialog", () => {
   });
 
   afterEach(() => {
-    mockServer.resetHandlers();
     useTimestampZone().zone.value = "local";
   });
 
