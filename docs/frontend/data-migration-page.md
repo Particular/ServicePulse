@@ -235,7 +235,7 @@ What each button does:
 
 After a successful action, focus moves to the row heading, because the button that was used unmounts. After a failure, focus returns to the button when it is still there and enabled, and moves to the heading otherwise. Closing the start dialog without starting returns focus to Start.
 
-The store posts to `migration/categories/{categoryId}/{action}`, with the id URL-encoded, treats any 2xx as success, and refreshes. It keeps no optimistic state. Every action of the store (the five category actions, `startFrom`, Cancel and acknowledge) returns `{ ok: true }` or `{ ok: false, status, reason }`, where `status` is null after a network error and `reason` is null after a 403; the store shows the toasts below itself, so callers use the result only to place focus and to show a refusal inside a dialog. The store tracks every running request by action and category, so requests that overlap do not clear each other, and `isInFlight(action, categoryId)` puts that button in its `loading` state until its own request returns.
+The store sends each request through `dataMigrationClient`, which posts to `migration/categories/{categoryId}/{action}` with the id URL-encoded. The store treats any 2xx as success and refreshes. It keeps no optimistic state. Every action of the store (the five category actions, `startFrom`, Cancel and acknowledge) returns `{ ok: true }` or `{ ok: false, status, reason }`, where `status` is null after a network error and `reason` is null after a 403. The store shows no toasts. The component that started the action shows the toasts below from that result, uses it to place focus, and shows a refusal inside a dialog. `showActionFailure` in `migrationToasts.ts` maps a failed result to its toast, so `CategoryRow`, `CancelMigrationSection` and `AcknowledgeMigrationSection` show the same failure toasts. The store tracks every running request by action and category, so requests that overlap do not clear each other, and `isInFlight(action, categoryId)` puts that button in its `loading` state until its own request returns.
 
 - A successful Abandon shows the success toast "Category abandoned" with "{label} is abandoned. The rows it copied stay in SQL." Start, Pause, Resume and Retry show no toast, because the row shows the new state.
 - A successful Cancel shows the success toast "Migration cancelled".
@@ -422,7 +422,7 @@ Two administrators can change the same date, and the last write wins. ServicePul
 
 `DataMigrationStore.changeCopiesFrom(categoryId, copiesFrom)` sends the PUT with `{ copies_from }` and tracks it as in flight under `isInFlight("copiesFrom", categoryId)` until it returns. It keeps no optimistic state.
 
-A 200 refreshes the status. For `changed`, the store shows a success toast titled "Copy date changed", and `unchanged` shows none. The dialog closes, and focus returns to the button, or moves to the row heading when the button is gone. The toast message depends on the change:
+A 200 refreshes the status. For `changed`, the dialog shows a success toast titled "Copy date changed", and `unchanged` shows none. `copiesFromChangedMessage` builds the message from the category before the PUT and after the refresh. The dialog closes, and focus returns to the button, or moves to the row heading when the button is gone. The toast message depends on the change:
 
 | Change | Message |
 |--------|---------|
@@ -585,14 +585,15 @@ A check against a real ServiceControl needs a Debug build started with `SERVICEC
 
 | File | Type | Description |
 |------|------|-------------|
-| `src/Frontend/src/stores/DataMigrationStore.spec.ts` | Component/unit | Availability, severity, poll intervals, the category order, the counts over all categories, the records line, category actions, cancel, acknowledge and their toasts, the start results, the PUT and its results, percentage, time left and `isLastOutstanding` |
-| `src/Frontend/src/components/datamigration/copiesFrom.spec.ts` | Unit | Days and instants per zone, the clamp to `earliest`, direction, validation, the row texts, the lock sentences and the "What happens" lines |
+| `src/Frontend/src/stores/DataMigrationStore.spec.ts` | Component/unit | Availability, severity, poll intervals, the category order, the counts over all categories, the records line, category actions, cancel, acknowledge and their results, the start results, the PUT and its results, percentage, time left and `isLastOutstanding` |
+| `src/Frontend/src/components/datamigration/migrationToasts.spec.ts` | Unit | The failure toast for each status, and none for a 403 |
+| `src/Frontend/src/components/datamigration/copiesFrom.spec.ts` | Unit | Days and instants per zone, the clamp to `earliest`, direction, validation, the row texts, the lock sentences, the "What happens" lines and the changed-date toast message |
 | `src/Frontend/src/composables/migrationDateFormat.spec.ts` | Unit | `formatCopiesFrom` in UTC and local time, and `formatDay` |
 | `src/Frontend/src/resources/DataMigration.spec.ts` | Unit | Category labels and percentages |
 | `src/Frontend/src/components/datamigration/migrationText.spec.ts` | Unit | The not-copyable notes and the phase sentences |
 | `src/Frontend/src/components/datamigration/CategoryCopiesFrom.spec.ts` | Component | Row texts, including a category not started or abandoned before it started, the sentences in place of the button, and focus to the heading |
 | `src/Frontend/src/components/datamigration/StartCategoryDialog.spec.ts` | Component | The default day, bounds, the lines, the sent date, refusals, the locked state and closing |
-| `src/Frontend/src/components/datamigration/ChangeCopiesFromDialog.spec.ts` | Component | Focus, bounds, the unedited draft, the lines and labels, the sent instant, errors and the changed-underneath line |
+| `src/Frontend/src/components/datamigration/ChangeCopiesFromDialog.spec.ts` | Component | Focus, bounds, the unedited draft, the lines and labels, the sent instant, errors, the changed-underneath line and the changed-date toast |
 | `src/Frontend/src/components/datamigration/DataMigrationMenuItem.spec.ts` | Component | Visibility, marks and the hidden state text |
 | `src/Frontend/src/components/datamigration/DataMigrationBanner.spec.ts` | Component | Copy and severity per state, the link and the hidden states |
 | `src/Frontend/src/views/DataMigrationView.spec.ts` | Component | Availability states, the stale-data line, the overview per phase, the one list and its order, required rows, the counts and the records line, progress ARIA, the percentage and time left rules, category actions and their permissions, the abandon, cancel and acknowledge confirmations, and focus after an action |
@@ -660,11 +661,13 @@ npx vitest run test/specs/datamigration
 | `src/Frontend/src/components/datamigration/migrationText.ts` | State labels, phase sentences and the not-copyable notes |
 | `src/Frontend/src/components/datamigration/CategoryCopiesFrom.vue` | The copy dates section of a row |
 | `src/Frontend/src/components/datamigration/ChangeCopiesFromDialog.vue` | The dialog that changes a date |
-| `src/Frontend/src/components/datamigration/copiesFrom.ts` | Date, zone, direction, validation, row texts, lock sentences and "What happens" helpers |
-| `src/Frontend/src/composables/migrationDateFormat.ts` | `formatCopiesFrom` and `formatDay`, which the store and the components share |
+| `src/Frontend/src/components/datamigration/copiesFrom.ts` | Date, zone, direction, validation, row texts, lock sentences, "What happens" helpers and the changed-date message |
+| `src/Frontend/src/composables/migrationDateFormat.ts` | `formatCopiesFrom` and `formatDay`, which the components share |
 | `src/Frontend/src/components/datamigration/DataMigrationMenuItem.vue` | The nav item and its severity mark |
 | `src/Frontend/src/components/datamigration/DataMigrationBanner.vue` | The Dashboard banner |
 | `src/Frontend/src/stores/DataMigrationStore.ts` | Availability, severity, poll interval, permissions and actions |
+| `src/Frontend/src/components/datamigration/dataMigrationClient.ts` | The ServiceControl routes the store calls |
+| `src/Frontend/src/components/datamigration/migrationToasts.ts` | The failure toast for a category action, Cancel or acknowledge |
 | `src/Frontend/src/components/datamigration/isDataMigrationSupported.ts` | The minimum ServiceControl version and the check against it |
 | `src/Frontend/src/resources/DataMigration.ts` | Wire types, normalization, category labels and percentages |
 | `src/Frontend/src/composables/useDataMigrationStoreAutoRefresh.ts` | The shared poll that each consumer calls, and its interval |

@@ -3,7 +3,10 @@ import { nextTick, ref, useTemplateRef } from "vue";
 import ActionButton from "@/components/ActionButton.vue";
 import InlineConfirm from "@/components/InlineConfirm.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
+import { TYPE } from "vue-toastification";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+import { useShowToast } from "@/composables/toast";
+import { showActionFailure } from "@/components/datamigration/migrationToasts";
 
 const store = useDataMigrationStore();
 const confirming = ref(false);
@@ -16,11 +19,13 @@ async function backOut() {
 }
 
 async function confirmAcknowledge() {
-  const { ok: succeeded } = await store.acknowledge();
-  if (!succeeded) {
+  const result = await store.acknowledge();
+  if (!result.ok) {
+    showActionFailure("Could not mark the migration complete", result);
     await backOut();
     return;
   }
+  useShowToast(TYPE.SUCCESS, "Migration marked complete", "The Data migration page and its nav item are removed.");
   confirming.value = false;
 }
 </script>

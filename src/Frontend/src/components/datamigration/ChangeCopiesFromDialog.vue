@@ -5,7 +5,22 @@ import ActionButton from "@/components/ActionButton.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { useDateFormatter } from "@/composables/dateFormatter";
-import { boundKey, changedUnderneathText, currentStateParts, dayOf, evaluateCopiesFromDraft, lockSentence, storedDay, storedMode, zoneLabel, type CategoryWithCopyRange, type CopiesFromMode } from "@/components/datamigration/copiesFrom";
+import { TYPE } from "vue-toastification";
+import { useShowToast } from "@/composables/toast";
+import {
+  boundKey,
+  changedUnderneathText,
+  copiesFromChangedMessage,
+  currentStateParts,
+  dayOf,
+  evaluateCopiesFromDraft,
+  lockSentence,
+  storedDay,
+  storedMode,
+  zoneLabel,
+  type CategoryWithCopyRange,
+  type CopiesFromMode,
+} from "@/components/datamigration/copiesFrom";
 import { formatCopiesFrom, formatDay } from "@/composables/migrationDateFormat";
 
 const props = defineProps<{
@@ -113,8 +128,13 @@ async function submit() {
     return;
   }
   error.value = "";
-  const result = await store.changeCopiesFrom(props.categoryId, mode.value === "none" ? null : draft.value.instant);
+  const before = category.value;
+  const copiesFrom = mode.value === "none" ? null : draft.value.instant;
+  const result = await store.changeCopiesFrom(props.categoryId, copiesFrom);
   if (result.ok) {
+    if (result.outcome === "changed") {
+      useShowToast(TYPE.SUCCESS, "Copy date changed", copiesFromChangedMessage(props.label, copiesFrom, before, category.value, zone.value));
+    }
     emit("changed");
     return;
   }

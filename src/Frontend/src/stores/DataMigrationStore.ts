@@ -1,13 +1,9 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { computed, reactive, ref, watch } from "vue";
-import { TYPE } from "vue-toastification";
-import serviceControlClient from "@/components/serviceControlClient";
+import dataMigrationClient from "@/components/datamigration/dataMigrationClient";
 import { useIsDataMigrationSupported } from "@/components/datamigration/isDataMigrationSupported";
-import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { ApiRoutes } from "@/composables/apiRoutes";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
-import { useShowToast } from "@/composables/toast";
-import { useTimestampZone } from "@/composables/timestampZone";
 import {
   categoryLabel,
   normalizeMigrationStatus,
@@ -23,7 +19,6 @@ import {
   type MigrationCopiesFromResponse,
   type MigrationSeverity,
   type MigrationStartRequest,
-  type MigrationStatusResponse,
   type NormalizedMigrationCategory,
   type NormalizedMigrationStatus,
 } from "@/resources/DataMigration";
@@ -74,7 +69,6 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   let latestRefresh: Promise<void> = Promise.resolve();
 
   const { canCall, canAnyCall, ensureManifestLoaded } = useAllowedRoutes();
-  const { zone } = useTimestampZone();
   const isSupported = useIsDataMigrationSupported();
   watch(isSupported, () => refresh());
 
@@ -165,10 +159,6 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     return optionalCategories.value.filter((category) => category.operator_state === state).map((category) => categoryLabel(category.category_id));
   }
 
-  function findCategory(categoryId: string) {
-    return categories.value.find((category) => category.category_id === categoryId);
-  }
-
   async function refresh() {
     if (refusedByServer) {
       return;
@@ -212,7 +202,7 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     }
 
     try {
-      const [, data] = await serviceControlClient.fetchTypedFromServiceControl<MigrationStatusResponse>("migration");
+      const data = await dataMigrationClient.getStatus();
       if (!isLatest()) {
         return;
       }
@@ -262,14 +252,14 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     }
   }
 
-  function postAction(suffix: string, action: MigrationAction, categoryId: string | null, body: object | null = null): Promise<ActionPostOutcome> {
-    return trackInFlight(action, categoryId, () => sendAction(suffix, body));
+  function postAction(action: MigrationAction, categoryId: string | null, send: () => Promise<Response>): Promise<ActionPostOutcome> {
+    return trackInFlight(action, categoryId, () => sendAction(send));
   }
 
-  async function sendAction(suffix: string, body: object | null): Promise<ActionPostOutcome> {
+  async function sendAction(send: () => Promise<Response>): Promise<ActionPostOutcome> {
     let result: Response;
     try {
-      result = await serviceControlClient.postToServiceControl(suffix, body);
+      result = await send();
     } catch {
       await refresh();
       return { ok: false, status: null, body: null };
@@ -287,45 +277,31 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     return { ok: false, status: result.status, body: parsed };
   }
 
-  function reportActionFailure(title: string, outcome: Exclude<ActionPostOutcome, { ok: true }>): MigrationActionResult {
+  function actionFailure(outcome: Exclude<ActionPostOutcome, { ok: true }>): MigrationActionResult {
     if (outcome.status === 403) {
       return { ok: false, status: 403, reason: null };
     }
     if (outcome.status === null) {
-      const reason = "ServiceControl could not be reached. Try again.";
-      useShowToast(TYPE.ERROR, title, reason);
-      return { ok: false, status: null, reason };
+      return { ok: false, status: null, reason: "ServiceControl could not be reached. Try again." };
     }
     if (outcome.status === 409) {
-      const reason = outcome.body?.reason ?? "The migration changed before the request arrived.";
-      useShowToast(TYPE.INFO, title, reason);
-      return { ok: false, status: 409, reason };
+      return { ok: false, status: 409, reason: outcome.body?.reason ?? "The migration changed before the request arrived." };
     }
-    const reason = outcome.body?.reason ?? actionNotAcceptedText;
-    useShowToast(TYPE.ERROR, title, reason);
-    return { ok: false, status: outcome.status, reason };
+    return { ok: false, status: outcome.status, reason: outcome.body?.reason ?? actionNotAcceptedText };
   }
 
-  function categoryActionSuffix(categoryId: string, action: MigrationCategoryAction) {
-    return `migration/categories/${encodeURIComponent(categoryId)}/${action}`;
+  async function runAction(action: MigrationAction, categoryId: string | null, send: () => Promise<Response>): Promise<MigrationActionResult> {
+    const outcome = await postAction(action, categoryId, send);
+    return outcome.ok ? { ok: true } : actionFailure(outcome);
   }
 
-  async function runCategoryAction(categoryId: string, action: MigrationCategoryAction): Promise<MigrationActionResult> {
-    const label = categoryLabel(categoryId);
-    const outcome = await postAction(categoryActionSuffix(categoryId, action), action, categoryId);
-    if (outcome.ok) {
-      if (action === "abandon") {
-        useShowToast(TYPE.SUCCESS, "Category abandoned", `${label} is abandoned. The rows it copied stay in SQL.`);
-      }
-      return { ok: true };
-    }
-
-    return reportActionFailure(`Could not ${action} ${label}`, outcome);
+  function runCategoryAction(categoryId: string, action: MigrationCategoryAction) {
+    return runAction(action, categoryId, () => dataMigrationClient.categoryAction(categoryId, action));
   }
 
   async function startFrom(categoryId: string, copiesFrom: string | null): Promise<MigrationActionResult> {
     const request: MigrationStartRequest = { copies_from: copiesFrom };
-    const outcome = await postAction(categoryActionSuffix(categoryId, "start"), "start", categoryId, request);
+    const outcome = await postAction("start", categoryId, () => dataMigrationClient.categoryAction(categoryId, "start", request));
     if (outcome.ok) {
       return { ok: true };
     }
@@ -338,26 +314,8 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     return { ok: false, status: outcome.status, reason: refusalStatuses.includes(outcome.status) ? (outcome.body?.reason ?? actionNotAcceptedText) : actionNotAcceptedText };
   }
 
-  async function cancel(): Promise<MigrationActionResult> {
-    const outcome = await postAction("migration/cancel", "cancel", null);
-    if (outcome.ok) {
-      useShowToast(TYPE.SUCCESS, "Migration cancelled", "The remaining optional categories were abandoned.");
-      return { ok: true };
-    }
-
-    return reportActionFailure("Could not cancel the migration", outcome);
-  }
-
-  async function acknowledge(): Promise<MigrationActionResult> {
-    const outcome = await postAction("migration/acknowledge", "acknowledge", null);
-    if (outcome.ok) {
-      useShowToast(TYPE.SUCCESS, "Migration marked complete", "The Data migration page and its nav item are removed.");
-      return { ok: true };
-    }
-
-    return reportActionFailure("Could not mark the migration complete", outcome);
-  }
-
+  const cancel = () => runAction("cancel", null, () => dataMigrationClient.cancel());
+  const acknowledge = () => runAction("acknowledge", null, () => dataMigrationClient.acknowledge());
   const start = (categoryId: string) => runCategoryAction(categoryId, "start");
   const pause = (categoryId: string) => runCategoryAction(categoryId, "pause");
   const resume = (categoryId: string) => runCategoryAction(categoryId, "resume");
@@ -369,11 +327,10 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   }
 
   async function sendCopiesFromChange(categoryId: string, copiesFrom: string | null): Promise<ChangeCopiesFromResult> {
-    const before = findCategory(categoryId);
     let result: Response;
     try {
       const request: ChangeCopiesFromRequest = { copies_from: copiesFrom };
-      result = await serviceControlClient.putToServiceControl(`migration/categories/${encodeURIComponent(categoryId)}/copies-from`, request);
+      result = await dataMigrationClient.changeCopiesFrom(categoryId, request);
     } catch {
       await refresh();
       return { ok: false, status: null, reason: copiesFromUnknownOutcomeText, outcomeUnknown: true };
@@ -383,9 +340,6 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
       const body = await readJson<MigrationCopiesFromResponse>(result);
       const outcome = body?.outcome === "unchanged" ? "unchanged" : "changed";
       await refresh();
-      if (outcome === "changed") {
-        useShowToast(TYPE.SUCCESS, "Copy date changed", copiesFromChangedMessage(categoryId, copiesFrom, before, findCategory(categoryId)));
-      }
       return { ok: true, outcome };
     }
 
@@ -407,36 +361,6 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
       await refresh();
     }
     return { ok: false, status: result.status, reason: body?.reason || body?.detail || body?.title || copiesFromRefusalFallback(result.status), outcomeUnknown: false };
-  }
-
-  function copiesFromChangedMessage(categoryId: string, copiesFrom: string | null, before: NormalizedMigrationCategory | undefined, after: NormalizedMigrationCategory | undefined) {
-    const label = categoryLabel(categoryId);
-    if (copiesFrom === null) {
-      return `${label} copies everything RavenDB still holds.`;
-    }
-
-    const date = formatCopiesFrom(copiesFrom, zone.value);
-    if (!before) {
-      return `${label} copies from ${date}.`;
-    }
-    if (before.stored_state === "notStarted") {
-      return `${label} copies from ${date} when it starts.`;
-    }
-    if (before.stored_state === "halted" || before.stored_state === "completeWithErrors") {
-      return `${label} copies from ${date} after it is retried.`;
-    }
-
-    const previous = before.copy_range?.lower_bound === "date" ? before.copy_range.copies_from : null;
-    if (previous === null || Date.parse(copiesFrom) > Date.parse(previous)) {
-      return `${label} copies from ${date}. Rows already copied stay in SQL.`;
-    }
-    if (before.operator_state === "done" && after?.operator_state === "copying") {
-      return `${label} copies back to ${date} and is copying again.`;
-    }
-    if (before.operator_state === "done" && after?.operator_state === "waiting") {
-      return `${label} copies back to ${date} and is waiting to copy again.`;
-    }
-    return `${label} copies back to ${date}.`;
   }
 
   return {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   compareDays,
+  copiesFromChangedMessage,
   copiesFromParts,
   dayOf,
   evaluateCopiesFromDraft,
@@ -280,5 +281,55 @@ describe("what happens", () => {
 
     expect(result.instant).toBe(earliest);
     expect(result.clamped).toBe(true);
+  });
+});
+
+describe("changed message", () => {
+  const label = "Archived and resolved failed messages";
+  const running = () => category({ operator_state: "copying", copy_range: { lower_bound: "date", copies_from: "2026-11-08T00:00:00Z" } });
+  const done = () => category({ operator_state: "done", copy_range: { lower_bound: "date", copies_from: "2026-11-08T00:00:00Z" } });
+
+  test("no start date copies everything", () => {
+    expect(copiesFromChangedMessage(label, null, running(), running(), "utc")).toBe(`${label} copies everything RavenDB still holds.`);
+  });
+
+  test("an unknown category states only the date", () => {
+    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", undefined, undefined, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}.`);
+  });
+
+  test("a category that has not started applies the date when it starts", () => {
+    const before = category({ stored_state: "notStarted", operator_state: "notStarted" });
+
+    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", before, before, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")} when it starts.`);
+  });
+
+  test("a Failed category applies the date after a retry", () => {
+    const before = category({ stored_state: "halted", operator_state: "failed" });
+
+    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", before, before, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")} after it is retried.`);
+  });
+
+  test("a later date keeps the rows already copied", () => {
+    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", running(), running(), "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}. Rows already copied stay in SQL.`);
+  });
+
+  test("a date after no start date keeps the rows already copied", () => {
+    const before = category({ operator_state: "copying", copy_range: { lower_bound: "none", copies_from: null } });
+
+    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", before, before, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}. Rows already copied stay in SQL.`);
+  });
+
+  test("an earlier date on a running category says how far back it copies", () => {
+    expect(copiesFromChangedMessage(label, "2026-11-05T00:00:00Z", running(), running(), "utc")).toBe(`${label} copies back to ${utcDay("2026-11-05T00:00:00Z")}.`);
+  });
+
+  test("an earlier date that reopens a Done category the copier is on says it is copying again", () => {
+    expect(copiesFromChangedMessage(label, "2026-11-05T00:00:00Z", done(), running(), "utc")).toBe(`${label} copies back to ${utcDay("2026-11-05T00:00:00Z")} and is copying again.`);
+  });
+
+  test("an earlier date that reopens a Done category while another copies says it is waiting to copy again", () => {
+    const after = category({ operator_state: "waiting", copy_range: { lower_bound: "date", copies_from: "2026-11-05T00:00:00Z" } });
+
+    expect(copiesFromChangedMessage(label, "2026-11-05T00:00:00Z", done(), after, "utc")).toBe(`${label} copies back to ${utcDay("2026-11-05T00:00:00Z")} and is waiting to copy again.`);
   });
 });

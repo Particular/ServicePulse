@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { flushPromises } from "@vue/test-utils";
-import { TYPE } from "vue-toastification";
 import { makeDriverForTests } from "@component-test-utils";
 import * as precondition from "../../test/preconditions";
 import { mockServer } from "../../test/mock-server";
@@ -12,15 +11,8 @@ import { useAllowedRoutesStore, type ManifestEntry } from "@/stores/AllowedRoute
 import { useAuthStore } from "@/stores/AuthStore";
 import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { categoryLabel, type NormalizedMigrationCategory } from "@/resources/DataMigration";
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
-
-const mocks = vi.hoisted(() => ({ showToast: vi.fn() }));
-
-vi.mock("@/composables/toast", () => ({
-  useShowToast: mocks.showToast,
-}));
 
 type SetupFactory = Parameters<Driver["setUp"]>[0];
 
@@ -712,7 +704,7 @@ describe("DataMigrationStore", () => {
   });
 
   describe("category actions and cancel", () => {
-    test("start posts no date, refreshes and shows no toast", async () => {
+    test("start posts no date and refreshes", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationNotStarted());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
       await store.refresh();
@@ -723,7 +715,6 @@ describe("DataMigrationStore", () => {
       expect(requests).toEqual([{ action: "start", categoryId: "GroupComments", body: null }]);
       expect(category(store, "GroupComments").operator_state).toBe("copying");
       expect(store.response?.phase).toBe("copying");
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test("start from a date sends the date and returns ok", async () => {
@@ -736,7 +727,6 @@ describe("DataMigrationStore", () => {
       expect(result).toEqual({ ok: true });
       expect(requests).toEqual([{ action: "start", categoryId: "EventLog", body: { copies_from: "2026-11-10T00:00:00Z" } }]);
       expect(category(store, "EventLog").copy_range?.copies_from).toBe("2026-11-10T00:00:00Z");
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test("start from the earliest date sends null", async () => {
@@ -750,7 +740,7 @@ describe("DataMigrationStore", () => {
       expect(category(store, "EventLog").copy_range?.copies_from).toBe("2026-11-04T00:00:00Z");
     });
 
-    test("a refused start date returns the reason without a refresh or a toast", async () => {
+    test("a refused start date returns the reason without a refresh", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationNotStarted());
       await driver.setUp(precondition.hasDataMigrationActions());
       await store.refresh();
@@ -760,7 +750,6 @@ describe("DataMigrationStore", () => {
 
       expect(result).toEqual({ ok: false, status: 400, reason: "EventLog can copy from 2026-11-04T00:00:00Z at the earliest. Older rows are past its retention period, so SQL deletes them soon after they are copied." });
       expect(statusRequests).toBe(requestsBefore);
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test("a start that is no longer available returns the reason and refreshes", async () => {
@@ -780,7 +769,6 @@ describe("DataMigrationStore", () => {
       await store.refresh();
 
       expect(await store.startFrom("EventLog", null)).toEqual({ ok: false, status: 403, reason: startForbiddenText });
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test.each([
@@ -804,17 +792,16 @@ describe("DataMigrationStore", () => {
       expect(await store.startFrom("EventLog", null)).toEqual({ ok: false, status: 418, reason: "ServiceControl did not accept the request. Try again." });
     });
 
-    test("a one-click start that is refused shows the reason as an error", async () => {
+    test("a one-click start that is refused returns the reason", async () => {
       const { store } = await setup(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActionFailing("start", 404));
       await store.refresh();
 
       const result = await store.start("GroupComments");
 
       expect(result).toEqual({ ok: false, status: 404, reason: migrationActionOutcomeTemplate("no_such_category").reason });
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not start Group comments", migrationActionOutcomeTemplate("no_such_category").reason);
     });
 
-    test("pause posts to the category, refreshes and shows no toast", async () => {
+    test("pause posts to the category and refreshes", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
       await store.refresh();
@@ -826,7 +813,6 @@ describe("DataMigrationStore", () => {
       expect(category(store, archived).operator_state).toBe("paused");
       expect(store.response?.phase).toBe("paused");
       expect(store.isInFlight("pause", archived)).toBe(false);
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test("resume posts to the category and refreshes", async () => {
@@ -848,10 +834,9 @@ describe("DataMigrationStore", () => {
 
       expect(result).toEqual({ ok: true });
       expect(category(store, archived).operator_state).toBe("copying");
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
-    test("abandon posts to the category and confirms with a toast", async () => {
+    test("abandon posts to the category and refreshes", async () => {
       const { store } = await setup(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActions());
       await store.refresh();
 
@@ -860,10 +845,9 @@ describe("DataMigrationStore", () => {
       expect(result).toEqual({ ok: true });
       expect(category(store, archived).operator_state).toBe("abandoned");
       expect(store.response?.phase).toBe("finished");
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Category abandoned", "Archived and resolved failed messages is abandoned. The rows it copied stay in SQL.");
     });
 
-    test("cancel posts, refreshes and confirms with a toast", async () => {
+    test("cancel posts and refreshes", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying());
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
       await store.refresh();
@@ -874,10 +858,9 @@ describe("DataMigrationStore", () => {
       expect(requests).toEqual([{ action: "cancel", categoryId: null, body: null }]);
       expect(store.response?.phase).toBe("finished");
       expect(category(store, archived).operator_state).toBe("abandoned");
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Migration cancelled", "The remaining optional categories were abandoned.");
     });
 
-    test("acknowledge posts, refreshes into not applicable and confirms with a toast", async () => {
+    test("acknowledge posts and refreshes into not applicable", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
       const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
       await store.refresh();
@@ -889,7 +872,6 @@ describe("DataMigrationStore", () => {
       expect(store.availability).toBe("not-applicable");
       expect(store.showNavItem).toBe(false);
       expect(store.showDashboardBanner).toBe(false);
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Migration marked complete", "The Data migration page and its nav item are removed.");
     });
 
     test("acknowledge is in flight without a category", async () => {
@@ -910,7 +892,7 @@ describe("DataMigrationStore", () => {
       expect(store.isInFlight("acknowledge")).toBe(false);
     });
 
-    test("an acknowledge that is not available refreshes and shows the reason as information", async () => {
+    test("an acknowledge that is not available refreshes and returns the reason", async () => {
       const { store } = await setup(
         precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")),
         precondition.hasDataMigrationActionFailing("acknowledge", 409, { outcome: "notAvailable", reason: "The migration is not finished." })
@@ -922,16 +904,15 @@ describe("DataMigrationStore", () => {
 
       expect(result).toEqual({ ok: false, status: 409, reason: "The migration is not finished." });
       expect(statusRequests).toBe(requestsBefore + 1);
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.INFO, "Could not mark the migration complete", "The migration is not finished.");
     });
 
-    test("an acknowledge that cannot reach ServiceControl shows an error", async () => {
+    test("an acknowledge that cannot reach ServiceControl returns the network reason", async () => {
       const { store } = await setup(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")), precondition.hasDataMigrationActionUnconfirmed("acknowledge"));
       await store.refresh();
 
-      await store.acknowledge();
+      const result = await store.acknowledge();
 
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not mark the migration complete", "ServiceControl could not be reached. Try again.");
+      expect(result).toEqual({ ok: false, status: null, reason: "ServiceControl could not be reached. Try again." });
     });
 
     test("marks the action and its category in flight until the request completes", async () => {
@@ -972,7 +953,7 @@ describe("DataMigrationStore", () => {
       expect(store.isInFlight("cancel")).toBe(false);
     });
 
-    test("a 409 refreshes and shows the reason as information", async () => {
+    test("a 409 refreshes and returns the reason", async () => {
       const { store } = await setup(precondition.hasDataMigrationPaused(), precondition.hasDataMigrationActions());
       await store.refresh();
       const requestsBefore = statusRequests;
@@ -981,29 +962,27 @@ describe("DataMigrationStore", () => {
 
       expect(result).toEqual({ ok: false, status: 409, reason: `${archived} is Paused, so pause is not available.` });
       expect(statusRequests).toBe(requestsBefore + 1);
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.INFO, "Could not pause Archived and resolved failed messages", `${archived} is Paused, so pause is not available.`);
     });
 
     test("a 409 without a reason says the migration changed", async () => {
       const { store } = await setup(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActionFailing("abandon", 409, { outcome: "checkpointConflict" }));
       await store.refresh();
 
-      await store.abandon(archived);
+      const result = await store.abandon(archived);
 
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.INFO, "Could not abandon Archived and resolved failed messages", "The migration changed before the request arrived.");
+      expect(result).toEqual({ ok: false, status: 409, reason: "The migration changed before the request arrived." });
     });
 
-    test("a 501 shows the reason as an error", async () => {
+    test("a 501 returns the reason", async () => {
       const { store } = await setup(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActionFailing("cancel", 501));
       await store.refresh();
 
       const result = await store.cancel();
 
       expect(result).toEqual({ ok: false, status: 501, reason: "The currently configured storage has no migration checkpoint store, so there is no background copy to control." });
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not cancel the migration", "The currently configured storage has no migration checkpoint store, so there is no background copy to control.");
     });
 
-    test("a 500 without a reason refreshes and shows a generic error", async () => {
+    test("a 500 without a reason refreshes and returns a generic reason", async () => {
       const { store } = await setup(precondition.hasDataMigrationSourceUnreachable(), precondition.hasDataMigrationActionFailing("resume", 500));
       await store.refresh();
       const requestsBefore = statusRequests;
@@ -1012,20 +991,18 @@ describe("DataMigrationStore", () => {
 
       expect(result).toEqual({ ok: false, status: 500, reason: "ServiceControl did not accept the request. Try again." });
       expect(statusRequests).toBe(requestsBefore + 1);
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not resume Archived and resolved failed messages", "ServiceControl did not accept the request. Try again.");
     });
 
-    test("a 403 adds no toast of its own", async () => {
+    test("a 403 returns no reason", async () => {
       const { store } = await setup(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActionFailing("pause", 403));
       await store.refresh();
 
       const result = await store.pause(archived);
 
       expect(result).toEqual({ ok: false, status: 403, reason: null });
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
-    test("a network error refreshes and shows an error", async () => {
+    test("a network error refreshes and returns the network reason", async () => {
       const { store } = await setup(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationActionUnconfirmed("pause"));
       await store.refresh();
       const requestsBefore = statusRequests;
@@ -1034,7 +1011,6 @@ describe("DataMigrationStore", () => {
 
       expect(result).toEqual({ ok: false, status: null, reason: "ServiceControl could not be reached. Try again." });
       expect(statusRequests).toBe(requestsBefore + 1);
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.ERROR, "Could not pause Archived and resolved failed messages", "ServiceControl could not be reached. Try again.");
     });
 
     test("encodes the category id in the route", async () => {
@@ -1234,7 +1210,7 @@ describe("DataMigrationStore", () => {
       expect(requests).toEqual([{ categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: "2026-11-10T00:00:00.000Z" } }]);
     });
 
-    test("sends null for no start date and confirms with a toast", async () => {
+    test("sends null for no start date", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCopyRanges({ [archived]: { accepts_no_lower_bound: true, earliest: null } }));
       const { requests } = await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
       await store.refresh();
@@ -1244,10 +1220,9 @@ describe("DataMigrationStore", () => {
       expect(requests[0].body).toEqual({ copies_from: null });
       expect(result).toEqual({ ok: true, outcome: "changed" });
       expect(category(store, archived).copy_range?.lower_bound).toBe("none");
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", "Archived and resolved failed messages copies everything RavenDB still holds.");
     });
 
-    test("a later date refreshes and confirms with a toast", async () => {
+    test("a later date refreshes", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
       await store.refresh();
@@ -1258,11 +1233,10 @@ describe("DataMigrationStore", () => {
       expect(result).toEqual({ ok: true, outcome: "changed" });
       expect(statusRequests).toBe(requestsBefore + 1);
       expect(category(store, "ArchivedAndResolvedFailedMessages").copy_range?.copies_from).toBe("2026-11-10T00:00:00Z");
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Archived and resolved failed messages copies from ${formatCopiesFrom("2026-11-10T00:00:00Z", "utc")}. Rows already copied stay in SQL.`);
       expect(store.isInFlight("copiesFrom", "ArchivedAndResolvedFailedMessages")).toBe(false);
     });
 
-    test("an earlier date that reopens a Done category while another copies says it is waiting to copy again", async () => {
+    test("an earlier date that reopens a Done category while another copies leaves it waiting", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCopyRanges({ EventLog: { earliest: "2026-11-01T00:00:00Z" } }));
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
       await store.refresh();
@@ -1270,10 +1244,9 @@ describe("DataMigrationStore", () => {
       await store.changeCopiesFrom("EventLog", "2026-11-02T00:00:00Z");
 
       expect(category(store, "EventLog").operator_state).toBe("waiting");
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Event log copies back to ${formatCopiesFrom("2026-11-02T00:00:00Z", "utc")} and is waiting to copy again.`);
     });
 
-    test("an earlier date that reopens the Done category the copier is on says it is copying again", async () => {
+    test("an earlier date that reopens the Done category the copier is on copies it again", async () => {
       const status = migrationStatusTemplate("copying");
       status.copier = { run_state: "running", current_category_id: "EventLog", started_at: "2026-11-18T01:00:00Z", has_error: false };
       const { driver, store } = await setup(precondition.hasDataMigrationStatus(status), precondition.hasDataMigrationCopyRanges({ EventLog: { earliest: "2026-11-01T00:00:00Z" } }));
@@ -1283,30 +1256,9 @@ describe("DataMigrationStore", () => {
       await store.changeCopiesFrom("EventLog", "2026-11-02T00:00:00Z");
 
       expect(category(store, "EventLog").operator_state).toBe("copying");
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Event log copies back to ${formatCopiesFrom("2026-11-02T00:00:00Z", "utc")} and is copying again.`);
     });
 
-    test("an earlier date on a running category says how far back it copies", async () => {
-      const { driver, store } = await setup(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCopyRanges({ [archived]: { earliest: "2026-11-04T00:00:00Z" } }));
-      await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
-      await store.refresh();
-
-      await store.changeCopiesFrom(archived, "2026-11-05T00:00:00Z");
-
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Archived and resolved failed messages copies back to ${formatCopiesFrom("2026-11-05T00:00:00Z", "utc")}.`);
-    });
-
-    test("a date for a category that has not begun copying applies when it starts", async () => {
-      const { driver, store } = await setup(precondition.hasDataMigrationWaiting());
-      await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
-      await store.refresh();
-
-      await store.changeCopiesFrom("EventLog", "2026-11-10T00:00:00Z");
-
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Event log copies from ${formatCopiesFrom("2026-11-10T00:00:00Z", "utc")} when it starts.`);
-    });
-
-    test("a date for a Failed category applies after a retry", async () => {
+    test("a date for a Failed category leaves it Failed", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationFailedOptionalCategory());
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
       await store.refresh();
@@ -1314,10 +1266,9 @@ describe("DataMigrationStore", () => {
       await store.changeCopiesFrom("ArchivedAndResolvedFailedMessages", "2026-11-10T00:00:00Z");
 
       expect(category(store, "ArchivedAndResolvedFailedMessages").operator_state).toBe("failed");
-      expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Archived and resolved failed messages copies from ${formatCopiesFrom("2026-11-10T00:00:00Z", "utc")} after it is retried.`);
     });
 
-    test("an unchanged date shows no toast", async () => {
+    test("an unchanged date reports unchanged", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
       await store.refresh();
@@ -1325,7 +1276,6 @@ describe("DataMigrationStore", () => {
       const result = await store.changeCopiesFrom("ArchivedAndResolvedFailedMessages", "2026-11-08T00:00:00Z");
 
       expect(result).toEqual({ ok: true, outcome: "unchanged" });
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test("a 400 returns the reason without a refresh", async () => {
@@ -1343,7 +1293,6 @@ describe("DataMigrationStore", () => {
         outcomeUnknown: false,
       });
       expect(statusRequests).toBe(requestsBefore);
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test("a 400 ProblemDetails returns its detail", async () => {
@@ -1379,7 +1328,7 @@ describe("DataMigrationStore", () => {
       expect(category(store, "ArchivedAndResolvedFailedMessages").copy_range?.lock_reason).toBe("copyFinished");
     });
 
-    test("a 403 returns the permission text and adds no toast", async () => {
+    test("a 403 returns the permission text", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying());
       driver.mockEndpoint(copiesFromUrl(), { method: "put", status: 403, body: { error: "Forbidden", message: "Denied" } });
       await store.refresh();
@@ -1387,7 +1336,6 @@ describe("DataMigrationStore", () => {
       const result = await store.changeCopiesFrom("EventLog", "2026-11-10T00:00:00Z");
 
       expect(result).toEqual({ ok: false, status: 403, reason: copiesFromForbiddenText, outcomeUnknown: false });
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test.each([
@@ -1412,7 +1360,6 @@ describe("DataMigrationStore", () => {
       expect(body.reason).toBeTruthy();
       expect(result).toEqual({ ok: false, status, reason: body.reason, outcomeUnknown: false });
       expect(statusRequests).toBe(requestsBefore + (status === 409 ? 1 : 0));
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test("a 409 without a reason says the migration changed while the dialog was open", async () => {
@@ -1450,7 +1397,6 @@ describe("DataMigrationStore", () => {
 
       expect(result).toEqual({ ok: false, status: expectedStatus, reason: copiesFromUnknownOutcomeText, outcomeUnknown: true });
       expect(statusRequests).toBe(requestsBefore + 1);
-      expect(mocks.showToast).not.toHaveBeenCalled();
     });
 
     test("marks the change in flight until the request completes", async () => {

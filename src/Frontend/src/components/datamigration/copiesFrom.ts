@@ -174,6 +174,35 @@ export function lockSentence(lockReason: string | null) {
   }
 }
 
+export function copiesFromChangedMessage(label: string, copiesFrom: string | null, before: NormalizedMigrationCategory | undefined, after: NormalizedMigrationCategory | undefined, zone: TimestampZone) {
+  if (copiesFrom === null) {
+    return `${label} copies everything RavenDB still holds.`;
+  }
+
+  const date = formatCopiesFrom(copiesFrom, zone);
+  if (!before) {
+    return `${label} copies from ${date}.`;
+  }
+  if (before.stored_state === "notStarted") {
+    return `${label} copies from ${date} when it starts.`;
+  }
+  if (before.stored_state === "halted" || before.stored_state === "completeWithErrors") {
+    return `${label} copies from ${date} after it is retried.`;
+  }
+
+  const previous = before.copy_range?.lower_bound === "date" ? before.copy_range.copies_from : null;
+  if (previous === null || Date.parse(copiesFrom) > Date.parse(previous)) {
+    return `${label} copies from ${date}. Rows already copied stay in SQL.`;
+  }
+  if (before.operator_state === "done" && after?.operator_state === "copying") {
+    return `${label} copies back to ${date} and is copying again.`;
+  }
+  if (before.operator_state === "done" && after?.operator_state === "waiting") {
+    return `${label} copies back to ${date} and is waiting to copy again.`;
+  }
+  return `${label} copies back to ${date}.`;
+}
+
 export function lockStatedElsewhere(lockReason: string | null) {
   return lockReason === "copyFinished" || lockReason === "copyCancelling" || lockReason === "categoryNotStarted";
 }

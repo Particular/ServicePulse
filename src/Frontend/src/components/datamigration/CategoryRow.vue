@@ -12,7 +12,10 @@ import CollapsePanel from "@/components/CollapsePanel.vue";
 import CategoryCopiesFrom from "@/components/datamigration/CategoryCopiesFrom.vue";
 import StartCategoryDialog from "@/components/datamigration/StartCategoryDialog.vue";
 import { faChevronDown, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import { TYPE } from "vue-toastification";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
+import { useShowToast } from "@/composables/toast";
+import { showActionFailure } from "@/components/datamigration/migrationToasts";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { partsText, progressParts } from "@/components/datamigration/copiesFrom";
 import { categoryBadge, errorRecordedText, notCopyableText, skipReasonLabel, timeLeftText, waitsForText } from "@/components/datamigration/migrationText";
@@ -131,21 +134,28 @@ function setActionButton(action: MigrationCategoryAction, instance: Element | Co
 }
 
 async function run(action: MigrationCategoryAction) {
-  const categoryId = props.category.category_id;
   switch (action) {
     case "start":
       if (withRange.value) {
         showStartDialog.value = true;
         return;
       }
-      await settleFocus((await store.start(categoryId)).ok, action);
+      await settleFocus(await perform(action), action);
       return;
     case "abandon":
       confirmingAbandon.value = true;
       return;
     default:
-      await settleFocus((await store[action](categoryId)).ok, action);
+      await settleFocus(await perform(action), action);
   }
+}
+
+async function perform(action: MigrationCategoryAction) {
+  const result = await store[action](props.category.category_id);
+  if (!result.ok) {
+    showActionFailure(`Could not ${action} ${label.value}`, result);
+  }
+  return result.ok;
 }
 
 async function closeStartDialog(started: boolean) {
@@ -154,7 +164,10 @@ async function closeStartDialog(started: boolean) {
 }
 
 async function confirmAbandon() {
-  const { ok: succeeded } = await store.abandon(props.category.category_id);
+  const succeeded = await perform("abandon");
+  if (succeeded) {
+    useShowToast(TYPE.SUCCESS, "Category abandoned", `${label.value} is abandoned. The rows it copied stay in SQL.`);
+  }
   confirmingAbandon.value = false;
   await settleFocus(succeeded, "abandon");
 }

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { TYPE } from "vue-toastification";
 import { makeDriverForTests, render, screen, userEvent } from "@component-test-utils";
 import { fireEvent, waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
@@ -16,6 +17,12 @@ import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsS
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 
 type SetupFactory = Parameters<Driver["setUp"]>[0];
+
+const mocks = vi.hoisted(() => ({ showToast: vi.fn() }));
+
+vi.mock("@/composables/toast", () => ({
+  useShowToast: mocks.showToast,
+}));
 
 const archived = "ArchivedAndResolvedFailedMessages";
 const utc = (iso: string) => formatCopiesFrom(iso, "utc");
@@ -43,6 +50,7 @@ async function pick(day: string) {
 describe("ChangeCopiesFromDialog", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    mocks.showToast.mockReset();
     useEnvironmentAndVersionsStore().environment.sc_version = minimumSCVersionForDataMigration;
     useTimestampZone().zone.value = "utc";
   });
@@ -217,6 +225,26 @@ describe("ChangeCopiesFromDialog", () => {
     await user.click(primary());
 
     await waitFor(() => expect(requests).toEqual([{ categoryId: archived, body: { copies_from: "2026-11-12T00:00:00Z" } }]));
+  });
+
+  test("a changed date confirms with a toast", async () => {
+    const { user, emitted } = await openDialog([precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCopiesFromChanges()]);
+
+    await pick("2026-11-12");
+    await user.click(primary());
+
+    await waitFor(() => expect(emitted().changed).toHaveLength(1));
+    expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Archived and resolved failed messages copies from ${utc("2026-11-12T00:00:00Z")}. Rows already copied stay in SQL.`);
+  });
+
+  test("a refused date shows no toast", async () => {
+    const { user } = await openDialog([precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCopiesFromRefused({ status: 400, outcome: "invalidCopiesFrom", reason: "The date is out of range." })]);
+
+    await pick("2026-11-12");
+    await user.click(primary());
+
+    await waitFor(() => expect(alertText()).toContain("The date is out of range."));
+    expect(mocks.showToast).not.toHaveBeenCalled();
   });
 
   test("clamps the start of the earliest day to the earliest instant", async () => {

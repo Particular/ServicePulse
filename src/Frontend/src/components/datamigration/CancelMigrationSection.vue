@@ -8,6 +8,9 @@ import { categoryLabel } from "@/resources/DataMigration";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { useDateFormatter } from "@/composables/dateFormatter";
 import { joinNames } from "@/components/datamigration/migrationText";
+import { TYPE } from "vue-toastification";
+import { useShowToast } from "@/composables/toast";
+import { showActionFailure } from "@/components/datamigration/migrationToasts";
 
 const store = useDataMigrationStore();
 const { zone } = useTimestampZone();
@@ -28,9 +31,12 @@ async function backOut() {
 }
 
 async function confirmCancel() {
-  if ((await store.cancel()).ok) {
+  const result = await store.cancel();
+  if (result.ok) {
+    useShowToast(TYPE.SUCCESS, "Migration cancelled", "The remaining optional categories were abandoned.");
     confirming.value = false;
   } else {
+    showActionFailure("Could not cancel the migration", result);
     await backOut();
   }
 }
