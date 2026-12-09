@@ -19,6 +19,7 @@
   --sp-chrome-divider: #333333;
   --sp-chrome-strip: #0d0d0d;
   --sp-chrome-strip-ink: #a6a6a6;
+  --sp-control-border: #6c757d;
 
   --sp-side-bar-width: 224px;
   --sp-side-bar-collapsed-width: 64px;
@@ -532,4 +533,14 @@ div.alert.alert-warning strong {
 .tippy-box {
   overflow-wrap: break-word;
   word-break: break-word; /* Fallback for older browsers */
+}
+
+/* Bootstrap's unchecked controls are below the 3:1 non-text contrast that WCAG 2.2 AA requires. */
+.form-check-input:not(:checked) {
+  border-color: var(--sp-control-border);
+}
+
+/* A data URL cannot read a custom property, so the knob repeats --sp-control-border. */
+.form-switch .form-check-input:not(:checked) {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%236c757d'/%3e%3c/svg%3e");
 }

@@ -15,6 +15,7 @@ colors:
   chrome-divider: "#333333"
   chrome-strip: "#0d0d0d"
   chrome-strip-ink: "#a6a6a6"
+  control-border: "#6c757d"
 typography:
   body:
     fontFamily: "Helvetica Neue, Helvetica, Arial, sans-serif"
@@ -97,6 +98,7 @@ A restrained palette: neutral chrome and canvas, the brand teal, and state colou
 - **Chrome divider**: separates the bottom section of the side bar.
 - **Chrome strip** and **chrome strip ink**: the version strip at the bottom of the side bar (8.0:1).
 - **Canvas**: page background behind content. **Surface**: panels and lists.
+- **Control border**: the edge of an unchecked radio button, checkbox, or switch, and the knob of an unchecked switch (4.7:1 on surface).
 
 ### State
 
@@ -106,7 +108,7 @@ A restrained palette: neutral chrome and canvas, the brand teal, and state colou
 
 **The Meaning Rule.** A colour other than the neutrals always means a state or the current location. Status is never shown by colour alone: a count, a word, or an icon carries it too.
 
-**The Contrast Rule.** Text meets WCAG 2.2 AA: 4.5:1 for normal text, 3:1 for large text and for icons that carry meaning.
+**The Contrast Rule.** Text meets WCAG 2.2 AA: 4.5:1 for normal text, 3:1 for large text and for icons that carry meaning. The edges of form controls, such as radio buttons, checkboxes, and switches, meet 3:1 against their background.
 
 ## Typography
 

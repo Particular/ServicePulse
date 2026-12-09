@@ -283,11 +283,6 @@ onMounted(async () => {
   padding-left: var(--bs-form-check-padding-start, 1.5em);
 }
 
-/* Bootstrap's unchecked radio is below the 3:1 non-text contrast that WCAG 2.2 AA requires. */
-.form-check-input:not(:checked) {
-  border-color: #6c757d;
-}
-
 .form-text {
   font-size: 0.875rem;
 }
