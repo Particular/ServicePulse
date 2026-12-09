@@ -33,10 +33,13 @@ const toastType = computed(() => {
 });
 
 const open = ref(false);
+// Keeps the last status that had a notification, so a closing toast does not render with a status it has no content for.
+const shown = ref<{ type: "warning" | "error"; status: LicenseStatus }>();
 
 watch(
   () => license.license_status,
-  () => {
+  (status) => {
+    if (toastType.value) shown.value = { type: toastType.value, status };
     open.value = toastType.value !== undefined;
   }
 );
@@ -46,10 +49,10 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <ToastNotification v-if="toastType" v-model:open="open" :type="toastType" persistent>
+  <ToastNotification v-if="shown" v-model:open="open" :type="shown.type" persistent>
     <LicenseNotificationPopup
-      :type="toastType"
-      :license-status="license.license_status"
+      :type="shown.type"
+      :license-status="shown.status"
       :is-mass-transit-connector="!!configuration?.mass_transit_connector"
       :configuration-root-link="configurationRootLink"
       :license-extension-url="license.license_extension_url"

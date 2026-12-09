@@ -13,7 +13,7 @@ const icons: Record<ToastType, { icon: IconDefinition; label: string }> = {
 };
 
 const store = useToastStore();
-const { toasts, toastHost } = storeToRefs(store);
+const { toasts, toastHosts, toastHost } = storeToRefs(store);
 
 const RenderContent: FunctionalComponent<{ render: () => VNodeChild }> = (props) => props.render();
 
@@ -23,12 +23,43 @@ function supportsPopover() {
   return typeof HTMLElement.prototype.showPopover === "function";
 }
 
-// Moving a popover in the DOM hides it, so show it again after each move.
+// Showing the popover again puts it above a dialog that opened after it; moving it in the DOM also hides it.
 function showStack() {
-  if (supportsPopover() && stack.value && !stack.value.matches(":popover-open")) stack.value.showPopover();
+  if (!supportsPopover() || !stack.value) return;
+  if (stack.value.matches(":popover-open")) stack.value.hidePopover();
+  stack.value.showPopover();
 }
 
-watch(toastHost, showStack, { flush: "post" });
+// Moving the stack takes focus out of it, and some browsers fire no focusout when that happens.
+function releaseLostFocus() {
+  for (const toast of toasts.value) store.resume(toast.id, "focus");
+}
+
+watch(
+  toastHosts,
+  () => {
+    releaseLostFocus();
+    showStack();
+  },
+  { flush: "post" }
+);
+
+// Holds a leaving toast where it is, so the toasts above it slide down while it fades. The stack grows from the bottom, so hold it from there.
+function holdInPlace(element: Element) {
+  const toast = element as HTMLElement;
+  const stackHeight = (toast.offsetParent as HTMLElement | null)?.clientHeight ?? 0;
+  const { offsetTop, offsetLeft, offsetWidth, offsetHeight } = toast;
+  Object.assign(toast.style, { position: "absolute", bottom: `${stackHeight - offsetTop - offsetHeight}px`, left: `${offsetLeft}px`, width: `${offsetWidth}px` });
+}
+
+// Keeps the newest toast in view when the stack is taller than the window.
+watch(
+  () => toasts.value.length,
+  (length, previous) => {
+    if (stack.value && length > previous) stack.value.scrollTop = stack.value.scrollHeight;
+  },
+  { flush: "post" }
+);
 
 function onWindowBlur() {
   store.setWindowFocused(false);
@@ -64,7 +95,7 @@ onUnmounted(() => {
 <template>
   <Teleport :to="toastHost ?? 'body'">
     <div ref="stack" class="toast-stack" :popover="supportsPopover() ? 'manual' : undefined" role="region" aria-label="Notifications">
-      <TransitionGroup name="toast-slide">
+      <TransitionGroup name="toast-slide" @before-leave="holdInPlace">
         <div
           v-for="toast in toasts"
           :key="toast.id"
@@ -85,7 +116,7 @@ onUnmounted(() => {
               <div v-if="toast.message">{{ toast.message }}</div>
               <RenderContent v-if="toast.content" :render="toast.content" />
             </div>
-            <button type="button" class="btn-close" aria-label="Close" @click="store.close(toast.id)"></button>
+            <button type="button" class="btn-close" aria-label="Close notification" @click="store.close(toast.id)"></button>
           </div>
         </div>
       </TransitionGroup>
@@ -96,15 +127,21 @@ onUnmounted(() => {
 <style scoped>
 .toast-stack {
   position: fixed;
-  inset: auto 1rem 1rem auto;
+  inset: auto 0 0 auto;
   inline-size: auto;
   block-size: auto;
+  max-block-size: 100dvh;
   margin: 0;
-  padding: 0;
+  padding: 1rem;
   border: 0;
   background: none;
-  color: inherit;
-  overflow: visible;
+  color: var(--bs-body-color);
+  font-family: var(--sp-font-family);
+  font-weight: normal;
+  line-height: var(--sp-line-height);
+  text-align: start;
+  white-space: normal;
+  overflow: hidden auto;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -158,39 +195,9 @@ onUnmounted(() => {
   overflow-wrap: break-word;
 }
 
-.toast-message :deep(p) {
-  margin-block-end: 0;
-}
-
 .toast-message :deep(a:not(.btn)) {
   color: inherit;
   text-decoration: underline;
-}
-
-.toast-message :deep(.toast-action) {
-  --bs-btn-color: var(--bs-body-color);
-  --bs-btn-bg: transparent;
-  --bs-btn-border-color: rgb(0 0 0 / 20%);
-  --bs-btn-hover-color: var(--bs-body-color);
-  --bs-btn-hover-bg: rgb(0 0 0 / 5%);
-  --bs-btn-hover-border-color: rgb(0 0 0 / 25%);
-  --bs-btn-active-color: var(--bs-body-color);
-  --bs-btn-active-bg: rgb(0 0 0 / 10%);
-  --bs-btn-active-border-color: rgb(0 0 0 / 25%);
-  margin-block-start: 10px;
-  margin-inline-end: 8px;
-}
-
-.toast-message :deep(.toast-action-primary) {
-  --bs-btn-color: #fff;
-  --bs-btn-bg: var(--toast-accent);
-  --bs-btn-border-color: var(--toast-accent);
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: color-mix(in srgb, var(--toast-accent) 85%, black);
-  --bs-btn-hover-border-color: color-mix(in srgb, var(--toast-accent) 85%, black);
-  --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: color-mix(in srgb, var(--toast-accent) 75%, black);
-  --bs-btn-active-border-color: color-mix(in srgb, var(--toast-accent) 75%, black);
 }
 
 .toast-title {
@@ -228,7 +235,7 @@ onUnmounted(() => {
 @media (width < 600px) {
   .toast-stack {
     inset-inline: 0;
-    inset-block-end: 0;
+    padding: 0;
     gap: 0;
   }
 

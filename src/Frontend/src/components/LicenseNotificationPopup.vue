@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { LicenseStatus, upgradeProtectionUnsupportedMessage } from "@/resources/LicenseInfo";
+import ToastAction from "@/components/toast/ToastAction.vue";
 
 const props = defineProps<{
   type: "warning" | "error";
@@ -34,8 +35,8 @@ const heading = computed(() => {
         Your {{ props.isMassTransitConnector ? "Early Access" : "non-production development" }} license will expire soon. To continue using the Particular Service Platform you'll need to extend your license.
       </div>
       <div v-else-if="props.licenseStatus === LicenseStatus.ValidWithExpiringSubscription">Once the license expires you'll no longer be able to continue using the Particular Service Platform.</div>
-      <a v-if="props.licenseStatus === LicenseStatus.ValidWithExpiringTrial" :href="props.licenseExtensionUrl" class="btn btn-sm toast-action toast-action-primary">Extend your license</a>
-      <a :href="props.configurationRootLink" class="btn btn-sm toast-action" :class="{ 'toast-action-primary': props.licenseStatus !== LicenseStatus.ValidWithExpiringTrial }">View license details</a>
+      <ToastAction v-if="props.licenseStatus === LicenseStatus.ValidWithExpiringTrial" :href="props.licenseExtensionUrl" primary>Extend your license</ToastAction>
+      <ToastAction :href="props.configurationRootLink" :primary="props.licenseStatus !== LicenseStatus.ValidWithExpiringTrial">View license details</ToastAction>
     </div>
   </div>
 </template>

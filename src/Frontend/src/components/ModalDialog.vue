@@ -24,7 +24,7 @@ onMounted(() => {
   document.body.className = "modal-open";
   document.addEventListener("keydown", onKeydown);
   /* native dialog showModal captures tab focus */
-  if (ref.value) showModal(ref.value, container.value ?? ref.value);
+  if (ref.value && container.value) showModal(ref.value, container.value);
 });
 
 onUnmounted(() => {

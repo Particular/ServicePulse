@@ -119,7 +119,7 @@ A restrained palette: neutral chrome and canvas, the brand teal, and state colou
 
 ## Typography
 
-**Body font:** Helvetica Neue (with Helvetica, Arial, sans-serif).
+**Body font:** Helvetica Neue (with Helvetica, Arial, sans-serif), set by `--sp-font-family` with `--sp-line-height`.
 
 **Character:** neutral and compact; the content (endpoint names, exception types, counts) is the voice.
 
@@ -181,11 +181,11 @@ Carries license information only: for a valid trial license, a trial bar reading
 
 A short message about something that just happened, such as a saved change or a failed request. Toasts stack in the bottom right corner, newest at the bottom, 400px wide; below 600px they span the full width at the bottom. A toast is a white surface with body text, a 4px bar on its left edge and an icon in its state colour (success, info, warning, danger), the type name as hidden text, an optional bold title, the message, and a close button. Actions in a toast, such as "View connection settings", are small outline buttons, and a primary action, such as "Extend your license", is filled with the state colour. A link inside a sentence stays an underlined link. The toasts sit in a region named "Notifications", and each toast is an alert for assistive technology. A new toast never takes focus.
 
-The toast stack is a manual popover, so it renders in the top layer above the rest of the page. A modal dialog makes everything outside it inert, popovers included, so while a modal dialog is open the stack moves into the dialog and shows again above it. Inside a dialog whose content is marked `aria-modal`, it goes into that element, so screen readers still reach it. Code that opens a modal dialog calls `useModalDialog`, which tells the toasts where to go. When dialogs are stacked, the toasts follow the one opened last.
+While a modal dialog is open, the toasts appear above it and stay usable. [Toasts](frontend/toasts.md) explains how.
 
-Success and info toasts close after 5 seconds, warning and error toasts after 10 seconds. A toast that needs action, such as an expiring license or a downloaded report to send on, stays until the user closes it. The time stops while the pointer is over a toast, while keyboard focus is in it, and while the browser window is in the background, including when the page loads in a background tab. Focus from a mouse click does not stop it, so a toast still closes after its link is clicked. Clicking a toast does nothing except on its links and close button.
+Success and info toasts close after 5 seconds, warning and error toasts after 10 seconds. A toast that needs action, such as an expiring license or a downloaded report to send on, stays until the user closes it. The time stops while the pointer is over a toast, while keyboard focus is in it, and while the browser window does not have focus, including when the page loads in a background tab. Focus from a mouse click does not stop it, so a toast still closes after its link is clicked. Clicking a toast does nothing except on its links and close button.
 
-A message is text. A toast that needs a link or a button, such as "View connection settings", is built from markup, never from an HTML string. That markup renders inside the toast container, so it can use what the app provides, such as the router, but not what a view provides to its own children.
+A message is text. A toast that needs a link or a button, such as "View connection settings", is built from markup, never from an HTML string.
 
 ## Do's and Don'ts
 
@@ -207,4 +207,4 @@ A message is text. A toast that needs a link or a button, such as "View connecti
 
 - **Brand teal on light backgrounds.** Links, tabs, and primary buttons inside pages use brand teal on white or canvas, which fails AA for text. It needs a darker interactive teal.
 - **Page content on small screens.** Views keep a 930px minimum width, so phones and narrow tablets scroll horizontally. `docs/PRODUCT.md` requires every task to be usable there.
-- **Bootstrap theming.** Count badges, the user menu, and page-level buttons and tabs still get part of their look from Bootstrap classes, which the tokens do not reach. The user menu also relies on Bootstrap's dropdown behavior until Bootstrap is removed.
+- **Bootstrap theming.** Count badges, the user menu, toasts and their action buttons, and page-level buttons and tabs still get part of their look from Bootstrap classes, which the tokens do not reach. The user menu also relies on Bootstrap's dropdown behavior until Bootstrap is removed.

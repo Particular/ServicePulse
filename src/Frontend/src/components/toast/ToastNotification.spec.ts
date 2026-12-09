@@ -70,7 +70,7 @@ describe("ToastNotification", () => {
     const { open } = renderToast({ open: true });
     const alert = await screen.findByRole("alert");
 
-    await fireEvent.click(within(alert).getByRole("button", { name: "Close" }));
+    await fireEvent.click(within(alert).getByRole("button", { name: "Close notification" }));
 
     expect(open.value).toBe(false);
   });

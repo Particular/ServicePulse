@@ -27,6 +27,8 @@
   --sp-radius-sm: 4px;
   --sp-motion-duration: 300ms;
   --sp-motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --sp-font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --sp-line-height: 1.42857143;
 
   --bs-btn-hover-color: #333;
   --bs-btn-hover-bg: #e6e6e6;
@@ -49,9 +51,9 @@
 
 body {
   padding-top: 0px;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: var(--sp-font-family);
   font-size: 14px;
-  line-height: 1.42857143;
+  line-height: var(--sp-line-height);
   background-color: #f2f6f7 !important;
 }
 

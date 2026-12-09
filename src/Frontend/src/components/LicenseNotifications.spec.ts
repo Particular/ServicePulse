@@ -49,7 +49,7 @@ describe("LicenseNotifications", () => {
     expect(within(alert).getByText("Warning:")).toBeInTheDocument();
     expect(within(alert).getByText(heading)).toBeInTheDocument();
     expect(within(alert).getByText(body)).toBeInTheDocument();
-    expect(within(alert).getByRole("button", { name: "Close" })).toBeInTheDocument();
+    expect(within(alert).getByRole("button", { name: "Close notification" })).toBeInTheDocument();
     expect(resolve).toHaveBeenCalledWith(routeLinks.configuration.root);
     const details = within(alert).getByRole("link", { name: "View license details" });
     expect(details).toHaveAttribute("href", "#/configuration");
@@ -112,12 +112,25 @@ describe("LicenseNotifications", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  test("keeps the notification's content valid while it closes because the license became valid", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { licenseStore } = renderNotifications();
+    licenseStore.license.license_status = LicenseStatus.InvalidDueToExpiredTrial;
+    await screen.findByRole("alert");
+
+    licenseStore.license.license_status = LicenseStatus.Valid;
+    await nextTick();
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   test("stays closed after the user closes it until the license status changes", async () => {
     const { licenseStore } = renderNotifications();
     licenseStore.license.license_status = LicenseStatus.ValidWithExpiringSubscription;
     const alert = await screen.findByRole("alert");
 
-    await fireEvent.click(within(alert).getByRole("button", { name: "Close" }));
+    await fireEvent.click(within(alert).getByRole("button", { name: "Close notification" }));
     licenseStore.license.license_extension_url = "https://example.com/new-extension";
     await nextTick();
     expect(screen.queryByRole("alert")).toBeNull();
