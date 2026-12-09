@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted, watch, type VNode } from "vue";
-import { closeToast, showToast, updateToast, type ToastType } from "./toastQueue";
+import { useToastStore, type ToastType } from "@/stores/ToastStore";
 
 const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{
@@ -9,6 +9,7 @@ const props = defineProps<{
   persistent?: boolean;
 }>();
 const slots = defineSlots<{ default?: () => VNode[] }>();
+const store = useToastStore();
 
 let id: number | undefined;
 
@@ -16,7 +17,7 @@ function close() {
   if (id === undefined) return;
   const closing = id;
   id = undefined;
-  closeToast(closing);
+  store.close(closing);
 }
 
 watch(
@@ -25,7 +26,7 @@ watch(
     if (!isOpen) {
       close();
     } else if (id === undefined) {
-      id = showToast({
+      id = store.show({
         type: props.type,
         title: props.title,
         persistent: props.persistent,
@@ -43,7 +44,7 @@ watch(
 watch(
   () => [props.type, props.title] as const,
   ([type, title]) => {
-    if (id !== undefined) updateToast(id, { type, title });
+    if (id !== undefined) store.update(id, { type, title });
   }
 );
 

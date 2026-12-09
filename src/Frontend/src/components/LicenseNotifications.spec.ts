@@ -2,10 +2,9 @@ import { render, screen, within } from "@component-test-utils";
 import { fireEvent } from "@testing-library/vue";
 import { createTestingPinia } from "@pinia/testing";
 import { defineComponent, h, nextTick } from "vue";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import LicenseNotifications from "@/components/LicenseNotifications.vue";
 import ToastContainer from "@/components/toast/ToastContainer.vue";
-import { clearToasts } from "@/components/toast/toastQueue";
 import { LicenseStatus, upgradeProtectionUnsupportedMessage } from "@/resources/LicenseInfo";
 import routeLinks from "@/router/routeLinks";
 import { useConfigurationStore } from "@/stores/ConfigurationStore";
@@ -21,10 +20,6 @@ vi.mock("vue-router", async (importOriginal) => ({
 const extensionUrl = 'https://particular.net/extend-your-trial?p=servicepulse&value="quoted"';
 
 describe("LicenseNotifications", () => {
-  afterEach(() => {
-    clearToasts();
-  });
-
   test.each([
     {
       status: LicenseStatus.ValidWithExpiringTrial,
@@ -136,6 +131,7 @@ describe("LicenseNotifications", () => {
 function renderNotifications(isMassTransitConnector = false) {
   const pinia = createTestingPinia({
     createSpy: vi.fn,
+    stubActions: (_action, store) => store.$id !== "ToastStore",
     initialState: {
       ConfigurationStore: { configuration: isMassTransitConnector ? { mass_transit_connector: {} } : null },
     },

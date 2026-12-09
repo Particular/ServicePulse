@@ -3,7 +3,8 @@ import { fireEvent, render, screen, within } from "@testing-library/vue";
 import { defineComponent, h, nextTick, ref } from "vue";
 import ToastContainer from "./ToastContainer.vue";
 import ToastNotification from "./ToastNotification.vue";
-import { clearToasts, type ToastType } from "./toastQueue";
+import { createPinia, setActivePinia } from "pinia";
+import { useToastStore, type ToastType } from "@/stores/ToastStore";
 
 function renderToast(initial: { open: boolean; type?: ToastType; title?: string; persistent?: boolean }) {
   const open = ref(initial.open);
@@ -36,11 +37,11 @@ function renderToast(initial: { open: boolean; type?: ToastType; title?: string;
 describe("ToastNotification", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    clearToasts();
+    setActivePinia(createPinia());
   });
 
   afterEach(() => {
-    clearToasts();
+    useToastStore().clear();
     vi.useRealTimers();
   });
 

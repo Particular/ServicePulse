@@ -1,17 +1,21 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/vue";
 import ToastContainer from "./ToastContainer.vue";
-import { clearToasts, toasts } from "./toastQueue";
+import { createPinia, setActivePinia } from "pinia";
+import { useToastStore, type ToastStore } from "@/stores/ToastStore";
 import { toast } from "@/composables/toast";
 
 describe("ToastContainer", () => {
+  let store: ToastStore;
+
   beforeEach(() => {
     vi.useFakeTimers();
-    clearToasts();
+    setActivePinia(createPinia());
+    store = useToastStore();
   });
 
   afterEach(() => {
-    clearToasts();
+    store.clear();
     vi.useRealTimers();
   });
 
@@ -51,7 +55,7 @@ describe("ToastContainer", () => {
 
     await fireEvent.click(within(alert).getByRole("button", { name: "Close" }));
 
-    expect(toasts).toHaveLength(0);
+    expect(store.toasts).toHaveLength(0);
   });
 
   test("keeps a toast open while the pointer is over it", async () => {
@@ -61,11 +65,11 @@ describe("ToastContainer", () => {
 
     await fireEvent.mouseEnter(alert);
     vi.advanceTimersByTime(60000);
-    expect(toasts).toHaveLength(1);
+    expect(store.toasts).toHaveLength(1);
 
     await fireEvent.mouseLeave(alert);
     vi.advanceTimersByTime(5000);
-    expect(toasts).toHaveLength(0);
+    expect(store.toasts).toHaveLength(0);
   });
 
   test("keeps a toast open while keyboard focus is inside it", async () => {
@@ -76,11 +80,11 @@ describe("ToastContainer", () => {
 
     await fireEvent.focusIn(close);
     vi.advanceTimersByTime(60000);
-    expect(toasts).toHaveLength(1);
+    expect(store.toasts).toHaveLength(1);
 
     await fireEvent.focusOut(close, { relatedTarget: document.body });
     vi.advanceTimersByTime(5000);
-    expect(toasts).toHaveLength(0);
+    expect(store.toasts).toHaveLength(0);
   });
 
   test("keeps toasts open while the browser window has no focus", async () => {
@@ -90,11 +94,11 @@ describe("ToastContainer", () => {
 
     await fireEvent.blur(window);
     vi.advanceTimersByTime(60000);
-    expect(toasts).toHaveLength(1);
+    expect(store.toasts).toHaveLength(1);
 
     await fireEvent.focus(window);
     vi.advanceTimersByTime(5000);
-    expect(toasts).toHaveLength(0);
+    expect(store.toasts).toHaveLength(0);
   });
 
   test("clears the toasts when it unmounts", async () => {
@@ -104,6 +108,6 @@ describe("ToastContainer", () => {
 
     unmount();
 
-    expect(toasts).toHaveLength(0);
+    expect(store.toasts).toHaveLength(0);
   });
 });
