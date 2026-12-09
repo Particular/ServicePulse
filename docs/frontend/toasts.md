@@ -1,6 +1,6 @@
 # Toasts
 
-This page covers how the frontend raises toasts, how to open a modal dialog so toasts stay usable over it, and why. [Design](../DESIGN.md#toast) holds the visual rules and timeouts.
+This page covers how to raise a toast and how to open a modal dialog. The two are connected. A toast that appears while a modal dialog is open, such as a "Could not connect to ServiceControl" error while the Get Started dialog is open, must render inside that dialog. Otherwise the user sees the toast on top of the dialog but cannot click it, close it, or reach it with a screen reader. [Toasts and modal dialogs](#toasts-and-modal-dialogs) explains why. [Design](../DESIGN.md#toast) holds the visual rules and timeouts.
 
 ## Raising a toast
 
