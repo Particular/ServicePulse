@@ -61,7 +61,7 @@ onUnmounted(() => {
             <div v-if="toast.message">{{ toast.message }}</div>
             <RenderContent v-if="toast.content" :render="toast.content" />
           </div>
-          <button type="button" class="btn-close btn-close-white" aria-label="Close" @click="closeToast(toast.id)"></button>
+          <button type="button" class="btn-close" aria-label="Close" @click="closeToast(toast.id)"></button>
         </div>
       </div>
     </TransitionGroup>
@@ -75,57 +75,72 @@ onUnmounted(() => {
   bottom: 1rem;
   z-index: 1090;
   display: flex;
-  flex-direction: column-reverse;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 0.75rem;
   max-width: 100%;
   pointer-events: none;
 }
 
 .toast {
   --bs-toast-max-width: 400px;
-  --bs-toast-padding-x: 15px;
-  --bs-toast-padding-y: 15px;
   --bs-toast-font-size: 14px;
-  --bs-toast-color: #fff;
-  --bs-toast-border-width: 0;
-  --bs-toast-border-radius: 5px;
+  --bs-toast-bg: #fff;
+  --bs-toast-color: var(--bs-body-color);
+  --bs-toast-border-color: rgb(0 0 0 / 10%);
+  --bs-toast-border-radius: var(--sp-radius-sm);
+  --bs-toast-box-shadow: 0 1px 3px rgb(0 0 0 / 8%), 0 8px 24px rgb(0 0 0 / 12%);
+  --toast-action-color: var(--bs-body-color);
+  --toast-action-border: rgb(0 0 0 / 20%);
+  --toast-action-hover-bg: rgb(0 0 0 / 5%);
+  --toast-action-primary-color: #fff;
+  border-left: 4px solid var(--toast-accent);
 }
 
 .toast-success {
-  --bs-toast-bg: var(--sp-healthy);
+  --toast-accent: var(--sp-success);
 }
 
 .toast-info {
-  --bs-toast-bg: var(--sp-info);
+  --toast-accent: var(--sp-info);
 }
 
 .toast-warning {
-  --bs-toast-bg: var(--sp-warning);
+  --toast-accent: var(--sp-warning);
 }
 
 .toast-error {
-  --bs-toast-bg: var(--sp-danger);
+  --toast-accent: var(--sp-danger);
 }
 
 .toast-row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: var(--bs-toast-padding-y) var(--bs-toast-padding-x);
+  gap: 12px;
+  padding: 14px 12px 14px 14px;
 }
 
 .toast-icon {
   margin-top: 2px;
+  color: var(--toast-accent);
 }
 
 .toast-message {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .toast-title {
   display: block;
+  margin-bottom: 2px;
+}
+
+.btn-close {
+  flex-shrink: 0;
+  width: 0.75em;
+  height: 0.75em;
+  margin-top: 3px;
+  background-size: 0.75em;
 }
 
 .toast-slide-enter-active,
@@ -139,7 +154,7 @@ onUnmounted(() => {
 .toast-slide-enter-from,
 .toast-slide-leave-to {
   opacity: 0;
-  transform: translateX(20px);
+  transform: translateX(24px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -155,7 +170,7 @@ onUnmounted(() => {
     right: 0;
     bottom: 0;
     left: 0;
-    gap: 0.5rem;
+    gap: 0;
   }
 
   .toast {
