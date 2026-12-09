@@ -4,7 +4,8 @@ import { defineComponent, h, nextTick, reactive } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import BackendChecksNotifications from "@/components/BackendChecksNotifications.vue";
 import ToastContainer from "@/components/toast/ToastContainer.vue";
-import { clearToasts } from "@/components/toast/toastQueue";
+import { createPinia, setActivePinia } from "pinia";
+import { useToastStore } from "@/stores/ToastStore";
 import routeLinks from "@/router/routeLinks";
 
 const state = vi.hoisted(() => ({
@@ -30,14 +31,14 @@ function renderChecks() {
 
 describe("BackendChecksNotifications", () => {
   beforeEach(() => {
-    clearToasts();
+    setActivePinia(createPinia());
     state.connection = reactive({ unableToConnect: null });
     state.monitoring = reactive({ unableToConnect: null });
     state.environment = reactive({ is_compatible_with_sc: undefined, sc_version: "6.0.0", minimum_supported_sc_version: "6.1.0" });
   });
 
   afterEach(() => {
-    clearToasts();
+    useToastStore().clear();
   });
 
   test("shows a connection failure with a link to the connection settings", async () => {

@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, type FunctionalComponent, type VNodeChild } from "vue";
 import { faCircleCheck, faCircleExclamation, faCircleInfo, faTriangleExclamation, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import FAIcon from "@/components/FAIcon.vue";
-import { clearToasts, closeToast, pauseToast, resumeToast, setWindowFocused, toasts, type ToastType } from "./toastQueue";
+import { useToastStore, type ToastType } from "@/stores/ToastStore";
 
 const icons: Record<ToastType, { icon: IconDefinition; label: string }> = {
   success: { icon: faCircleCheck, label: "Success" },
@@ -11,19 +11,21 @@ const icons: Record<ToastType, { icon: IconDefinition; label: string }> = {
   error: { icon: faCircleExclamation, label: "Error" },
 };
 
+const store = useToastStore();
+
 const RenderContent: FunctionalComponent<{ render: () => VNodeChild }> = (props) => props.render();
 
 function onWindowBlur() {
-  setWindowFocused(false);
+  store.setWindowFocused(false);
 }
 
 function onWindowFocus() {
-  setWindowFocused(true);
+  store.setWindowFocused(true);
 }
 
 function onFocusOut(id: number, event: FocusEvent) {
   const toast = event.currentTarget as HTMLElement;
-  if (!toast.contains(event.relatedTarget as Node | null)) resumeToast(id, "focus");
+  if (!toast.contains(event.relatedTarget as Node | null)) store.resume(id, "focus");
 }
 
 onMounted(() => {
@@ -34,7 +36,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener("blur", onWindowBlur);
   window.removeEventListener("focus", onWindowFocus);
-  clearToasts();
+  store.clear();
 });
 </script>
 
@@ -42,15 +44,15 @@ onUnmounted(() => {
   <div class="toast-stack">
     <TransitionGroup name="toast-slide">
       <div
-        v-for="toast in toasts"
+        v-for="toast in store.toasts"
         :key="toast.id"
         class="toast show"
         :class="`toast-${toast.type}`"
         role="alert"
         aria-atomic="true"
-        @mouseenter="pauseToast(toast.id, 'hover')"
-        @mouseleave="resumeToast(toast.id, 'hover')"
-        @focusin="pauseToast(toast.id, 'focus')"
+        @mouseenter="store.pause(toast.id, 'hover')"
+        @mouseleave="store.resume(toast.id, 'hover')"
+        @focusin="store.pause(toast.id, 'focus')"
         @focusout="onFocusOut(toast.id, $event)"
       >
         <div class="toast-row">
@@ -61,7 +63,7 @@ onUnmounted(() => {
             <div v-if="toast.message">{{ toast.message }}</div>
             <RenderContent v-if="toast.content" :render="toast.content" />
           </div>
-          <button type="button" class="btn-close" aria-label="Close" @click="closeToast(toast.id)"></button>
+          <button type="button" class="btn-close" aria-label="Close" @click="store.close(toast.id)"></button>
         </div>
       </div>
     </TransitionGroup>

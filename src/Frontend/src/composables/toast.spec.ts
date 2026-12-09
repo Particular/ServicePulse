@@ -1,28 +1,32 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { clearToasts, toasts } from "@/components/toast/toastQueue";
+import { createPinia, setActivePinia } from "pinia";
+import { useToastStore, type ToastStore } from "@/stores/ToastStore";
 import { toast } from "./toast";
 
 describe("toast", () => {
+  let store: ToastStore;
+
   beforeEach(() => {
     vi.useFakeTimers();
-    clearToasts();
+    setActivePinia(createPinia());
+    store = useToastStore();
   });
 
   afterEach(() => {
-    clearToasts();
+    store.clear();
     vi.useRealTimers();
   });
 
   test.each(["success", "info", "warning", "error"] as const)("raises a %s toast with only a message", (type) => {
     toast[type]("Message");
 
-    expect(toasts).toEqual([expect.objectContaining({ type, message: "Message", title: undefined })]);
+    expect(store.toasts).toEqual([expect.objectContaining({ type, message: "Message", title: undefined })]);
   });
 
   test("passes the title through", () => {
     toast.info("Please email the report", { title: "Report Downloaded" });
 
-    expect(toasts[0]).toMatchObject({ title: "Report Downloaded", message: "Please email the report" });
+    expect(store.toasts[0]).toMatchObject({ title: "Report Downloaded", message: "Please email the report" });
   });
 
   test("keeps a persistent toast open and closes a default one", () => {
@@ -31,6 +35,6 @@ describe("toast", () => {
 
     vi.advanceTimersByTime(60000);
 
-    expect(toasts.map((t) => t.message)).toEqual(["Persistent"]);
+    expect(store.toasts.map((t) => t.message)).toEqual(["Persistent"]);
   });
 });

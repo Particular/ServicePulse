@@ -1,4 +1,4 @@
-import { showToast, type ToastType } from "@/components/toast/toastQueue";
+import { useToastStore, type ToastType } from "@/stores/ToastStore";
 
 export type { ToastType };
 
@@ -9,7 +9,7 @@ export interface ToastOptions {
 
 function show(type: ToastType) {
   return (message: string, options: ToastOptions = {}) => {
-    showToast({ type, message, ...options });
+    useToastStore().show({ type, message, ...options });
   };
 }
 
