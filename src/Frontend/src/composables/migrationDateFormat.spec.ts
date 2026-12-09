@@ -1,24 +1,26 @@
 import { describe, expect, test } from "vitest";
-import { formatCopiesFrom } from "@/composables/migrationDateFormat";
+import { formatCopiesFrom, formatDay } from "@/composables/migrationDateFormat";
 
 describe("formatCopiesFrom", () => {
   test("shows only the day for midnight in UTC", () => {
-    expect(formatCopiesFrom("2026-10-01T00:00:00Z", "utc")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(new Date("2026-10-01T00:00:00Z")));
+    expect(formatCopiesFrom("2026-10-01T00:00:00Z", "utc")).toBe("Thursday, October 1, 2026");
   });
 
   test("adds the time when the instant is not midnight in UTC", () => {
-    expect(formatCopiesFrom("2026-11-04T01:12:46Z", "utc")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date("2026-11-04T01:12:46Z")));
+    expect(formatCopiesFrom("2026-11-04T01:12:46Z", "utc")).toBe("Wednesday, November 4, 2026 1:12 AM");
   });
 
   test("judges midnight in the local zone for local time", () => {
-    const localMidnight = new Date(2026, 9, 1);
-
-    expect(formatCopiesFrom(localMidnight.toISOString(), "local")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(localMidnight));
+    expect(formatCopiesFrom(new Date(2026, 9, 1).toISOString(), "local")).toBe("Thursday, October 1, 2026");
   });
 
   test("adds the time when the instant is not midnight in the local zone", () => {
-    const afterMidnight = new Date(2026, 9, 1, 1, 12, 46);
+    expect(formatCopiesFrom(new Date(2026, 9, 1, 1, 12, 46).toISOString(), "local")).toBe("Thursday, October 1, 2026 1:12 AM");
+  });
+});
 
-    expect(formatCopiesFrom(afterMidnight.toISOString(), "local")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(afterMidnight));
+describe("formatDay", () => {
+  test("shows the calendar day whatever the local zone", () => {
+    expect(formatDay("2026-10-01")).toBe("Thursday, October 1, 2026");
   });
 });
