@@ -1,7 +1,5 @@
 import { useToastStore, type ToastType } from "@/stores/ToastStore";
 
-export type { ToastType };
-
 export interface ToastOptions {
   title?: string;
   persistent?: boolean;

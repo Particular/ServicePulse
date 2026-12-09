@@ -1,0 +1,73 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { effectScope } from "vue";
+import { useModalDialog } from "./modalDialog";
+import { useToastStore, type ToastStore } from "@/stores/ToastStore";
+
+describe("useModalDialog", () => {
+  let store: ToastStore;
+  let dialog: HTMLDialogElement;
+  let showModal: ReturnType<typeof vi.fn<() => void>>;
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    store = useToastStore();
+    dialog = document.createElement("dialog");
+    showModal = vi.fn<() => void>();
+    dialog.showModal = showModal;
+    document.body.append(dialog);
+  });
+
+  afterEach(() => {
+    dialog.remove();
+  });
+
+  function open(toastHost?: HTMLElement) {
+    const scope = effectScope();
+    scope.run(() => useModalDialog().showModal(dialog, toastHost));
+    return scope;
+  }
+
+  test("opens the dialog as a modal and makes it the toast host", () => {
+    open();
+
+    expect(showModal).toHaveBeenCalledOnce();
+    expect(store.toastHost).toBe(dialog);
+  });
+
+  test("makes the given element the toast host, so toasts sit inside the element marked aria-modal", () => {
+    const container = document.createElement("div");
+    dialog.append(container);
+
+    open(container);
+
+    expect(store.toastHost).toBe(container);
+  });
+
+  test("gives the toasts back when the dialog closes", () => {
+    open();
+
+    dialog.dispatchEvent(new Event("close"));
+
+    expect(store.toastHost).toBeUndefined();
+  });
+
+  test("gives the toasts back when the owning component goes away without closing the dialog", () => {
+    const scope = open();
+
+    scope.stop();
+
+    expect(store.toastHost).toBeUndefined();
+  });
+
+  test("leaves a dialog opened later as the toast host when an earlier one closes", () => {
+    open();
+    const later = document.createElement("dialog");
+    later.showModal = vi.fn<() => void>();
+    effectScope().run(() => useModalDialog().showModal(later));
+
+    dialog.dispatchEvent(new Event("close"));
+
+    expect(store.toastHost).toBe(later);
+  });
+});
