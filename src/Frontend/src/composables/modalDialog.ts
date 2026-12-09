@@ -6,9 +6,14 @@ export function useModalDialog() {
   const store = useToastStore();
   let opened: { dialog: HTMLDialogElement; toastHost: HTMLElement } | undefined;
 
+  // The close event arrives as a task, so it can belong to a close that a later showModal has already undone.
+  function onClose() {
+    if (!opened?.dialog.open) release();
+  }
+
   function release() {
     if (!opened) return;
-    opened.dialog.removeEventListener("close", release);
+    opened.dialog.removeEventListener("close", onClose);
     store.removeToastHost(opened.toastHost);
     opened = undefined;
   }
@@ -18,7 +23,7 @@ export function useModalDialog() {
     release();
     dialog.showModal?.();
     opened = { dialog, toastHost };
-    dialog.addEventListener("close", release);
+    dialog.addEventListener("close", onClose);
     store.addToastHost(toastHost);
   }
 

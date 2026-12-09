@@ -37,26 +37,25 @@ function releaseLostFocus() {
 
 watch(
   toastHosts,
-  () => {
-    releaseLostFocus();
+  (hosts, previous) => {
+    if (hosts.at(-1) !== previous.at(-1)) releaseLostFocus();
     showStack();
   },
   { flush: "post" }
 );
 
-// Holds a leaving toast where it is, so the toasts above it slide down while it fades. The stack grows from the bottom, so hold it from there.
+// Holds a leaving toast where it is on screen while the toasts above it slide down. Fixed, because the stack shrinks and clips around it.
 function holdInPlace(element: Element) {
   const toast = element as HTMLElement;
-  const stackHeight = (toast.offsetParent as HTMLElement | null)?.clientHeight ?? 0;
-  const { offsetTop, offsetLeft, offsetWidth, offsetHeight } = toast;
-  Object.assign(toast.style, { position: "absolute", bottom: `${stackHeight - offsetTop - offsetHeight}px`, left: `${offsetLeft}px`, width: `${offsetWidth}px` });
+  const { top, left, width } = toast.getBoundingClientRect();
+  Object.assign(toast.style, { position: "fixed", top: `${top}px`, left: `${left}px`, width: `${width}px`, margin: "0" });
 }
 
 // Keeps the newest toast in view when the stack is taller than the window.
 watch(
-  () => toasts.value.length,
-  (length, previous) => {
-    if (stack.value && length > previous) stack.value.scrollTop = stack.value.scrollHeight;
+  () => toasts.value.at(-1)?.id,
+  (newest) => {
+    if (stack.value && newest !== undefined) stack.value.scrollTop = stack.value.scrollHeight;
   },
   { flush: "post" }
 );
@@ -131,8 +130,10 @@ onUnmounted(() => {
   inline-size: auto;
   block-size: auto;
   max-block-size: 100dvh;
+  z-index: 1090;
   margin: 0;
   padding: 1rem;
+  padding-inline-start: 2rem;
   border: 0;
   background: none;
   color: var(--bs-body-color);

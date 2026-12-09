@@ -100,8 +100,11 @@ describe("ToastContainer", () => {
     render(ToastContainer);
     toast.success("Saved");
     const alert = await screen.findByRole("alert");
+    const close = within(alert).getByRole("button", { name: "Close notification" });
+    const matches = close.matches.bind(close);
+    vi.spyOn(close, "matches").mockImplementation((selector: string) => selector !== ":focus-visible" && matches(selector));
 
-    await fireEvent.focusIn(within(alert).getByRole("button", { name: "Close notification" }));
+    close.focus();
     vi.advanceTimersByTime(5000);
 
     expect(store.toasts).toHaveLength(0);
@@ -259,6 +262,23 @@ describe("ToastContainer", () => {
     vi.advanceTimersByTime(5000);
 
     expect(store.toasts).toHaveLength(0);
+  });
+
+  test("keeps the focus pause when an earlier toast host goes away and the stack stays where it is", async () => {
+    render(ToastContainer);
+    toast.success("Saved");
+    const earlier = addHost(store);
+    const later = addHost(store);
+    await nextTick();
+    within(later).getByRole("button", { name: "Close notification" }).focus();
+
+    store.removeToastHost(earlier);
+    await nextTick();
+    vi.advanceTimersByTime(60000);
+
+    expect(store.toasts).toHaveLength(1);
+    earlier.remove();
+    later.remove();
   });
 
   test("stops following window focus once it unmounts", async () => {

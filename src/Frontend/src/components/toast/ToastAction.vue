@@ -6,7 +6,8 @@ defineProps<{ to?: RouteLocationRaw; href?: string; primary?: boolean }>();
 
 <template>
   <RouterLink v-if="to" :to="to" class="btn btn-sm toast-action" :class="{ 'toast-action-primary': primary }"><slot /></RouterLink>
-  <a v-else :href="href" class="btn btn-sm toast-action" :class="{ 'toast-action-primary': primary }"><slot /></a>
+  <a v-else-if="href" :href="href" class="btn btn-sm toast-action" :class="{ 'toast-action-primary': primary }"><slot /></a>
+  <button v-else type="button" class="btn btn-sm toast-action" :class="{ 'toast-action-primary': primary }"><slot /></button>
 </template>
 
 <style scoped>

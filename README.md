@@ -31,7 +31,7 @@ Install the following dependencies if you don't have them installed yet.
 #### Step 0 - Using a suitable IDE for frontend development
 
 Even though Visual Studio or Rider seem to be adequate IDEs for front-end development, they tend to be unreliable with the latest front-end frameworks, linting, and formatting.
-Because of that, we have [extra recommendations](/docs/frontend/frontend-ide.md) to help you succeed even more at front-end development.
+Because of that, we have [extra recommendations](/docs/frontend/frontend-ide.md) to help you succeed even more at front-end development. [Engineering context](/docs/README.md) links the design, guidelines, and how-to pages for the frontend, such as how to raise toasts and open modal dialogs.
 
 #### Step 1 - run the Vue.js development server
 
