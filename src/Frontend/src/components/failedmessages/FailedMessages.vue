@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeMount, ref, useTemplateRef, watch } from "vue";
-import { useShowToast } from "../../composables/toast";
+import { toast } from "@/composables/toast";
 import { downloadFileFromString } from "../../composables/fileDownloadCreator";
 import { onBeforeRouteLeave } from "vue-router";
 import createMessageGroupClient from "./messageGroupClient";
@@ -12,7 +12,6 @@ import ConfirmDialog from "../ConfirmDialog.vue";
 import PaginationStrip from "../../components/PaginationStrip.vue";
 import { FailedMessageStatus } from "@/resources/FailedMessage";
 import type SortOptions from "@/resources/SortOptions";
-import { TYPE } from "vue-toastification";
 import type GroupOperation from "@/resources/GroupOperation";
 import { faArrowDownAZ, faArrowDownZA, faArrowDownShortWide, faArrowDownWideShort, faArrowRotateRight, faTrash, faDownload } from "@fortawesome/free-solid-svg-icons";
 import ActionButton from "@/components/ActionButton.vue";
@@ -73,7 +72,7 @@ async function sortGroups(sort: SortOptions<GroupOperation>) {
 async function retryRequested(id: string) {
   // We're starting a retry, poll more frequently
   updateInterval(POLLING_INTERVAL_FAST);
-  useShowToast(TYPE.INFO, "Info", "Message retry requested...");
+  toast.info("Message retry requested...");
   await messageStore.retryMessages([id]);
   const message = messages.value.find((m) => m.id === id);
   if (message) {
@@ -86,7 +85,7 @@ async function retrySelected() {
   // We're starting a retry, poll more frequently
   updateInterval(POLLING_INTERVAL_FAST);
   const selectedMessages = messageList.value?.getSelectedMessages() ?? [];
-  useShowToast(TYPE.INFO, "Info", "Retrying " + selectedMessages.length + " messages...");
+  toast.info("Retrying " + selectedMessages.length + " messages...");
   await messageStore.retryMessages(selectedMessages.map((m) => m.id));
   messageList.value?.deselectAll();
   selectedMessages.forEach((m) => (m.retryInProgress = true));
@@ -171,20 +170,20 @@ async function deleteSelectedMessages() {
   updateInterval(POLLING_INTERVAL_FAST);
   const selectedMessages = messageList.value?.getSelectedMessages() ?? [];
 
-  useShowToast(TYPE.INFO, "Info", "Deleting " + selectedMessages.length + " messages...");
+  toast.info("Deleting " + selectedMessages.length + " messages...");
   await store.deleteById(selectedMessages.map((m) => m.id));
   messageList.value?.deselectAll();
   selectedMessages.forEach((m) => (m.deleteInProgress = true));
 }
 
 async function retryGroup() {
-  useShowToast(TYPE.INFO, "Info", "Retrying all messages...");
+  toast.info("Retrying all messages...");
   await messageGroupClient.retryExceptionGroup(groupId.value);
   messages.value.forEach((m) => (m.retryInProgress = true));
 }
 
 async function deleteGroup() {
-  useShowToast(TYPE.INFO, "Info", "Deleting all messages...");
+  toast.info("Deleting all messages...");
   await messageGroupClient.archiveExceptionGroup(groupId.value);
   messages.value.forEach((m) => (m.deleteInProgress = true));
 }

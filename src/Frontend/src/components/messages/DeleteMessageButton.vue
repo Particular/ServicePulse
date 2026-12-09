@@ -3,8 +3,7 @@ import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import ActionButton from "@/components/ActionButton.vue";
 import { useMessageStore } from "@/stores/MessageStore";
 import { computed, ref } from "vue";
-import { showToastAfterOperation } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import { MessageStatus } from "@/resources/Message";
 import { storeToRefs } from "pinia";
 import { FailedMessageStatus } from "@/resources/FailedMessage";
@@ -22,7 +21,8 @@ const handleConfirm = async () => {
   isConfirmDialogVisible.value = false;
 
   const message = `Deleting the message ${state.value.data.id} ...`;
-  await showToastAfterOperation(store.archiveMessage, TYPE.INFO, "Info", message);
+  await store.archiveMessage();
+  toast.info(message);
 
   await store.pollForNextUpdate(FailedMessageStatus.Archived);
 };

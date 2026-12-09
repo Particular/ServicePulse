@@ -3,10 +3,9 @@ import { onMounted, ref } from "vue";
 import LicenseNotExpired from "../LicenseNotExpired.vue";
 import ServiceControlAvailable from "../ServiceControlAvailable.vue";
 import NoData from "../NoData.vue";
-import { useShowToast } from "@/composables/toast";
+import { toast } from "@/composables/toast";
 import TimeSince from "../TimeSince.vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
-import { TYPE } from "vue-toastification";
 import type Redirect from "@/resources/Redirect";
 import RetryRedirectEdit, { type RetryRedirect } from "@/components/configuration/RetryRedirectEdit.vue";
 import FAIcon from "@/components/FAIcon.vue";
@@ -71,20 +70,20 @@ async function saveUpdatedRedirect(redirect: RetryRedirect) {
   if (result.message === "success") {
     await getRedirects();
     redirectSaveSuccessful.value = true;
-    useShowToast(TYPE.INFO, "Info", "Redirect updated successfully");
+    toast.info("Redirect updated successfully");
     if (redirect.immediatelyRetry) {
       const retryResult = await redirectsStore.retryPendingMessagesForQueue(redirect.sourceQueue);
       if (retryResult.message !== "success") {
-        useShowToast(TYPE.ERROR, "Error", `Redirect updated, but failed to retry pending messages: ${getRetryFailureDescription(retryResult)}`);
+        toast.error(`Redirect updated, but failed to retry pending messages: ${getRetryFailureDescription(retryResult)}`);
         return retryResult;
       }
     }
   } else {
     redirectSaveSuccessful.value = false;
     if (result.status === 409) {
-      useShowToast(TYPE.ERROR, "Error", "Failed to update a redirect, can not create redirect to a queue" + redirect.targetQueue + " as it already has a redirect. Provide a different queue or end the redirect.");
+      toast.error("Failed to update a redirect, can not create redirect to a queue" + redirect.targetQueue + " as it already has a redirect. Provide a different queue or end the redirect.");
     } else {
-      useShowToast(TYPE.ERROR, "Error", result.message);
+      toast.error(result.message);
     }
   }
   return result;
@@ -97,22 +96,22 @@ async function saveCreatedRedirect(redirect: RetryRedirect) {
   if (result.message === "success") {
     await getRedirects();
     redirectSaveSuccessful.value = true;
-    useShowToast(TYPE.INFO, "Info", "Redirect created successfully");
+    toast.info("Redirect created successfully");
     if (redirect.immediatelyRetry) {
       const retryResult = await redirectsStore.retryPendingMessagesForQueue(redirect.sourceQueue);
       if (retryResult.message !== "success") {
-        useShowToast(TYPE.ERROR, "Error", `Redirect created, but failed to retry pending messages: ${getRetryFailureDescription(retryResult)}`);
+        toast.error(`Redirect created, but failed to retry pending messages: ${getRetryFailureDescription(retryResult)}`);
         return retryResult;
       }
     }
   } else {
     redirectSaveSuccessful.value = false;
     if (result.status === 409 && result.statusText === "Duplicate") {
-      useShowToast(TYPE.ERROR, "Error", "Failed to create a redirect, can not create more than one redirect for queue: " + redirect.sourceQueue);
+      toast.error("Failed to create a redirect, can not create more than one redirect for queue: " + redirect.sourceQueue);
     } else if (result.status === 409 && result.statusText === "Dependents") {
-      useShowToast(TYPE.ERROR, "Error", "Failed to create a redirect, can not create a redirect to a queue that already has a redirect or is a target of a redirect.");
+      toast.error("Failed to create a redirect, can not create a redirect to a queue that already has a redirect or is a target of a redirect.");
     } else {
-      useShowToast(TYPE.ERROR, "Error", result.message);
+      toast.error(result.message);
     }
   }
   return result;
@@ -128,11 +127,11 @@ async function saveDeletedRedirect() {
   const result = await redirectsStore.deleteRedirect(selectedRedirect.value.message_redirect_id);
   if (result.message === "success") {
     redirectSaveSuccessful.value = true;
-    useShowToast(TYPE.INFO, "Info", "Redirect deleted");
+    toast.info("Redirect deleted");
     await getRedirects();
   } else {
     redirectSaveSuccessful.value = false;
-    useShowToast(TYPE.ERROR, "Error", result.message);
+    toast.error(result.message);
   }
 }
 

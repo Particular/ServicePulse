@@ -5,8 +5,7 @@ import createThroughputClient from "@/views/throughputreport/throughputClient";
 import { Endpoint, EndpointSize, Queue, type LicensedEndpointDetails, type ApiQueue, EndpointClassification } from "@/resources/LicenseDetails";
 import serviceControlClient from "@/components/serviceControlClient";
 import useIsLicenseDetailsSupported from "@/views/throughputreport/licenseDetails/isLicenseDetailsSupported";
-import { useShowToast } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import useIsLicenseDetailAmendmentSupported from "@/views/throughputreport/licenseDetails/isLicenseDetailAmendmentSupported";
 
 export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
@@ -251,10 +250,10 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
         throw new Error(`Save Failed: ${response.status} ${response.statusText} - ${text}`);
       }
       await refresh();
-      useShowToast(TYPE.SUCCESS, "Saved", "", false, { timeout: 1000 });
+      toast.success("Saved");
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
-      useShowToast(TYPE.ERROR, "Error", "Failed to save changes to endpoint metadata");
+      toast.error("Failed to save changes to endpoint metadata");
       logger.error("Failed to save changes to endpoint metadata.", err);
     } finally {
       saving.value = false;
@@ -272,10 +271,10 @@ export const useLicenseDetailsStore = defineStore("LicenseDetailsStore", () => {
         throw new Error(`Remove Amendments Failed: ${response.status} ${response.statusText} - ${text}`);
       }
       await refresh();
-      useShowToast(TYPE.SUCCESS, "Amendments Removed", "", false, { timeout: 1000 });
+      toast.success("Amendments Removed");
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
-      useShowToast(TYPE.ERROR, "Error", "Failed to remove endpoint metadata amendments");
+      toast.error("Failed to remove endpoint metadata amendments");
       logger.error("Failed to remove endpoint metadata amendments.", err);
     } finally {
       saving.value = false;

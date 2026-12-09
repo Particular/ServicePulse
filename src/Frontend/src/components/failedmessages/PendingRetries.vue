@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeMount, ref, useTemplateRef, watch } from "vue";
-import { useShowToast } from "../../composables/toast";
+import { toast } from "@/composables/toast";
 import OrderBy from "@/components/OrderBy.vue";
 import LicenseNotExpired from "../../components/LicenseNotExpired.vue";
 import ServiceControlAvailable from "../ServiceControlAvailable.vue";
@@ -9,7 +9,6 @@ import ConfirmDialog from "../ConfirmDialog.vue";
 import PaginationStrip from "../../components/PaginationStrip.vue";
 import { FailedMessageStatus } from "@/resources/FailedMessage";
 import type SortOptions from "@/resources/SortOptions";
-import { TYPE } from "vue-toastification";
 import type GroupOperation from "@/resources/GroupOperation";
 import { faArrowDownAZ, faArrowDownZA, faArrowDownShortWide, faArrowDownWideShort, faInfoCircle, faFilter, faTimes, faArrowRightRotate } from "@fortawesome/free-solid-svg-icons";
 import FAIcon from "@/components/FAIcon.vue";
@@ -71,7 +70,7 @@ function numberSelected() {
 async function retrySelectedMessages() {
   const selectedMessages = messageList.value?.getSelectedMessages() ?? [];
 
-  useShowToast(TYPE.INFO, "Info", "Selected messages were submitted for retry...");
+  toast.info("Selected messages were submitted for retry...");
   await store.retryById(selectedMessages.map((m) => m.id));
 
   messageList.value?.deselectAll();
@@ -81,14 +80,14 @@ async function retrySelectedMessages() {
 async function resolveSelectedMessages() {
   const selectedMessages = messageList.value?.getSelectedMessages() ?? [];
 
-  useShowToast(TYPE.INFO, "Info", "Selected messages were marked as resolved.");
+  toast.info("Selected messages were marked as resolved.");
   await store.resolveById(selectedMessages.map((m) => m.id));
   messageList.value?.deselectAll();
   selectedMessages.forEach((m) => (m.resolved = true));
 }
 
 async function resolveAllMessages() {
-  useShowToast(TYPE.INFO, "Info", "All filtered messages were marked as resolved.");
+  toast.info("All filtered messages were marked as resolved.");
   await store.resolveAll();
   messageList.value?.deselectAll();
   messageList.value?.resolveAll();

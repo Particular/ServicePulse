@@ -1,11 +1,11 @@
-import { render, screen } from "@component-test-utils";
+import { render, screen, within } from "@component-test-utils";
+import { fireEvent } from "@testing-library/vue";
 import { createTestingPinia } from "@pinia/testing";
-import { nextTick } from "vue";
-import { describe, expect, test, vi } from "vitest";
-import { TYPE } from "vue-toastification";
+import { defineComponent, h, nextTick } from "vue";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import LicenseNotifications from "@/components/LicenseNotifications.vue";
-import LicenseNotificationPopup from "@/components/LicenseNotificationPopup.vue";
-import { useShowToast } from "@/composables/toast";
+import ToastContainer from "@/components/toast/ToastContainer.vue";
+import { clearToasts } from "@/components/toast/toastQueue";
 import { LicenseStatus, upgradeProtectionUnsupportedMessage } from "@/resources/LicenseInfo";
 import routeLinks from "@/router/routeLinks";
 import { useConfigurationStore } from "@/stores/ConfigurationStore";
@@ -17,11 +17,14 @@ vi.mock("vue-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-router")>()),
   useRouter: () => ({ resolve }),
 }));
-vi.mock("@/composables/toast", () => ({ useShowToast: vi.fn() }));
 
 const extensionUrl = 'https://particular.net/extend-your-trial?p=servicepulse&value="quoted"';
 
 describe("LicenseNotifications", () => {
+  afterEach(() => {
+    clearToasts();
+  });
+
   test.each([
     {
       status: LicenseStatus.ValidWithExpiringTrial,
@@ -46,23 +49,24 @@ describe("LicenseNotifications", () => {
     licenseStore.license.license_status = status;
     await nextTick();
 
-    const { container } = renderNotification(TYPE.WARNING, status);
+    const alert = await screen.findByRole("alert");
 
-    expect(screen.getByText(heading)).toBeInTheDocument();
-    expect(screen.getByText(body)).toBeInTheDocument();
-    expect(container.querySelector(".toast-message.toast-warning")).toBeInTheDocument();
+    expect(within(alert).getByText("Warning:")).toBeInTheDocument();
+    expect(within(alert).getByText(heading)).toBeInTheDocument();
+    expect(within(alert).getByText(body)).toBeInTheDocument();
+    expect(within(alert).getByRole("button", { name: "Close" })).toBeInTheDocument();
     expect(resolve).toHaveBeenCalledWith(routeLinks.configuration.root);
-    const details = screen.getByRole("link", { name: "View license details" });
+    const details = within(alert).getByRole("link", { name: "View license details" });
     expect(details).toHaveAttribute("href", "#/configuration");
     if (status === LicenseStatus.ValidWithExpiringTrial) {
-      const extension = screen.getByRole("link", { name: "Extend your license" });
+      const extension = within(alert).getByRole("link", { name: "Extend your license" });
       expect(extension).toHaveAttribute("href", extensionUrl);
       expect(extension).toHaveClass("btn", "btn-warning");
       expect(details).toHaveClass("btn", "btn-light");
-      expect(screen.getAllByRole("link")).toEqual([extension, details]);
+      expect(within(alert).getAllByRole("link")).toEqual([extension, details]);
     } else {
       expect(details).toHaveClass("btn", "btn-warning");
-      expect(screen.getAllByRole("link")).toEqual([details]);
+      expect(within(alert).getAllByRole("link")).toEqual([details]);
     }
   });
 
@@ -75,15 +79,14 @@ describe("LicenseNotifications", () => {
     licenseStore.license.license_status = status;
     await nextTick();
 
-    const { container } = renderNotification(TYPE.ERROR, status);
+    const alert = await screen.findByRole("alert");
 
-    expect(screen.getByText("Error")).toBeInTheDocument();
-    expect(screen.getByText(message)).toBeInTheDocument();
-    expect(container.querySelector(".toast-message.toast-error")).toBeInTheDocument();
-    const support = screen.getByRole("link", { name: "https://particular.net/support" });
+    expect(within(alert).getByText("Error:")).toBeInTheDocument();
+    expect(within(alert).getByText(message)).toBeInTheDocument();
+    const support = within(alert).getByRole("link", { name: "https://particular.net/support" });
     expect(support).toHaveAttribute("href", "https://particular.net/support");
     expect(support).not.toHaveClass("btn");
-    expect(screen.getAllByRole("link")).toEqual([support]);
+    expect(within(alert).getAllByRole("link")).toEqual([support]);
   });
 
   test("does not notify for valid or unavailable licenses", async () => {
@@ -93,26 +96,40 @@ describe("LicenseNotifications", () => {
     licenseStore.license.license_status = LicenseStatus.Unavailable;
     await nextTick();
 
-    expect(useShowToast).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  test("only notifies on status changes and keeps existing notification snapshots", async () => {
-    const { licenseStore, configurationStore } = renderNotifications(true);
+  test("shows one notification that follows the license status", async () => {
+    const { licenseStore } = renderNotifications(true);
     licenseStore.license.license_status = LicenseStatus.ValidWithExpiringTrial;
-    await nextTick();
-    const { container } = renderNotification(TYPE.WARNING, LicenseStatus.ValidWithExpiringTrial);
+    expect(await screen.findByText("Early Access license expiring")).toBeInTheDocument();
 
-    licenseStore.license.license_extension_url = "https://example.com/new-extension";
-    configurationStore.configuration = null;
-    licenseStore.license.license_status = LicenseStatus.ValidWithExpiringTrial;
+    licenseStore.license.license_status = LicenseStatus.InvalidDueToExpiredTrial;
     await nextTick();
-    expect(useShowToast).toHaveBeenCalledTimes(1);
 
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(within(alerts[0]!).getByText("Error:")).toBeInTheDocument();
+    expect(within(alerts[0]!).getByText("Your license has expired. Please contact Particular Software support at:")).toBeInTheDocument();
+
+    licenseStore.license.license_status = LicenseStatus.Valid;
+    await nextTick();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("stays closed after the user closes it until the license status changes", async () => {
+    const { licenseStore } = renderNotifications();
     licenseStore.license.license_status = LicenseStatus.ValidWithExpiringSubscription;
+    const alert = await screen.findByRole("alert");
+
+    await fireEvent.click(within(alert).getByRole("button", { name: "Close" }));
+    licenseStore.license.license_extension_url = "https://example.com/new-extension";
     await nextTick();
-    expect(useShowToast).toHaveBeenCalledTimes(2);
-    expect(container).toHaveTextContent("Early Access license expiring");
-    expect(screen.getByRole("link", { name: "Extend your license" })).toHaveAttribute("href", extensionUrl);
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    licenseStore.license.license_status = LicenseStatus.ValidWithExpiringTrial;
+    const reopened = await screen.findByRole("alert");
+    expect(within(reopened).getByRole("link", { name: "Extend your license" })).toHaveAttribute("href", "https://example.com/new-extension");
   });
 });
 
@@ -126,18 +143,9 @@ function renderNotifications(isMassTransitConnector = false) {
   const licenseStore = useLicenseStore(pinia);
   const configurationStore = useConfigurationStore(pinia);
   licenseStore.license.license_extension_url = extensionUrl;
-  render(LicenseNotifications, { global: { plugins: [pinia] } });
+  const Host = defineComponent(() => () => [h(ToastContainer), h(LicenseNotifications)]);
+  render(Host, { global: { plugins: [pinia] } });
   expect(licenseStore.refresh).toHaveBeenCalledTimes(1);
-  expect(useShowToast).not.toHaveBeenCalled();
+  expect(screen.queryByRole("alert")).toBeNull();
   return { licenseStore, configurationStore };
-}
-
-function renderNotification(type: TYPE, licenseStatus: LicenseStatus) {
-  expect(useShowToast).toHaveBeenCalledTimes(1);
-  expect(useShowToast).toHaveBeenCalledWith(type, "", { component: LicenseNotificationPopup, props: expect.objectContaining({ type, licenseStatus }) }, true);
-  const content = vi.mocked(useShowToast).mock.calls[0]?.[2];
-  if (!content || typeof content === "string") {
-    throw new Error("Expected a license notification component");
-  }
-  return render(LicenseNotificationPopup, { props: content.props as unknown as InstanceType<typeof LicenseNotificationPopup>["$props"] });
 }
