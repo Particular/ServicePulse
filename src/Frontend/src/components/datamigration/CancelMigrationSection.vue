@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from "vue";
+import { storeToRefs } from "pinia";
 import ActionButton from "@/components/ActionButton.vue";
 import InlineConfirm from "@/components/InlineConfirm.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
@@ -13,16 +14,18 @@ import { useShowToast } from "@/composables/toast";
 import { showActionFailure } from "@/components/datamigration/migrationToasts";
 
 const store = useDataMigrationStore();
+const { response, outstanding, canCancel } = storeToRefs(store);
 const { zone } = useTimestampZone();
 const { formatDate } = useDateFormatter();
 const confirming = ref(false);
 const cancelButton = useTemplateRef<InstanceType<typeof ActionButton>>("cancelButton");
 
-const status = computed(() => store.response);
 const openedOnSqlText = computed(() =>
-  status.value?.host_opened_at ? `ServiceControl opened on SQL on ${formatDate(status.value.host_opened_at, { showLocalTime: zone.value === "local", showUtcTime: zone.value === "utc" })}: from here the migration can only finish or be cancelled.` : ""
+  response.value?.host_opened_at
+    ? `ServiceControl opened on SQL on ${formatDate(response.value.host_opened_at, { showLocalTime: zone.value === "local", showUtcTime: zone.value === "utc" })}: from here the migration can only finish or be cancelled.`
+    : ""
 );
-const outstandingNames = computed(() => joinNames(store.outstanding.map((category) => categoryLabel(category.category_id))));
+const outstandingNames = computed(() => joinNames(outstanding.value.map((category) => categoryLabel(category.category_id))));
 
 async function backOut() {
   confirming.value = false;
@@ -54,8 +57,8 @@ async function confirmCancel() {
         <p v-if="openedOnSqlText">{{ openedOnSqlText }}</p>
         <p>Cancel abandons every category that is still outstanding.</p>
       </div>
-      <PermissionGate :allowed="store.canCancel" reason="You don't have permission to cancel the migration.">
-        <ActionButton id="migration-cancel" ref="cancelButton" variant="danger" :disabled="!store.canCancel" :loading="store.isInFlight('cancel')" @click="confirming = true">Cancel migration</ActionButton>
+      <PermissionGate :allowed="canCancel" reason="You don't have permission to cancel the migration.">
+        <ActionButton id="migration-cancel" ref="cancelButton" variant="danger" :disabled="!canCancel" :loading="store.isInFlight('cancel')" @click="confirming = true">Cancel migration</ActionButton>
       </PermissionGate>
     </div>
   </section>

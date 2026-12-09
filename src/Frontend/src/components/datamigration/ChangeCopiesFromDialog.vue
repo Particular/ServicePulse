@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
+import { storeToRefs } from "pinia";
 import ModalDialog from "@/components/ModalDialog.vue";
 import ActionButton from "@/components/ActionButton.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
@@ -31,10 +32,11 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; changed: [] }>();
 
 const store = useDataMigrationStore();
+const { response, copierStopped } = storeToRefs(store);
 const { zone } = useTimestampZone();
 const { formatDate, formatDateTooltip } = useDateFormatter();
 
-const category = computed(() => store.response?.categories.find((row) => row.category_id === props.categoryId));
+const category = computed(() => response.value?.categories.find((row) => row.category_id === props.categoryId));
 const withRange = computed(() => (category.value?.copy_range ? (category.value as CategoryWithCopyRange) : null));
 const range = computed(() => withRange.value?.copy_range ?? null);
 
@@ -60,8 +62,8 @@ const draft = computed(() =>
         choice: { mode: mode.value, day: day.value },
         edited: edited.value,
         zone: zone.value,
-        copierRunning: store.response?.copier.run_state === "running",
-        copierStopped: store.copierStopped,
+        copierRunning: response.value?.copier.run_state === "running",
+        copierStopped: copierStopped.value,
         isLastOutstanding: store.isLastOutstanding(props.categoryId),
       })
     : null

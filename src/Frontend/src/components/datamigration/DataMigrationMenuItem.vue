@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
 import { computed } from "vue";
+import { storeToRefs } from "pinia";
 import { faDatabase } from "@fortawesome/free-solid-svg-icons";
 import FAIcon from "@/components/FAIcon.vue";
 import ExclamationMark from "@/components/ExclamationMark.vue";
@@ -8,11 +9,11 @@ import routeLinks from "@/router/routeLinks";
 import { WarningLevel } from "@/components/WarningLevel";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 
-const store = useDataMigrationStore();
+const { severity, phaseKind } = storeToRefs(useDataMigrationStore());
 const failedState = "Attention needed. A background category is Failed.";
 
 const warningLevel = computed(() => {
-  switch (store.severity) {
+  switch (severity.value) {
     case "warning":
       return WarningLevel.Warning;
     case "info":
@@ -23,7 +24,7 @@ const warningLevel = computed(() => {
 });
 
 const state = computed(() => {
-  switch (store.phaseKind) {
+  switch (phaseKind.value) {
     case "copierStopped":
       return "Attention needed. The background copy stopped on an error.";
     case "failedWhileCopying":

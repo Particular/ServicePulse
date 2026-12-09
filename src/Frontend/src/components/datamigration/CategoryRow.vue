@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
+import { storeToRefs } from "pinia";
 import StateBadge from "@/components/StateBadge.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
 import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
@@ -24,6 +25,7 @@ import { categoryLabel, categoryPercent, processedCount, type MigrationCategoryA
 const props = defineProps<{ category: NormalizedMigrationCategory }>();
 
 const store = useDataMigrationStore();
+const { orderedCategories, canChangeCopiesFromRoute } = storeToRefs(store);
 const { zone } = useTimestampZone();
 const heading = useTemplateRef<HTMLHeadingElement>("heading");
 const actionButtons = new Map<MigrationCategoryAction, InstanceType<typeof ActionButton>>();
@@ -78,7 +80,7 @@ const progressText = computed(() => {
 const notCopyable = computed(() => notCopyableText(props.category));
 const waitsFor = computed(() => {
   const { operator_state, must_follow } = props.category;
-  const predecessor = operator_state === "waiting" && must_follow ? store.orderedCategories.find((category) => category.category_id === must_follow) : undefined;
+  const predecessor = operator_state === "waiting" && must_follow ? orderedCategories.value.find((category) => category.category_id === must_follow) : undefined;
   return predecessor ? waitsForText(categoryLabel(predecessor.category_id), predecessor.operator_state) : null;
 });
 const summary = computed(() => {
@@ -228,7 +230,7 @@ async function keepCategory() {
         </span>
       </div>
 
-      <CategoryCopiesFrom v-if="withRange" :show-progress="false" :category="withRange" :label="label" :change-allowed="store.canChangeCopiesFromRoute" :heading-id="headingId" @focus-heading="heading?.focus()" />
+      <CategoryCopiesFrom v-if="withRange" :show-progress="false" :category="withRange" :label="label" :change-allowed="canChangeCopiesFromRoute" :heading-id="headingId" @focus-heading="heading?.focus()" />
 
       <div v-if="category.has_error" class="error-note">
         <h4><FAIcon :icon="faTriangleExclamation" class="note-icon" /> Error</h4>

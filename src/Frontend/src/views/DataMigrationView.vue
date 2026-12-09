@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef, watch } from "vue";
+import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import LicenseNotExpired from "@/components/LicenseNotExpired.vue";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
@@ -15,11 +16,12 @@ import { useTimestampZone } from "@/composables/timestampZone";
 import { useDateFormatter } from "@/composables/dateFormatter";
 
 const { store } = useDataMigrationStoreAutoRefresh();
+const { availability, response, allCounts, isStale, lastLoadedAt, lastLoadError, orderedCategories } = storeToRefs(store);
 const { zone } = useTimestampZone();
 const { formatDate } = useDateFormatter();
 const router = useRouter();
 
-const noMigration = computed(() => store.availability === "not-applicable" || store.response?.phase === "none");
+const noMigration = computed(() => availability.value === "not-applicable" || response.value?.phase === "none");
 watch(
   noMigration,
   (none) => {
@@ -32,7 +34,7 @@ watch(
 
 const overview = useTemplateRef<InstanceType<typeof MigrationOverview>>("overview");
 
-const offersCancel = computed(() => store.response?.available_actions.includes("cancel") ?? false);
+const offersCancel = computed(() => response.value?.available_actions.includes("cancel") ?? false);
 watch(
   offersCancel,
   (offered, wasOffered) => {
@@ -43,7 +45,7 @@ watch(
   { flush: "post" }
 );
 const categoriesSummary = computed(() => {
-  const counts = store.allCounts;
+  const counts = allCounts.value;
   return [
     `${counts.done} of ${counts.total} Done`,
     counts.not_started ? `${counts.not_started} Not started` : "",
@@ -57,7 +59,7 @@ const categoriesSummary = computed(() => {
     .join(", ");
 });
 const staleText = computed(() =>
-  store.isStale && store.lastLoadedAt ? `ServiceControl did not answer. Showing the last known state, loaded ${formatDate(store.lastLoadedAt, { showLocalTime: zone.value === "local", showUtcTime: zone.value === "utc" })}.` : ""
+  isStale.value && lastLoadedAt.value ? `ServiceControl did not answer. Showing the last known state, loaded ${formatDate(lastLoadedAt.value, { showLocalTime: zone.value === "local", showUtcTime: zone.value === "utc" })}.` : ""
 );
 </script>
 
@@ -73,7 +75,7 @@ const staleText = computed(() =>
 
       <div class="row">
         <div class="col-sm-12">
-          <div v-if="store.availability === 'unsupported'" class="not-supported">
+          <div v-if="availability === 'unsupported'" class="not-supported">
             <div>
               <div class="text-center message">
                 <p>Data migration requires ServiceControl {{ minimumSCVersionForDataMigration }} or later.</p>
@@ -84,27 +86,27 @@ const staleText = computed(() =>
 
           <template v-else-if="noMigration" />
 
-          <section v-else-if="store.availability === 'forbidden'" class="state-panel" aria-labelledby="migration-forbidden">
+          <section v-else-if="availability === 'forbidden'" class="state-panel" aria-labelledby="migration-forbidden">
             <h2 id="migration-forbidden">Access denied</h2>
             <p>You don't have permission to view the data migration.</p>
           </section>
 
-          <section v-else-if="store.availability === 'unreachable' && !store.response" class="state-panel state-panel-error" aria-labelledby="migration-unreachable">
+          <section v-else-if="availability === 'unreachable' && !response" class="state-panel state-panel-error" aria-labelledby="migration-unreachable">
             <h2 id="migration-unreachable"><FAIcon :icon="faTriangleExclamation" class="state-panel-icon" /> Data migration status unavailable</h2>
             <p>ServiceControl did not answer, so the state of the data migration is unknown. ServicePulse keeps trying.</p>
-            <p v-if="store.lastLoadError" class="state-panel-detail">{{ store.lastLoadError.message }}</p>
+            <p v-if="lastLoadError" class="state-panel-detail">{{ lastLoadError.message }}</p>
           </section>
 
-          <div v-else-if="store.response" class="migration-page">
+          <div v-else-if="response" class="migration-page">
             <MigrationOverview ref="overview" />
 
-            <section v-if="store.orderedCategories.length > 0" class="categories" aria-labelledby="categories-heading">
+            <section v-if="orderedCategories.length > 0" class="categories" aria-labelledby="categories-heading">
               <h2 id="categories-heading" class="section-heading">
                 <span>Categories</span>
                 <span class="section-summary">{{ categoriesSummary }}</span>
               </h2>
               <TransitionGroup name="category-reorder" tag="div" class="category-list">
-                <CategoryRow v-for="category in store.orderedCategories" :key="category.category_id" :category="category" />
+                <CategoryRow v-for="category in orderedCategories" :key="category.category_id" :category="category" />
               </TransitionGroup>
             </section>
 

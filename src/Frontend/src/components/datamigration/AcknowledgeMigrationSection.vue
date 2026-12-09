@@ -3,12 +3,14 @@ import { nextTick, ref, useTemplateRef } from "vue";
 import ActionButton from "@/components/ActionButton.vue";
 import InlineConfirm from "@/components/InlineConfirm.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
+import { storeToRefs } from "pinia";
 import { TYPE } from "vue-toastification";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useShowToast } from "@/composables/toast";
 import { showActionFailure } from "@/components/datamigration/migrationToasts";
 
 const store = useDataMigrationStore();
+const { canAcknowledge } = storeToRefs(store);
 const confirming = ref(false);
 const acknowledgeButton = useTemplateRef<InstanceType<typeof ActionButton>>("acknowledgeButton");
 
@@ -47,8 +49,8 @@ async function confirmAcknowledge() {
     </InlineConfirm>
     <div v-else class="acknowledge-resting">
       <p class="acknowledge-text">Once you have checked the result, mark the migration complete. That removes the Data migration page and its nav item.</p>
-      <PermissionGate :allowed="store.canAcknowledge" reason="You don't have permission to mark the migration complete.">
-        <ActionButton id="migration-acknowledge" ref="acknowledgeButton" variant="primary" :disabled="!store.canAcknowledge" :loading="store.isInFlight('acknowledge')" @click="confirming = true">Mark migration complete</ActionButton>
+      <PermissionGate :allowed="canAcknowledge" reason="You don't have permission to mark the migration complete.">
+        <ActionButton id="migration-acknowledge" ref="acknowledgeButton" variant="primary" :disabled="!canAcknowledge" :loading="store.isInFlight('acknowledge')" @click="confirming = true">Mark migration complete</ActionButton>
       </PermissionGate>
     </div>
   </div>

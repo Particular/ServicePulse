@@ -36,6 +36,7 @@ const { canCall, ready } = useAllowedRoutes();
 const { collapsed, toggleCollapsed } = useSideBarCollapsed();
 
 const { store: dataMigrationStore } = useDataMigrationStoreAutoRefresh();
+const { showNavItem } = storeToRefs(dataMigrationStore);
 
 // Each item gates on the specific route ServiceControl enforces for that area.
 // Gate-on-ready: render nothing until permissions are known, so items never appear and
@@ -52,7 +53,7 @@ const menuItems = computed(() => {
     ...(canCall(ApiRoutes.viewCustomChecks) ? [CustomChecksMenuItem] : []),
     ...(canCall(ApiRoutes.viewEventLog) ? [EventsMenuItem] : []),
     PlatformHealthMenuItem,
-    ...(dataMigrationStore.showNavItem && canCall(ApiRoutes.viewMigration) ? [DataMigrationMenuItem] : []),
+    ...(showNavItem.value && canCall(ApiRoutes.viewMigration) ? [DataMigrationMenuItem] : []),
     ...(canCall(ApiRoutes.viewThroughput) ? [ThroughputMenuItem] : []),
     ConfigurationMenuItem,
   ];

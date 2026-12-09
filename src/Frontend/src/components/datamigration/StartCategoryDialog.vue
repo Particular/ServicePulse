@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
+import { storeToRefs } from "pinia";
 import ModalDialog from "@/components/ModalDialog.vue";
 import ActionButton from "@/components/ActionButton.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
@@ -16,10 +17,11 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; started: [] }>();
 
 const store = useDataMigrationStore();
+const { response } = storeToRefs(store);
 const { zone } = useTimestampZone();
 const { formatDate } = useDateFormatter();
 
-const category = computed(() => store.response?.categories.find((row) => row.category_id === props.categoryId));
+const category = computed(() => response.value?.categories.find((row) => row.category_id === props.categoryId));
 const range = computed(() => category.value?.copy_range ?? null);
 const earliest = computed(() => range.value?.earliest ?? null);
 const locked = computed(() => !category.value?.available_actions.includes("start"));
@@ -62,7 +64,7 @@ const lines = computed(() => {
     result.push(`${props.label} copies rows from ${formatCopiesFrom(picked.value.instant, zone.value)} to the newest, starting with the newest rows. Older rows are not copied.`);
   }
   result.push("You can move the date in either direction until the whole background copy is finished.");
-  if (store.response?.copier.run_state === "running") {
+  if (response.value?.copier.run_state === "running") {
     result.push("The running copy stops and starts again to apply the start.");
   }
   return result;

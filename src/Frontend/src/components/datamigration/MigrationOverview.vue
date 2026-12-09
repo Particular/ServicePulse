@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from "vue";
+import { storeToRefs } from "pinia";
 import StatusIcon, { type StatusType } from "@/components/StatusIcon.vue";
 import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
 import TimeSince from "@/components/TimeSince.vue";
@@ -11,18 +12,18 @@ import AcknowledgeMigrationSection from "@/components/datamigration/AcknowledgeM
 import { errorRecordedText, failedSentence, failedWhileCopyingSentence, joinNames, pausedSentence, stoppedCopierAdvice } from "@/components/datamigration/migrationText";
 
 const store = useDataMigrationStore();
+const { response, phaseKind, failedCanRetry, optionalRecords, optionalCategories } = storeToRefs(store);
 
-const status = computed(() => store.response);
-const anyCopyRange = computed(() => (status.value?.categories ?? []).some((category) => category.copy_range !== null));
-const offersAcknowledge = computed(() => status.value?.available_actions.includes("acknowledge") ?? false);
+const anyCopyRange = computed(() => (response.value?.categories ?? []).some((category) => category.copy_range !== null));
+const offersAcknowledge = computed(() => response.value?.available_actions.includes("acknowledge") ?? false);
 const datesLocked = computed(() => (anyCopyRange.value ? " Copy dates can no longer change." : ""));
 
 const phaseState = computed<{ icon: StatusType; title: string; detail: string }>(() => {
-  switch (store.phaseKind) {
+  switch (phaseKind.value) {
     case "copierStopped":
       return { icon: "warning", title: "The background copy stopped", detail: `It stopped on an error. ${stoppedCopierAdvice}` };
     case "failedWhileCopying":
-      return { icon: "warning", title: "Needs attention", detail: failedWhileCopyingSentence(store.namesIn("failed"), store.failedCanRetry) };
+      return { icon: "warning", title: "Needs attention", detail: failedWhileCopyingSentence(store.namesIn("failed"), failedCanRetry.value) };
     case "notStarted":
       return { icon: "info", title: "Waiting to start", detail: "No background category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned." };
     case "waiting":
@@ -34,7 +35,7 @@ const phaseState = computed<{ icon: StatusType; title: string; detail: string }>
     case "cancelling":
       return { icon: "info", title: "Being cancelled", detail: `The remaining categories are being abandoned.${datesLocked.value}` };
     case "failed":
-      return { icon: "warning", title: "Needs attention", detail: failedSentence(store.namesIn("failed"), store.failedCanRetry) };
+      return { icon: "warning", title: "Needs attention", detail: failedSentence(store.namesIn("failed"), failedCanRetry.value) };
     case "finished": {
       const names = store.namesIn("abandoned");
       const outcome = names.length === 0 ? "Every category was copied." : `${joinNames(names)} ${names.length === 1 ? "was" : "were"} abandoned.`;
@@ -54,7 +55,7 @@ watch(
 );
 
 const recordsText = computed(() => {
-  const { processed, total, hasTotal, atLeast, visible } = store.optionalRecords;
+  const { processed, total, hasTotal, atLeast, visible } = optionalRecords.value;
   if (!visible) {
     return "";
   }
@@ -64,8 +65,8 @@ const recordsText = computed(() => {
   return `${processed.toLocaleString()} of ${atLeast ? "at least " : ""}${total.toLocaleString()} records`;
 });
 
-const startedAt = computed(() => earliest((status.value?.categories ?? []).map((category) => category.started_at)));
-const lastProgressAt = computed(() => latest(store.optionalCategories.map((category) => category.last_progress_at)));
+const startedAt = computed(() => earliest((response.value?.categories ?? []).map((category) => category.started_at)));
+const lastProgressAt = computed(() => latest(optionalCategories.value.map((category) => category.last_progress_at)));
 
 const phaseHeading = useTemplateRef<HTMLHeadingElement>("phaseHeading");
 
@@ -100,9 +101,9 @@ function latest(values: (string | null)[]) {
       <span v-if="lastProgressAt">Last progress <TimeSince :date-utc="lastProgressAt" /></span>
     </p>
 
-    <section v-if="status?.copier.has_error" class="copier-error" aria-labelledby="copier-error-heading">
+    <section v-if="response?.copier.has_error" class="copier-error" aria-labelledby="copier-error-heading">
       <h3 id="copier-error-heading"><FAIcon :icon="faTriangleExclamation" class="copier-error-icon" /> Background copy error</h3>
-      <p>{{ status.copier.last_error ?? errorRecordedText }}</p>
+      <p>{{ response.copier.last_error ?? errorRecordedText }}</p>
     </section>
 
     <CollapsePanel v-if="offersAcknowledge" open>
