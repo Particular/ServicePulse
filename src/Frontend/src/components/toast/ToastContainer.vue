@@ -132,6 +132,43 @@ onUnmounted(() => {
   overflow-wrap: break-word;
 }
 
+.toast-message :deep(p) {
+  margin-bottom: 0;
+}
+
+.toast-message :deep(a:not(.btn)) {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.toast-message :deep(a.btn) {
+  margin-top: 10px;
+  margin-right: 8px;
+  padding: 4px 12px;
+  font-size: 13px;
+  color: var(--toast-action-color);
+  background-color: transparent;
+  border: 1px solid var(--toast-action-border);
+}
+
+.toast-message :deep(a.btn:hover) {
+  color: var(--toast-action-color);
+  background-color: var(--toast-action-hover-bg);
+  text-decoration: none;
+}
+
+.toast-message :deep(a.btn.btn-warning) {
+  color: var(--toast-action-primary-color);
+  background-color: var(--toast-accent);
+  border-color: var(--toast-accent);
+}
+
+.toast-message :deep(a.btn.btn-warning:hover) {
+  color: var(--toast-action-primary-color);
+  background-color: var(--toast-accent);
+  opacity: 0.9;
+}
+
 .toast-title {
   display: block;
   margin-bottom: 2px;
