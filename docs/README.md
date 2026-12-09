@@ -28,6 +28,7 @@ ServicePulse is the web operations console of the Particular Service Platform. I
 - [Platform health page](frontend/platform-health-page.md) — how Platform health derives its rows and severity
 - [Data migration page](frontend/data-migration-page.md): how the Data migration page, the Dashboard banner and the nav item derive availability, severity and polling, and how an administrator starts, pauses, resumes, retries and abandons each category, changes a copy date and marks the finished migration complete
 - [Custom checks page](frontend/custom-checks-page.md) — how internal platform custom checks relate to other views
+- [Toasts](frontend/toasts.md) — how toasts are raised and why they move into modal dialogs
 - [Navigation shell](frontend/navigation-shell.md) — how the side bar and footer behave at each width, and why views keep a 930px content width
 
 ## Guidelines

@@ -129,7 +129,7 @@ export const useToastStore = defineStore("ToastStore", () => {
     toastHosts.value = [];
   }
 
-  return { toasts, toastHost, show, update, close, pause, resume, setWindowFocused, addToastHost, removeToastHost, clear };
+  return { toasts, toastHosts, toastHost, show, update, close, pause, resume, setWindowFocused, addToastHost, removeToastHost, clear };
 });
 
 if (import.meta.hot) {

@@ -24,6 +24,7 @@ describe("ToastContainer", () => {
 
   afterEach(() => {
     store.clear();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -61,7 +62,7 @@ describe("ToastContainer", () => {
     toast.success("Saved", { persistent: true });
     const alert = await screen.findByRole("alert");
 
-    await fireEvent.click(within(alert).getByRole("button", { name: "Close" }));
+    await fireEvent.click(within(alert).getByRole("button", { name: "Close notification" }));
 
     expect(store.toasts).toHaveLength(0);
   });
@@ -84,7 +85,7 @@ describe("ToastContainer", () => {
     render(ToastContainer);
     toast.success("Saved");
     const alert = await screen.findByRole("alert");
-    const close = within(alert).getByRole("button", { name: "Close" });
+    const close = within(alert).getByRole("button", { name: "Close notification" });
 
     close.focus();
     vi.advanceTimersByTime(60000);
@@ -100,7 +101,7 @@ describe("ToastContainer", () => {
     toast.success("Saved");
     const alert = await screen.findByRole("alert");
 
-    await fireEvent.focusIn(within(alert).getByRole("button", { name: "Close" }));
+    await fireEvent.focusIn(within(alert).getByRole("button", { name: "Close notification" }));
     vi.advanceTimersByTime(5000);
 
     expect(store.toasts).toHaveLength(0);
@@ -139,7 +140,6 @@ describe("ToastContainer", () => {
     vi.advanceTimersByTime(60000);
 
     expect(store.toasts).toHaveLength(1);
-    vi.mocked(document.hasFocus).mockRestore();
   });
 
   test("renders the toasts in a region named Notifications", async () => {
@@ -189,10 +189,12 @@ describe("ToastContainer", () => {
     beforeEach(() => {
       showPopover = vi.fn<() => void>();
       HTMLElement.prototype.showPopover = showPopover;
+      HTMLElement.prototype.hidePopover = vi.fn<() => void>();
     });
 
     afterEach(() => {
       delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+      delete (HTMLElement.prototype as Partial<HTMLElement>).hidePopover;
     });
 
     test("shows the toast stack as a manual popover", () => {
@@ -214,6 +216,49 @@ describe("ToastContainer", () => {
       expect(host).toContainElement(showPopover.mock.contexts[0] as HTMLElement);
       host.remove();
     });
+
+    test("shows the popover again after it moves back to the page", async () => {
+      render(ToastContainer);
+      const host = addHost(store);
+      await nextTick();
+      showPopover.mockClear();
+
+      store.removeToastHost(host);
+      await nextTick();
+
+      expect(showPopover).toHaveBeenCalledOnce();
+      expect(host).not.toContainElement(showPopover.mock.contexts[0] as HTMLElement);
+      host.remove();
+    });
+
+    test("shows the popover again when the same host is registered again, as when a dialog closes and reopens at once", async () => {
+      render(ToastContainer);
+      const host = addHost(store);
+      await nextTick();
+      showPopover.mockClear();
+
+      store.removeToastHost(host);
+      store.addToastHost(host);
+      await nextTick();
+
+      expect(showPopover).toHaveBeenCalledOnce();
+      host.remove();
+    });
+  });
+
+  test("releases the focus pause when the stack moves, since that takes focus out of it", async () => {
+    render(ToastContainer);
+    toast.success("Saved");
+    const host = addHost(store);
+    await nextTick();
+    within(host).getByRole("button", { name: "Close notification" }).focus();
+
+    host.remove();
+    store.removeToastHost(host);
+    await nextTick();
+    vi.advanceTimersByTime(5000);
+
+    expect(store.toasts).toHaveLength(0);
   });
 
   test("stops following window focus once it unmounts", async () => {

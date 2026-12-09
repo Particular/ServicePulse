@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { RouterLink } from "vue-router";
 import "bootstrap";
 import routeLinks from "@/router/routeLinks";
 import { toast } from "@/composables/toast";
 import ToastNotification from "@/components/toast/ToastNotification.vue";
+import ToastAction from "@/components/toast/ToastAction.vue";
 import useConnectionsAndStatsAutoRefresh from "@/composables/useConnectionsAndStatsAutoRefresh";
 import useEnvironmentAndVersionsAutoRefresh from "@/composables/useEnvironmentAndVersionsAutoRefresh";
 import serviceControlClient from "@/components/serviceControlClient";
@@ -57,10 +57,10 @@ watch(
 <template>
   <ToastNotification v-model:open="primaryFailureOpen" type="error">
     Could not connect to ServiceControl at {{ serviceControlClient.url }}.
-    <RouterLink class="btn btn-sm toast-action" :to="routeLinks.configuration.connections.link">View connection settings</RouterLink>
+    <ToastAction :to="routeLinks.configuration.connections.link">View connection settings</ToastAction>
   </ToastNotification>
   <ToastNotification v-model:open="monitoringFailureOpen" type="error">
     Could not connect to the ServiceControl Monitoring service at {{ monitoringClient.url }}.
-    <RouterLink class="btn btn-sm toast-action" :to="routeLinks.configuration.connections.link">View connection settings</RouterLink>
+    <ToastAction :to="routeLinks.configuration.connections.link">View connection settings</ToastAction>
   </ToastNotification>
 </template>

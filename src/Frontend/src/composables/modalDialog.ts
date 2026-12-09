@@ -1,7 +1,7 @@
 import { onScopeDispose } from "vue";
 import { useToastStore } from "@/stores/ToastStore";
 
-// See "Toast" in docs/DESIGN.md: toasts must render inside the topmost modal dialog to stay usable.
+// See docs/frontend/toasts.md: toasts must render inside the topmost modal dialog to stay usable.
 export function useModalDialog() {
   const store = useToastStore();
   let opened: { dialog: HTMLDialogElement; toastHost: HTMLElement } | undefined;
@@ -14,6 +14,7 @@ export function useModalDialog() {
   }
 
   function showModal(dialog: HTMLDialogElement, toastHost: HTMLElement = dialog) {
+    if (opened?.dialog === dialog && dialog.open) return;
     release();
     dialog.showModal?.();
     opened = { dialog, toastHost };

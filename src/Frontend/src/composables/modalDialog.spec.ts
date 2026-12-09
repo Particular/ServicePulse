@@ -60,6 +60,21 @@ describe("useModalDialog", () => {
     expect(store.toastHost).toBeUndefined();
   });
 
+  test("keeps a dialog opened later as the toast host when an already open dialog is shown again", () => {
+    showModal.mockImplementation(() => dialog.setAttribute("open", ""));
+    const scope = effectScope();
+    const { showModal: show } = scope.run(() => useModalDialog())!;
+    show(dialog);
+    const later = document.createElement("dialog");
+    later.showModal = vi.fn<() => void>();
+    effectScope().run(() => useModalDialog().showModal(later));
+
+    show(dialog);
+
+    expect(store.toastHost).toBe(later);
+    expect(showModal).toHaveBeenCalledOnce();
+  });
+
   test("leaves a dialog opened later as the toast host when an earlier one closes", () => {
     open();
     const later = document.createElement("dialog");

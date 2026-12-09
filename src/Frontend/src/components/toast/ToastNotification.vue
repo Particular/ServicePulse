@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, watch, type VNode } from "vue";
+import { onBeforeUnmount, watch, type VNode } from "vue";
 import { useToastStore, type ToastType } from "@/stores/ToastStore";
 
 const open = defineModel<boolean>("open", { required: true });
@@ -48,7 +48,7 @@ watch(
   }
 );
 
-onUnmounted(close);
+onBeforeUnmount(close);
 </script>
 
 <template>
