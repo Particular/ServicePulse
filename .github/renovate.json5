@@ -117,18 +117,5 @@
         '/^@vue-flow//',
       ],
     },
-    {
-      matchDatasources: [
-        'npm',
-      ],
-      matchPackageNames: [
-        'msw',
-      ],
-      groupName: 'msw',
-      groupSlug: 'msw-group',
-      prBodyNotes: [
-        '> [!WARNING]\n> **Do not auto-merge or merge via this PR directly.** Installing `msw` does not regenerate `public/mockServiceWorker.js`, which must match the installed version. After merging, you must manually run `npx msw init` in `src/Frontend` to update this generated file, then commit the result.',
-      ],
-    },
   ],
 }
