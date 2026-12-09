@@ -45,11 +45,32 @@ export default tseslint.config(
             {
               name: "bootstrap",
               importNames: ["Modal", "Offcanvas"],
-              message: "Its backdrop is attached to body and renders above the content area's stacking context. Use ModalDialog, which opens a native <dialog> with showModal(). See docs/frontend/navigation-shell.md#stacking.",
+              message: "Its backdrop is attached to body and renders above the content area's stacking context. Use ModalDialog, or showModal from useModalDialog for your own <dialog>. See docs/frontend/navigation-shell.md#stacking.",
             },
           ],
         },
       ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.property.name='showModal'][arguments.length=0]",
+          message: "Use ModalDialog, or showModal from useModalDialog, so toasts stay usable over the dialog. See docs/frontend/toasts.md.",
+        },
+        {
+          selector: "CallExpression[callee.property.name=/^(showPopover|togglePopover)$/]",
+          message: "A popover outside the topmost modal dialog cannot be clicked or focused while that dialog is open. Use a toast or a shared component. See docs/frontend/toasts.md.",
+        },
+      ],
+      "vue/no-restricted-static-attribute": ["error", { key: "popover", message: "A popover outside the topmost modal dialog cannot be clicked or focused while that dialog is open. Use a toast or a shared component. See docs/frontend/toasts.md." }],
+      "vue/no-restricted-v-bind": ["error", { argument: "popover", message: "A popover outside the topmost modal dialog cannot be clicked or focused while that dialog is open. Use a toast or a shared component. See docs/frontend/toasts.md." }],
+      "vue/no-v-html": ["error"],
+    },
+  },
+  {
+    files: ["src/composables/modalDialog.ts", "src/components/toast/ToastContainer.vue"],
+    rules: {
+      "no-restricted-syntax": "off",
+      "vue/no-restricted-v-bind": "off",
     },
   }
 );
