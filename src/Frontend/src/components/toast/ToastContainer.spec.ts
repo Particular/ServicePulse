@@ -1,9 +1,24 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/vue";
+import { nextTick } from "vue";
 import ToastContainer from "./ToastContainer.vue";
 import { createPinia, setActivePinia } from "pinia";
 import { useToastStore, type ToastStore } from "@/stores/ToastStore";
 import { toast } from "@/composables/toast";
+
+function openModalDialog() {
+  const dialog = document.createElement("dialog");
+  const matches = dialog.matches.bind(dialog);
+  vi.spyOn(dialog, "matches").mockImplementation((selector: string) => selector === ":modal" || matches(selector));
+  document.body.append(dialog);
+  dialog.setAttribute("open", "");
+  return dialog;
+}
+
+async function flushObservers() {
+  await Promise.resolve();
+  await nextTick();
+}
 
 describe("ToastContainer", () => {
   let store: ToastStore;
@@ -99,6 +114,48 @@ describe("ToastContainer", () => {
     await fireEvent.focus(window);
     vi.advanceTimersByTime(5000);
     expect(store.toasts).toHaveLength(0);
+  });
+
+  test("shows the toasts inside an open modal dialog and back on the page when it closes", async () => {
+    render(ToastContainer);
+    toast.info("Message", { persistent: true });
+    await screen.findByRole("alert");
+
+    const dialog = openModalDialog();
+    await flushObservers();
+    expect(dialog).toContainElement(screen.getByRole("alert"));
+
+    dialog.removeAttribute("open");
+    await flushObservers();
+    expect(dialog).not.toContainElement(screen.getByRole("alert"));
+    dialog.remove();
+  });
+
+  test("shows the toasts in the most recently opened modal dialog", async () => {
+    render(ToastContainer);
+    toast.info("Message", { persistent: true });
+    await screen.findByRole("alert");
+
+    const first = openModalDialog();
+    const second = openModalDialog();
+    await flushObservers();
+
+    expect(second).toContainElement(screen.getByRole("alert"));
+    first.remove();
+    second.remove();
+  });
+
+  test("moves the toasts back to the page when an open modal dialog is removed", async () => {
+    render(ToastContainer);
+    toast.info("Message", { persistent: true });
+    await screen.findByRole("alert");
+    const dialog = openModalDialog();
+    await flushObservers();
+
+    dialog.remove();
+    await flushObservers();
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
   test("clears the toasts when it unmounts", async () => {
