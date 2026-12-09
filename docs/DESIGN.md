@@ -8,6 +8,8 @@ colors:
   danger: "#ce4844"
   trial: "#b22222"
   healthy: "#00c468"
+  info: "#1b809e"
+  warning: "#f3bc52"
   chrome: "#1a1a1a"
   chrome-ink: "#b5b5b5"
   chrome-ink-active: "#ffffff"
@@ -63,6 +65,10 @@ components:
     backgroundColor: "{colors.trial}"
     textColor: "{colors.surface}"
     padding: "6px 16px"
+  toast:
+    textColor: "{colors.surface}"
+    width: "400px"
+    padding: "15px"
 ---
 
 # Design System: ServicePulse
@@ -104,7 +110,8 @@ A restrained palette: neutral chrome and canvas, the brand teal, and state colou
 
 - **Danger**: count badges for things that need action, such as failed messages, failing custom checks, and unhealthy heartbeats (white text at 4.5:1).
 - **Trial**: the trial license bar (white text at 6.7:1).
-- **Healthy**: the "platform up to date" icon in the version strip (8.4:1).
+- **Healthy**: the "platform up to date" icon in the version strip (8.4:1), and the background of success toasts.
+- **Info** and **warning**: the backgrounds of info and warning toasts. **Danger** is the background of error toasts.
 
 **The Meaning Rule.** A colour other than the neutrals always means a state or the current location. Status is never shown by colour alone: a count, a word, or an icon carries it too.
 
@@ -136,9 +143,11 @@ Flat. Regions are separated by colour (dark chrome against a light canvas) and b
 
 ## Motion
 
-Two areas move: the side bar and the Data migration page.
+Three areas move: the side bar, toasts, and the Data migration page.
 
 When the side bar resizes between the rail and full width, each part that changes place, such as the logo, the collapse button, the items, and the count badges, travels to its new position. On phones the side bar slides in as a drawer.
+
+Toasts slide in from the right and out to the right, and the others in the stack move to their new place.
 
 On the Data migration page:
 
@@ -150,7 +159,7 @@ On the Data migration page:
 - The icon, title and detail text of the status box fade in when they first render and when the phase changes. The old text is removed at once.
 - An in-place confirmation panel (`InlineConfirm`) fades in and slides down 4px over `--sp-motion-duration` when it appears.
 
-Every other transition in these two areas takes 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new transitions use the same two tokens. The spinner inside a loading `ActionButton` is the exception: it rotates continuously on its own timing. Every animation is CSS. The shared `CollapsePanel` component opens and closes a panel by transitioning `grid-template-rows` between `0fr` and `1fr` and its opacity, and it uses `display: none` when closed. It needs nothing from its parent, so a gap that the parent puts before it appears at the start of opening and goes at the end of closing. A panel that opens or closes again mid-transition continues from its current size. Fades are keyframe animations on the element that a `:key` replaces. When the user prefers reduced motion, every one of these changes at once and the tint does not show.
+Every other transition in these areas takes 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new transitions use the same two tokens. The spinner inside a loading `ActionButton` is the exception: it rotates continuously on its own timing. Every animation is CSS. The shared `CollapsePanel` component opens and closes a panel by transitioning `grid-template-rows` between `0fr` and `1fr` and its opacity, and it uses `display: none` when closed. It needs nothing from its parent, so a gap that the parent puts before it appears at the start of opening and goes at the end of closing. A panel that opens or closes again mid-transition continues from its current size. Fades are keyframe animations on the element that a `:key` replaces. When the user prefers reduced motion, every one of these changes at once and the tint does not show.
 
 ## Shapes
 
@@ -190,6 +199,14 @@ A final action, one that cannot be undone, such as cancelling the data migration
 
 A final action with danger tone that affects a whole page, such as cancelling the data migration, sits at the end of that page, after the content it affects, so the user reaches it only after reading that content. A neutral confirmation for a page-level step that loses nothing, such as acknowledging the migration, sits in the status box at the top of the page, because once the work is finished it is the only step left.
 
+### Toast
+
+A short message about something that just happened, such as a saved change or a failed request. Toasts stack in the bottom right corner, newest on top, 400px wide; below 600px they span the full width at the bottom. Each toast has a background in its state colour (success, info, warning, error), an icon for its type with the type name as hidden text, an optional bold title, the message, and a close button. A toast is an alert for assistive technology.
+
+Success and info toasts close after 5 seconds, warning and error toasts after 10 seconds. A toast that needs action, such as an expiring license or a downloaded report to send on, stays until the user closes it. The time stops while the pointer or keyboard focus is in a toast and while the browser window is in the background, so a toast is not missed. Clicking a toast does nothing except on its links and close button.
+
+A message is text. A toast that needs a link or a button, such as "View connection settings", is built from markup, never from an HTML string.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -211,4 +228,5 @@ A final action with danger tone that affects a whole page, such as cancelling th
 
 - **Brand teal on light backgrounds.** Links, tabs, and primary buttons inside pages use brand teal on white or canvas, which fails AA for text. It needs a darker interactive teal.
 - **Page content on small screens.** Views keep a 930px minimum width, so phones and narrow tablets scroll horizontally. `docs/PRODUCT.md` requires every task to be usable there.
+- **Toast contrast.** White text on success toasts reaches 2.3:1 and on warning toasts 1.7:1, below AA. Both need a darker background or dark text.
 - **Bootstrap theming.** Count badges, the user menu, and page-level buttons and tabs still get part of their look from Bootstrap classes, which the tokens do not reach. The user menu also relies on Bootstrap's dropdown behavior until Bootstrap is removed.

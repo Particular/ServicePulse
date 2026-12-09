@@ -2,8 +2,7 @@
 import ActionButton from "@/components/ActionButton.vue";
 import { useMessageStore } from "@/stores/MessageStore";
 import { downloadFileFromString } from "@/composables/fileDownloadCreator";
-import { showToastAfterOperation } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import { ref } from "vue";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 
@@ -12,15 +11,9 @@ const executing = ref(false);
 
 async function exportMessage() {
   executing.value = true;
-  await showToastAfterOperation(
-    async () => {
-      const exportedString = await store.exportMessage();
-      downloadFileFromString(exportedString, "text/txt", "message.txt");
-    },
-    TYPE.INFO,
-    "Info",
-    "Message export completed."
-  );
+  const exportedString = await store.exportMessage();
+  downloadFileFromString(exportedString, "text/txt", "message.txt");
+  toast.info("Message export completed.");
   executing.value = false;
 }
 </script>

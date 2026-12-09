@@ -6,6 +6,7 @@ import NavigationSideBar from "./components/NavigationSideBar.vue";
 import "bootstrap";
 import LicenseNotifications from "@/components/LicenseNotifications.vue";
 import BackendChecksNotifications from "@/components/BackendChecksNotifications.vue";
+import ToastContainer from "@/components/toast/ToastContainer.vue";
 import { storeToRefs } from "pinia";
 import { useAuthStore } from "@/stores/AuthStore";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
@@ -62,6 +63,7 @@ watch(
     <LicenseNotifications v-if="shouldShowFullLayout" />
     <BackendChecksNotifications v-if="shouldShowFullLayout" />
   </template>
+  <ToastContainer />
 </template>
 
 <style scoped>

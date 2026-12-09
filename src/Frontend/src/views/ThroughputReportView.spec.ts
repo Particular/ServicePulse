@@ -8,9 +8,9 @@ import { disableMonitoring } from "../../test/drivers/vitest/setup";
 import makeRouter from "@/router";
 import { flushPromises, RouterLinkStub } from "@vue/test-utils";
 import ThroughputReportView from "@/views/ThroughputReportView.vue";
-import Toast from "vue-toastification";
 import { serviceControlWithThroughput } from "@/views/throughputreport/serviceControlWithThroughput";
 import { setActivePinia } from "pinia";
+import ToastContainer from "@/components/toast/ToastContainer.vue";
 
 describe("EndpointsView tests", () => {
   async function setup() {
@@ -33,13 +33,14 @@ describe("EndpointsView tests", () => {
     el.id = "modalDisplay";
     document.body.appendChild(el);
 
+    render(ToastContainer);
     const { debug } = render(ThroughputReportView, {
       container: document.body,
       global: {
         stubs: {
           RouterLink: RouterLinkStub,
         },
-        plugins: [makeRouter(), Toast],
+        plugins: [makeRouter()],
       },
     });
     await flushPromises();

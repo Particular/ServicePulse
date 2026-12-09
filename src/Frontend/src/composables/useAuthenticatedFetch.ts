@@ -1,6 +1,5 @@
 import { useAuthStore } from "@/stores/AuthStore";
-import { useShowToast } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 
 const UNAUTHENTICATED_ENDPOINTS = ["/api/authentication/configuration"];
 
@@ -16,7 +15,7 @@ async function handle403Toast(response: Response): Promise<void> {
   } catch {
     // keep default message
   }
-  useShowToast(TYPE.ERROR, "Forbidden", message);
+  toast.error(message, { title: "Forbidden" });
 }
 
 /**

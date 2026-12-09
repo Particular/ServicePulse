@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeMount, ref, watch } from "vue";
-import { useShowToast } from "../../composables/toast";
+import { toast } from "@/composables/toast";
 import { onBeforeRouteLeave } from "vue-router";
 import LicenseNotExpired from "../../components/LicenseNotExpired.vue";
 import ServiceControlAvailable from "../ServiceControlAvailable.vue";
@@ -8,7 +8,6 @@ import MessageList, { type IMessageList } from "./MessageList.vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
 import PaginationStrip from "../../components/PaginationStrip.vue";
 import { FailedMessageStatus } from "@/resources/FailedMessage";
-import { TYPE } from "vue-toastification";
 import FAIcon from "@/components/FAIcon.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
@@ -57,7 +56,7 @@ async function restoreSelectedMessages() {
   updateInterval(POLLING_INTERVAL_FAST);
   const selectedMessages = messageList.value?.getSelectedMessages() ?? [];
   selectedMessages.forEach((m) => (m.restoreInProgress = true));
-  useShowToast(TYPE.INFO, "Info", `restoring ${selectedMessages.length} messages...`);
+  toast.info(`restoring ${selectedMessages.length} messages...`);
 
   await store.restoreById(selectedMessages.map((m) => m.id));
   messageList.value?.deselectAll();

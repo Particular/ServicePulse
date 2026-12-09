@@ -3,8 +3,7 @@ import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import ActionButton from "@/components/ActionButton.vue";
 import { useMessageStore } from "@/stores/MessageStore";
 import { computed, ref } from "vue";
-import { showToastAfterOperation } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import { storeToRefs } from "pinia";
 import { FailedMessageStatus } from "@/resources/FailedMessage";
 import { faUndo } from "@fortawesome/free-solid-svg-icons";
@@ -19,7 +18,8 @@ const handleConfirm = async () => {
   isConfirmDialogVisible.value = false;
 
   const message = `Restoring the message ${state.value.data.id} ...`;
-  await showToastAfterOperation(store.restoreMessage, TYPE.INFO, "Info", message);
+  await store.restoreMessage();
+  toast.info(message);
 
   await store.pollForNextUpdate(FailedMessageStatus.Unresolved);
 };

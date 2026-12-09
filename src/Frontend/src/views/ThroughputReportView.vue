@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import createThroughputClient from "@/views/throughputreport/throughputClient";
-import { useShowToast } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import ServiceControlAvailable from "@/components/ServiceControlAvailable.vue";
 import ThroughputSupported from "@/views/throughputreport/ThroughputSupported.vue";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
@@ -48,7 +47,7 @@ async function downloadReport() {
     const fileName = await throughputClient.downloadReport();
 
     if (fileName !== "") {
-      useShowToast(TYPE.INFO, "Report Downloaded", `Please email '${fileName}' to your Particular account manager.`, true);
+      toast.info(`Please email '${fileName}' to your Particular account manager.`, { title: "Report Downloaded", persistent: true });
     }
   } finally {
     generating.value = false;
