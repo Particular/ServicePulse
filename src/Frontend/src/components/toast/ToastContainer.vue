@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, shallowRef, type FunctionalComponent, type VNodeChild } from "vue";
 import { faCircleCheck, faCircleExclamation, faCircleInfo, faTriangleExclamation, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import { storeToRefs } from "pinia";
 import FAIcon from "@/components/FAIcon.vue";
 import { useToastStore, type ToastType } from "@/stores/ToastStore";
 
@@ -12,6 +13,7 @@ const icons: Record<ToastType, { icon: IconDefinition; label: string }> = {
 };
 
 const store = useToastStore();
+const { toasts } = storeToRefs(store);
 
 const RenderContent: FunctionalComponent<{ render: () => VNodeChild }> = (props) => props.render();
 
@@ -66,7 +68,7 @@ onUnmounted(() => {
     <div class="toast-stack">
       <TransitionGroup name="toast-slide">
         <div
-          v-for="toast in store.toasts"
+          v-for="toast in toasts"
           :key="toast.id"
           class="toast show"
           :class="`toast-${toast.type}`"
