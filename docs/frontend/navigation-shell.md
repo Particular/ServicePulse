@@ -22,7 +22,7 @@ Views size themselves with viewport media queries and expect at least 930px of c
 
 The side bar lists the areas in the order of `menuItems` in `NavigationSideBar.vue`. Each item renders only when `useAllowedRoutes` reports that the user may call its ServiceControl route, and no item renders until permissions are known.
 
-Each item is a menu item component, such as `FailedMessagesMenuItem.vue`, that renders a link with an icon, a `.side-bar-label`, and an optional status indicator: a count badge or an exclamation mark. When the side bar is a rail, the label stays in the DOM but is visually hidden, so it remains the link's accessible name, and a tooltip shows it on hover and keyboard focus. Badges stay visible on the rail. Platform health and Data migration render their exclamation mark with `MenuItemWarning.vue`, which shows the state in a tooltip and in a hidden element that the link references with `aria-describedby`, because the icon has no text.
+Each item is a menu item component, such as `FailedMessagesMenuItem.vue`, that renders a link with an icon, a `.side-bar-label`, and an optional status indicator: a count badge or an exclamation mark. When the side bar is a rail, the label stays in the DOM but is visually hidden, so it remains the link's accessible name, and a tooltip shows it on hover and keyboard focus. Badges stay visible on the rail. Items with an exclamation mark render it with `MenuItemWarning.vue`, which shows the state in a tooltip and in a hidden element that the link references with `aria-describedby`, because the icon has no text.
 
 ## Bottom section
 
