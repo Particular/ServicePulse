@@ -24,8 +24,8 @@ describe("phase sentences", () => {
     expect(failedSentence(["Archived and resolved failed messages"], true)).toBe("Archived and resolved failed messages is Failed. Retry or abandon it, or cancel the remaining migration.");
     expect(failedSentence(["Event log", "Group comments", "Message bodies"], true)).toBe("Event log, Group comments and Message bodies are Failed. Retry or abandon them, or cancel the remaining migration.");
     expect(pausedSentence(["Event log", "Group comments"])).toBe(`Event log and Group comments are paused. ${pausedRetentionWarning}`);
-    expect(notStartedSentence(1, 4)).toBe("1 of 4 background categories is not started. Start or abandon it on the Data migration page.");
-    expect(notStartedSentence(3, 4)).toBe("3 of 4 background categories are not started. Start or abandon them on the Data migration page.");
+    expect(notStartedSentence(1, 4)).toBe("1 of 4 data categories is not started. Start or abandon it on the data migration page.");
+    expect(notStartedSentence(3, 4)).toBe("3 of 4 data categories are not started. Start or abandon them on the data migration page.");
   });
 
   test.each([

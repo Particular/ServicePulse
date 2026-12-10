@@ -88,13 +88,13 @@ describe("card text", () => {
       `Chosen when it starts (default ${utcDay("2026-11-04T00:00:00Z")})`
     );
     expect(partsText(copiesFromParts(category({ stored_state: null, copy_range: { lower_bound: null, copies_from: null, earliest: null } }).copy_range, "utc"))).toBe("Chosen when it starts");
-    expect(partsText(copiesFromParts(category({ copy_range: { lower_bound: "none", copies_from: null } }).copy_range, "utc"))).toBe("No start date: everything RavenDB still holds");
+    expect(partsText(copiesFromParts(category({ copy_range: { lower_bound: "none", copies_from: null } }).copy_range, "utc"))).toBe("No limit: everything RavenDB holds");
   });
 
   test.each([
     ["not started", { stored_state: null }, null],
     ["copying, retried and not yet picked up", { stored_state: "notStarted" as const }, null],
-    ["copying, inProgress without a cursor", { copy_range: { copied_back_to: null } }, "Starting with the newest rows."],
+    ["copying, inProgress without a cursor", { copy_range: { copied_back_to: null } }, "Starting with the newest records."],
     ["copying, inProgress past the date", { copy_range: { copies_from: "2026-11-10T00:00:00Z", copied_back_to: "2026-11-09T12:00:00Z" } }, `Copied back to ${utcDay("2026-11-09T12:00:00Z")}. Done when the copy next runs.`],
     ["copying, inProgress with a date", { copy_range: { copies_from: "2026-11-04T00:00:00Z", copied_back_to: "2026-11-09T12:00:00Z" } }, `Copied back to ${utcDay("2026-11-09T12:00:00Z")}, stopping at ${utcDay("2026-11-04T00:00:00Z")}.`],
     ["paused past the date", { stored_state: "paused" as const, copy_range: { copies_from: "2026-11-10T00:00:00Z", copied_back_to: "2026-11-09T12:00:00Z" } }, `Copied back to ${utcDay("2026-11-09T12:00:00Z")}. Done when it is resumed.`],
@@ -170,7 +170,7 @@ describe("what happens", () => {
     const date = utcDay("2026-11-12T00:00:00Z");
 
     expect(result.instant).toBe("2026-11-12T00:00:00Z");
-    expect(result.lines).toEqual([`Rows from before ${date} are not copied. Rows already copied stay in SQL, including any from before ${date}.`, `The copy stops at ${date} instead of ${utcDay(archived.copies_from)}.`]);
+    expect(result.lines).toEqual([`Records from before ${date} are not copied. Records already copied stay in the SQL database, including any from before ${date}.`, `The copy stops at ${date} instead of ${utcDay(archived.copies_from)}.`]);
   });
 
   test("a later date the copy already passed makes the category Done", () => {
@@ -203,7 +203,7 @@ describe("what happens", () => {
   test("a later date on a retried category that has not copied yet only limits the copy", () => {
     const result = draft({ day: "2026-11-12", category: category({ stored_state: "notStarted", copy_range: { ...archived, lower_bound: "date", copied_back_to: null } }) });
 
-    expect(result.lines[0]).toBe(`Rows from before ${utcDay("2026-11-12T00:00:00Z")} are not copied.`);
+    expect(result.lines[0]).toBe(`Records from before ${utcDay("2026-11-12T00:00:00Z")} are not copied.`);
   });
 
   test("a later date on a Done category removes nothing", () => {
@@ -216,8 +216,8 @@ describe("what happens", () => {
     const result = draft({ day: "2026-11-05", category: category({ copy_range: { ...archived, earliest: "2026-11-04T00:00:00Z" } }) });
 
     expect(result.lines).toEqual([
-      `The copy continues past ${utcDay(archived.copies_from)} back to ${utcDay("2026-11-05T00:00:00Z")}. Rows already copied are not read again.`,
-      "RavenDB keeps deleting rows older than its retention period while the copy runs, so the oldest rows can be gone before the copy reaches them.",
+      `The copy continues past ${utcDay(archived.copies_from)} back to ${utcDay("2026-11-05T00:00:00Z")}. Records already copied are not read again.`,
+      "RavenDB keeps deleting records older than its retention period while the copy runs, so the oldest records can be gone before the copy reaches them.",
     ]);
   });
 
@@ -238,7 +238,7 @@ describe("what happens", () => {
     const result = draft({ mode: "none", category: category({ copy_range: { ...archived, earliest: null, accepts_no_lower_bound: true } }) });
 
     expect(result.instant).toBeNull();
-    expect(result.lines[0]).toBe(`The copy continues past ${utcDay(archived.copies_from)} until RavenDB has nothing older. Rows already copied are not read again.`);
+    expect(result.lines[0]).toBe(`The copy continues past ${utcDay(archived.copies_from)} until RavenDB has nothing older. Records already copied are not read again.`);
   });
 
   test("an earlier date on a retried category that has not copied yet applies when it copies again", () => {
@@ -264,7 +264,7 @@ describe("what happens", () => {
   test("a category this build does not copy says the date waits", () => {
     const result = draft({ day: "2026-11-12", category: category({ copyable: false, copy_range: archived }) });
 
-    expect(result.lines).toContain("ServiceControl does not copy this category with this build or configuration. The new date applies once it does.");
+    expect(result.lines).toContain("This version of ServiceControl cannot copy this category. The new date applies once it can.");
   });
 
   test("an earliest date equal to the latest says only one date is left", () => {
@@ -272,7 +272,7 @@ describe("what happens", () => {
 
     expect(result.instant).toBe("2026-11-18T01:12:40Z");
     expect(result.clamped).toBe(true);
-    expect(result.lines).toContain(`Every row RavenDB holds is older than this category's retention period, so the only date left stops the copy at ${utcDay("2026-11-18T01:12:40Z")}.`);
+    expect(result.lines).toContain(`Every record RavenDB holds is older than this category's retention period, so the only date left stops the copy at ${utcDay("2026-11-18T01:12:40Z")}.`);
   });
 
   test("the start of a local day before the earliest instant is clamped to it", () => {
@@ -290,7 +290,7 @@ describe("changed message", () => {
   const done = () => category({ operator_state: "done", copy_range: { lower_bound: "date", copies_from: "2026-11-08T00:00:00Z" } });
 
   test("no start date copies everything", () => {
-    expect(copiesFromChangedMessage(label, null, running(), running(), "utc")).toBe(`${label} copies everything RavenDB still holds.`);
+    expect(copiesFromChangedMessage(label, null, running(), running(), "utc")).toBe(`${label} copies everything RavenDB holds.`);
   });
 
   test("an unknown category states only the date", () => {
@@ -310,13 +310,13 @@ describe("changed message", () => {
   });
 
   test("a later date keeps the rows already copied", () => {
-    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", running(), running(), "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}. Rows already copied stay in SQL.`);
+    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", running(), running(), "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}. Records already copied stay in the SQL database.`);
   });
 
   test("a date after no start date keeps the rows already copied", () => {
     const before = category({ operator_state: "copying", copy_range: { lower_bound: "none", copies_from: null } });
 
-    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", before, before, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}. Rows already copied stay in SQL.`);
+    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", before, before, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}. Records already copied stay in the SQL database.`);
   });
 
   test("an earlier date on a running category says how far back it copies", () => {

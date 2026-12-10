@@ -5,13 +5,13 @@ import type { NormalizedMigrationCategory } from "@/resources/DataMigration";
 const skipReasonLabels: Record<string, string> = {
   bodyUnreadable: "Message body could not be read",
   pastRetention: "Past the retention period",
-  requiredValueMissing: "Required value missing",
-  blankGroupComment: "Blank group comment",
+  requiredValueMissing: "A required field is empty",
+  blankGroupComment: "Empty group comment",
   sourceStorageCheck: "RavenDB storage check result",
-  unparseableUniqueMessageId: "Unique message id is not a GUID",
-  noProcessingAttempts: "No processing attempt",
+  unparseableUniqueMessageId: "Message ID is in an unexpected format",
+  noProcessingAttempts: "No processing attempts recorded",
   valueTooLong: "Value too long",
-  malformedValue: "Malformed value",
+  malformedValue: "Value is in an unexpected format",
   bodyMissing: "Message body missing",
   unknown: "Reason unknown to this version",
 };
@@ -55,7 +55,7 @@ export function pausedSentence(names: string[]) {
 }
 
 export function notStartedSentence(notStarted: number, total: number) {
-  return `${notStarted} of ${total} background categories ${notStarted === 1 ? "is" : "are"} not started. Start or abandon ${notStarted === 1 ? "it" : "them"} on the Data migration page.`;
+  return `${notStarted} of ${total} data categories ${notStarted === 1 ? "is" : "are"} not started. Start or abandon ${notStarted === 1 ? "it" : "them"} on the data migration page.`;
 }
 
 export function notCopyableText(category: Pick<NormalizedMigrationCategory, "copyable" | "operator_state">) {
