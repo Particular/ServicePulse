@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, nextTick } from "vue";
+import { onMounted, ref, shallowRef, nextTick } from "vue";
 import { type DefaultEdge, MarkerType, type Node, useVueFlow, VueFlow, type XYPosition } from "@vue-flow/core";
 import TimeSince from "../../TimeSince.vue";
 import routeLinks from "@/router/routeLinks";
@@ -181,8 +181,8 @@ function addConnection(parentMessage: Node<NodeData>, childMessage: Node<NodeDat
   };
 }
 
-const nodes = ref<Node[]>([]);
-const edges = ref<DefaultEdge[]>([]);
+const nodes = shallowRef<Node[]>([]);
+const edges = shallowRef<DefaultEdge[]>([]);
 const { layout } = useLayout();
 const { fitView } = useVueFlow();
 const backLink = ref<string>(routeLinks.failedMessage.failedMessages.link);
@@ -202,7 +202,7 @@ onMounted(async () => {
 });
 
 async function layoutGraph() {
-  nodes.value = layout(nodes.value as Node[], edges.value as DefaultEdge[]);
+  nodes.value = layout(nodes.value, edges.value);
 
   await nextTick(() => {
     if (store.state.data.id) {
