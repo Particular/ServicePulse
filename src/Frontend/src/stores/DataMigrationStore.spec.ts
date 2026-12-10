@@ -10,6 +10,7 @@ import { copiesFromForbiddenText, copiesFromUnknownOutcomeText, startForbiddenTe
 import { useAllowedRoutesStore, type ManifestEntry } from "@/stores/AllowedRoutesStore";
 import { useAuthStore } from "@/stores/AuthStore";
 import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
+import { useConnectionsAndStatsStore } from "@/stores/ConnectionsAndStatsStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { categoryLabel, type NormalizedMigrationCategory } from "@/resources/DataMigration";
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
@@ -141,7 +142,7 @@ describe("DataMigrationStore", () => {
       expect(store.lastLoadError).toBeNull();
     });
 
-    test("phase none is not applicable and polls every 60 seconds", async () => {
+    test("phase none is not applicable and stops polling", async () => {
       const { store } = await setup(precondition.hasNoDataMigration());
 
       await store.refresh();
@@ -149,11 +150,11 @@ describe("DataMigrationStore", () => {
       expect(store.availability).toBe("not-applicable");
       expect(store.showNavItem).toBe(false);
       expect(store.showDashboardBanner).toBe(false);
-      expect(store.pollIntervalMs).toBe(60000);
+      expect(store.pollIntervalMs).toBe(0);
       expect(store.severity).toBe("none");
     });
 
-    test("501 from a RavenDB primary is not applicable", async () => {
+    test("501 from a RavenDB primary is not applicable and stops polling", async () => {
       const { store } = await setup(precondition.hasDataMigrationNotSupported());
 
       await store.refresh();
@@ -161,9 +162,10 @@ describe("DataMigrationStore", () => {
       expect(store.availability).toBe("not-applicable");
       expect(store.response).toBeNull();
       expect(store.showNavItem).toBe(false);
+      expect(store.pollIntervalMs).toBe(0);
     });
 
-    test("404 from an older ServiceControl is unsupported", async () => {
+    test("404 from an older ServiceControl is unsupported and stops polling", async () => {
       const { store } = await setup(precondition.hasOlderServiceControlWithoutMigration());
 
       await store.refresh();
@@ -171,7 +173,7 @@ describe("DataMigrationStore", () => {
       expect(store.availability).toBe("unsupported");
       expect(store.response).toBeNull();
       expect(store.showNavItem).toBe(false);
-      expect(store.pollIntervalMs).toBe(60000);
+      expect(store.pollIntervalMs).toBe(0);
     });
 
     test("403 is forbidden and stops polling", async () => {
@@ -205,7 +207,7 @@ describe("DataMigrationStore", () => {
 
       expect(store.availability).toBe("unsupported");
       expect(store.showNavItem).toBe(false);
-      expect(store.pollIntervalMs).toBe(60000);
+      expect(store.pollIntervalMs).toBe(0);
       expect(statusRequests).toBe(0);
     });
 
@@ -221,6 +223,56 @@ describe("DataMigrationStore", () => {
       expect(store.showNavItem).toBe(false);
       expect(store.lastLoadError?.message).toBeTruthy();
       expect(store.lastLoadError?.at).toBeTruthy();
+      expect(store.pollIntervalMs).toBe(60000);
+    });
+
+    test("before the first answer the store keeps the 60 second poll so the first poll runs", async () => {
+      const { store } = await setup(precondition.hasNoDataMigration());
+
+      expect(store.availability).toBe("unknown");
+      expect(store.pollIntervalMs).toBe(60000);
+    });
+
+    test("a reconnect to ServiceControl after a lost connection finds a migration that started meanwhile", async () => {
+      const { driver, store } = await setup(precondition.hasNoDataMigration());
+      await store.refresh();
+      const connectionState = useConnectionsAndStatsStore().connectionState;
+      connectionState.unableToConnect = false;
+      await flushPromises();
+      connectionState.unableToConnect = true;
+      await flushPromises();
+      await driver.setUp(precondition.hasDataMigrationCopying());
+
+      connectionState.unableToConnect = false;
+
+      await vi.waitFor(() => expect(store.availability).toBe("available"));
+      expect(store.showNavItem).toBe(true);
+      expect(store.pollIntervalMs).toBe(5000);
+    });
+
+    test("the first connection to ServiceControl sends no status request", async () => {
+      const { store } = await setup(precondition.hasNoDataMigration());
+      await store.refresh();
+      const requestsAfterLoad = statusRequests;
+
+      useConnectionsAndStatsStore().connectionState.unableToConnect = false;
+      await flushPromises();
+
+      expect(statusRequests).toBe(requestsAfterLoad);
+    });
+
+    test("a lost connection sends no status request until ServiceControl is back", async () => {
+      const { store } = await setup(precondition.hasNoDataMigration());
+      await store.refresh();
+      const connectionState = useConnectionsAndStatsStore().connectionState;
+      connectionState.unableToConnect = false;
+      await flushPromises();
+      const requestsAfterLoad = statusRequests;
+
+      connectionState.unableToConnect = true;
+      await flushPromises();
+
+      expect(statusRequests).toBe(requestsAfterLoad);
     });
 
     test.each([

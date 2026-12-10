@@ -4,6 +4,7 @@ import dataMigrationClient from "@/components/datamigration/dataMigrationClient"
 import { useIsDataMigrationSupported } from "@/components/datamigration/isDataMigrationSupported";
 import { ApiRoutes } from "@/composables/apiRoutes";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
+import { useConnectionsAndStatsStore } from "@/stores/ConnectionsAndStatsStore";
 import {
   categoryLabel,
   normalizeMigrationStatus,
@@ -71,6 +72,15 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const { canCall, canAnyCall, ensureManifestLoaded } = useAllowedRoutes();
   const isSupported = useIsDataMigrationSupported();
   watch(isSupported, () => refresh());
+  const connectionState = useConnectionsAndStatsStore().connectionState;
+  watch(
+    () => connectionState.unableToConnect,
+    (unableToConnect, wasUnableToConnect) => {
+      if (wasUnableToConnect === true && unableToConnect === false) {
+        refresh();
+      }
+    }
+  );
 
   const isLive = computed(() => (availability.value === "available" || availability.value === "unreachable") && response.value !== null && response.value.phase !== "none");
   const isStale = computed(() => availability.value === "unreachable" && response.value !== null);
@@ -123,7 +133,8 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const showNavItem = computed(() => isLive.value);
   const showDashboardBanner = computed(() => isLive.value);
   const pollIntervalMs = computed(() => {
-    if (availability.value === "forbidden") {
+    // A migration starts only while ServiceControl is stopped, so the reconnect refresh finds it
+    if (availability.value === "forbidden" || availability.value === "not-applicable" || availability.value === "unsupported") {
       return 0;
     }
 
