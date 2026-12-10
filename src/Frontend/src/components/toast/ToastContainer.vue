@@ -217,6 +217,18 @@ onUnmounted(() => {
   margin-block-start: 10px;
 }
 
+/* An action put in the content instead of the actions slot still gets a line of its own. */
+.toast-message :deep(.toast-action) {
+  display: flex;
+  inline-size: fit-content;
+  margin-block-start: 10px;
+}
+
+.toast-actions :deep(.toast-action) {
+  display: inline-block;
+  margin-block-start: 0;
+}
+
 .toast-title {
   display: block;
   margin-block-end: 2px;
