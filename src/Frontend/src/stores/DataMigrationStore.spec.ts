@@ -122,9 +122,22 @@ describe("DataMigrationStore", () => {
 
       await store.refresh();
       expect(statusRequests).toBe(0);
+      expect(store.availability).toBe("unknown");
 
       useEnvironmentAndVersionsStore().environment.sc_version = "7.1.0";
       await vi.waitFor(() => expect(store.availability).toBe("available"));
+    });
+
+    test("a version that has not loaded yet becomes unsupported when an older one arrives", async () => {
+      useEnvironmentAndVersionsStore().environment.sc_version = "";
+      const { store } = await setup(precondition.hasDataMigrationCopying());
+      await store.refresh();
+      expect(store.availability).toBe("unknown");
+
+      useEnvironmentAndVersionsStore().environment.sc_version = "7.0.9";
+
+      await vi.waitFor(() => expect(store.availability).toBe("unsupported"));
+      expect(statusRequests).toBe(0);
     });
 
     test("a live phase makes the migration available and polls every 5 seconds", async () => {

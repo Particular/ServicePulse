@@ -71,9 +71,13 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   let latestRefresh: Promise<void> = Promise.resolve();
 
   const { canCall, canAnyCall, ensureManifestLoaded } = useAllowedRoutes();
-  const isSupported = useIsDataMigrationSupported();
-  watch(isSupported, () => refresh());
   const environmentStore = useEnvironmentAndVersionsStore();
+  const versionKnown = computed(() => environmentStore.environment.sc_version !== "");
+  const isSupported = useIsDataMigrationSupported();
+  watch(
+    () => environmentStore.environment.sc_version,
+    () => refresh()
+  );
   const connectionState = useConnectionsAndStatsStore().connectionState;
   watch(
     () => connectionState.unableToConnect,
@@ -202,6 +206,9 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
 
     await ensureManifestLoaded();
     if (!isLatest()) {
+      return;
+    }
+    if (!versionKnown.value) {
       return;
     }
     if (!isSupported.value) {
