@@ -20,7 +20,7 @@ const RenderContent: FunctionalComponent<{ render: () => VNodeChild }> = (props)
 function hasContent(nodes: VNodeChild): boolean {
   if (Array.isArray(nodes)) return nodes.some(hasContent);
   if (isVNode(nodes)) return nodes.type !== Comment && (nodes.type !== Fragment || hasContent(nodes.children as VNodeChild));
-  return nodes !== null && nodes !== undefined && nodes !== false && nodes !== "";
+  return !!nodes;
 }
 
 const stack = useTemplateRef("stack");
@@ -61,7 +61,7 @@ function holdInPlace(element: Element) {
 watch(
   () => toasts.value.at(-1)?.id,
   (newest) => {
-    if (stack.value && newest !== undefined) stack.value.scrollTop = stack.value.scrollHeight;
+    if (stack.value && newest) stack.value.scrollTop = stack.value.scrollHeight;
   },
   { flush: "post" }
 );

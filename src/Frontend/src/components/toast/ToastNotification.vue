@@ -14,7 +14,7 @@ const store = useToastStore();
 let id: number | undefined;
 
 function close() {
-  if (id === undefined) return;
+  if (!id) return;
   const closing = id;
   id = undefined;
   store.close(closing);
@@ -25,7 +25,7 @@ watch(
   (isOpen) => {
     if (!isOpen) {
       close();
-    } else if (id === undefined) {
+    } else if (!id) {
       id = store.show({
         type: props.type,
         title: props.title,
@@ -45,7 +45,7 @@ watch(
 watch(
   () => [props.type, props.title] as const,
   ([type, title]) => {
-    if (id !== undefined) store.update(id, { type, title });
+    if (id) store.update(id, { type, title });
   }
 );
 
