@@ -8,6 +8,7 @@ import { storeToRefs } from "pinia";
 import { useLicenseStore } from "@/stores/LicenseStore";
 import LicenseNotificationPopup from "@/components/LicenseNotificationPopup.vue";
 import ToastNotification from "@/components/toast/ToastNotification.vue";
+import ToastAction from "@/components/toast/ToastAction.vue";
 
 const router = useRouter();
 const licenseStore = useLicenseStore();
@@ -50,12 +51,12 @@ onMounted(async () => {
 </script>
 <template>
   <ToastNotification v-if="shown" v-model:open="open" :type="shown.type" persistent>
-    <LicenseNotificationPopup
-      :type="shown.type"
-      :license-status="shown.status"
-      :is-mass-transit-connector="!!configuration?.mass_transit_connector"
-      :configuration-root-link="configurationRootLink"
-      :license-extension-url="license.license_extension_url"
-    />
+    <LicenseNotificationPopup :type="shown.type" :license-status="shown.status" :is-mass-transit-connector="!!configuration?.mass_transit_connector" />
+    <template #actions>
+      <template v-if="shown.type === 'warning'">
+        <ToastAction v-if="shown.status === LicenseStatus.ValidWithExpiringTrial" :href="license.license_extension_url" primary>Extend your license</ToastAction>
+        <ToastAction :href="configurationRootLink" :primary="shown.status !== LicenseStatus.ValidWithExpiringTrial">View license details</ToastAction>
+      </template>
+    </template>
   </ToastNotification>
 </template>

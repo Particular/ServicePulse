@@ -27,7 +27,7 @@
 - Until Bootstrap is removed, views must use the shared components in `src/Frontend/src/components`, such as `ActionButton`, `ModalDialog`, `ConfirmDialog`, and `DropDown`, and extend them when needed.
 - Until Bootstrap is removed, a shared component should use Bootstrap's built-in component when one exists, rather than drawing its own with custom CSS.
 - Content that covers the whole page must open as a native modal `<dialog>` through `ModalDialog` or through `showModal` from `@/composables/modalDialog`, not as an element positioned above the page.
-- UI code must raise a text toast with `toast.success`, `toast.info`, `toast.warning`, or `toast.error` from `@/composables/toast`, and a toast with links or buttons with `ToastNotification` and `ToastAction`; a change must not add another toast library or toast container.
+- UI code must raise a text toast with `toast.success`, `toast.info`, `toast.warning`, or `toast.error` from `@/composables/toast`, and a toast with actions with `ToastNotification`, with each action a `ToastAction` in its `actions` slot; a change must not add another toast library or toast container.
 - A toast must not set its own timeout, and a toast that asks the user to act should be `persistent`.
 - A component must lay itself out correctly inside any parent, and a layout problem must be fixed in the component that has it, not with options or styles on its parents.
 - Views must not add Bootstrap component classes, such as `btn`, `modal`, `dropdown`, `alert`, and `badge`, or `data-bs-*` attributes.

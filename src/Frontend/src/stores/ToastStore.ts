@@ -10,6 +10,7 @@ interface ToastRequest {
   title?: string;
   message?: string;
   content?: () => VNodeChild;
+  actions?: () => VNodeChild;
   persistent?: boolean;
   onClose?: () => void;
 }
@@ -20,6 +21,7 @@ export interface Toast {
   title?: string;
   message?: string;
   content?: () => VNodeChild;
+  actions?: () => VNodeChild;
 }
 
 interface Timer {
@@ -60,9 +62,9 @@ export const useToastStore = defineStore("ToastStore", () => {
     timer.remaining -= Date.now() - timer.startedAt;
   }
 
-  function show({ type, title, message, content, persistent = false, onClose }: ToastRequest): number {
+  function show({ type, title, message, content, actions, persistent = false, onClose }: ToastRequest): number {
     const id = nextId++;
-    toasts.push({ id, type, title, message, content });
+    toasts.push({ id, type, title, message, content, actions });
     if (onClose) closeHandlers.set(id, onClose);
     if (!persistent) {
       timers.set(id, { remaining: timeouts[type], startedAt: 0, pauses: new Set() });

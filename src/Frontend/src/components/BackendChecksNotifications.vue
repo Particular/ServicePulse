@@ -57,10 +57,14 @@ watch(
 <template>
   <ToastNotification v-model:open="primaryFailureOpen" type="error">
     Could not connect to ServiceControl at {{ serviceControlClient.url }}.
-    <ToastAction :to="routeLinks.configuration.connections.link">View connection settings</ToastAction>
+    <template #actions>
+      <ToastAction :to="routeLinks.configuration.connections.link">View connection settings</ToastAction>
+    </template>
   </ToastNotification>
   <ToastNotification v-model:open="monitoringFailureOpen" type="error">
     Could not connect to the ServiceControl Monitoring service at {{ monitoringClient.url }}.
-    <ToastAction :to="routeLinks.configuration.connections.link">View connection settings</ToastAction>
+    <template #actions>
+      <ToastAction :to="routeLinks.configuration.connections.link">View connection settings</ToastAction>
+    </template>
   </ToastNotification>
 </template>

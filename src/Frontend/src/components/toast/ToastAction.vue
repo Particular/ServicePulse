@@ -21,8 +21,6 @@ defineProps<{ to?: RouteLocationRaw; href?: string; primary?: boolean }>();
   --bs-btn-active-color: var(--bs-body-color);
   --bs-btn-active-bg: rgb(0 0 0 / 10%);
   --bs-btn-active-border-color: rgb(0 0 0 / 25%);
-  margin-block-start: 10px;
-  margin-inline-end: 8px;
 }
 
 .toast-action-primary {

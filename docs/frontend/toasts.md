@@ -6,7 +6,7 @@ This page covers how to raise a toast and how to open a modal dialog. The two ar
 
 Call `toast.success`, `toast.info`, `toast.warning` or `toast.error` from `@/composables/toast` for a plain-text message. Stores and composables can call it too, outside components. The options are `title` and `persistent`.
 
-Use `<ToastNotification v-model:open>` with `type`, `title` and `persistent` for a toast with links or buttons. Its slot is the content, so the content is markup and never an HTML string. Use `ToastAction` for an action: `to` for a route, `href` for a URL, `@click` for anything else, such as a retry, and `primary` for the main action. A toast that asks the user to act should be `persistent`; no toast sets its own timeout.
+Use `<ToastNotification v-model:open>` with `type`, `title` and `persistent` for a toast with links or buttons. Its default slot is the content, so the content is markup and never an HTML string. Put actions in its `actions` slot, which renders them on a row below the content, and use `ToastAction` for each one: `to` for a route, `href` for a URL, `@click` for anything else, such as a retry, and `primary` for the main action. A toast that asks the user to act should be `persistent`; no toast sets its own timeout.
 
 ```vue
 <script setup lang="ts">
@@ -31,7 +31,9 @@ async function save() {
 <template>
   <ToastNotification v-model:open="saveFailed" type="error" persistent>
     The redirect could not be saved.
-    <ToastAction primary @click="save">Retry</ToastAction>
+    <template #actions>
+      <ToastAction primary @click="save">Retry</ToastAction>
+    </template>
   </ToastNotification>
 </template>
 ```

@@ -53,6 +53,32 @@ describe("ToastNotification", () => {
     expect(within(alert).getByRole("link", { name: "View connection settings" })).toHaveAttribute("href", "#/configuration/connections");
   });
 
+  test("renders its actions slot on a row of its own after the content", async () => {
+    const showRetry = ref(true);
+    const Host = defineComponent(() => () => [
+      h(ToastContainer),
+      h(
+        ToastNotification,
+        { open: true, type: "error" },
+        {
+          default: () => "Save failed.",
+          actions: () => (showRetry.value ? [h("button", { type: "button" }, "Retry")] : []),
+        }
+      ),
+    ]);
+    render(Host);
+
+    const alert = await screen.findByRole("alert");
+    const row = within(alert).getByRole("button", { name: "Retry" }).parentElement!;
+    expect(row).toHaveClass("toast-actions");
+    expect(row).not.toContainElement(within(alert).getByText("Save failed."));
+    expect(within(alert).getByText("Save failed.").compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    showRetry.value = false;
+    await nextTick();
+    expect(alert.querySelector(".toast-actions")).toBeNull();
+  });
+
   test("shows nothing while closed, and shows and hides as open changes", async () => {
     const { open } = renderToast({ open: false });
     await nextTick();
