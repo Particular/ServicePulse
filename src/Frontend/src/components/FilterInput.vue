@@ -6,7 +6,7 @@ import { faFilter } from "@fortawesome/free-solid-svg-icons";
 
 const model = defineModel<string>({ required: true });
 const emit = defineEmits<{ focus: []; blur: [] }>();
-const props = withDefaults(defineProps<{ placeholder?: string; ariaLabel?: string; disabled?: boolean }>(), { placeholder: "Filter by name...", ariaLabel: "Filter by name" });
+const props = withDefaults(defineProps<{ placeholder?: string; ariaLabel?: string; disabled?: boolean; debounce?: number }>(), { placeholder: "Filter by name...", ariaLabel: "Filter by name", debounce: 600 });
 const localInput = computed({
   get() {
     return model.value;
@@ -16,9 +16,12 @@ const localInput = computed({
   },
 });
 const textField = useTemplateRef<HTMLInputElement>("textField");
-const debounceUpdateModel = useDebounceFn((value: string) => {
-  model.value = value;
-}, 600);
+const debounceUpdateModel = useDebounceFn(
+  (value: string) => {
+    model.value = value;
+  },
+  () => props.debounce
+);
 
 defineExpose({ focus });
 
