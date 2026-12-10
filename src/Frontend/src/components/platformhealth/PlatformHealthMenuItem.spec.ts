@@ -3,10 +3,13 @@ import { render, screen } from "@component-test-utils";
 import { defineComponent, h } from "vue";
 import PlatformHealthMenuItem from "@/components/platformhealth/PlatformHealthMenuItem.vue";
 
-const store = vi.hoisted(() => ({
-  severity: "none" as "danger" | "warning" | "none",
-  outdatedOnly: false,
-}));
+const store = await vi.hoisted(async () => {
+  const { ref } = await import("vue");
+  return {
+    severity: ref<"danger" | "warning" | "none">("none"),
+    outdatedOnly: ref(false),
+  };
+});
 
 vi.mock("@/composables/usePlatformHealthStoreAutoRefresh", () => ({
   default: () => ({
@@ -23,8 +26,8 @@ const RouterLinkAnchor = defineComponent({
 
 describe("PlatformHealthMenuItem", () => {
   test("shows a no-issues tooltip when there are no issues", () => {
-    store.severity = "none";
-    store.outdatedOnly = false;
+    store.severity.value = "none";
+    store.outdatedOnly.value = false;
 
     renderMenuItem();
 
@@ -35,8 +38,8 @@ describe("PlatformHealthMenuItem", () => {
   });
 
   test("shows a white info exclamation and outdated tooltip when instances are only outdated", () => {
-    store.severity = "none";
-    store.outdatedOnly = true;
+    store.severity.value = "none";
+    store.outdatedOnly.value = true;
 
     const { container } = renderMenuItem();
 
@@ -49,8 +52,8 @@ describe("PlatformHealthMenuItem", () => {
   });
 
   test("shows a warning tooltip when instances are degraded", () => {
-    store.severity = "warning";
-    store.outdatedOnly = false;
+    store.severity.value = "warning";
+    store.outdatedOnly.value = false;
 
     const { container } = renderMenuItem();
 
@@ -62,8 +65,8 @@ describe("PlatformHealthMenuItem", () => {
   });
 
   test("shows a danger tooltip when platform instances are unavailable", () => {
-    store.severity = "danger";
-    store.outdatedOnly = true;
+    store.severity.value = "danger";
+    store.outdatedOnly.value = true;
 
     const { container } = renderMenuItem();
 
@@ -75,8 +78,8 @@ describe("PlatformHealthMenuItem", () => {
   });
 
   test("describes the state in text so the mark has an accessible equivalent", () => {
-    store.severity = "warning";
-    store.outdatedOnly = false;
+    store.severity.value = "warning";
+    store.outdatedOnly.value = false;
 
     renderMenuItem();
 
