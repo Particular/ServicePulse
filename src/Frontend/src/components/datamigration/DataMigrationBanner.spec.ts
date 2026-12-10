@@ -55,7 +55,7 @@ describe("DataMigrationBanner", () => {
     renderBanner("not-started");
 
     expect(region()).toHaveTextContent("Data migration waiting to start");
-    expect(region()).toHaveTextContent("4 of 4 background categories are not started. Start or abandon them on the Data migration page.");
+    expect(region()).toHaveTextContent("4 of 4 data categories are not started. Start or abandon them on the data migration page.");
     expect(document.querySelector(".banner-info")).not.toBeNull();
   });
 
@@ -76,7 +76,7 @@ describe("DataMigrationBanner", () => {
     const { getByRole } = renderBanner(scenario);
 
     expect(region()).toHaveTextContent("Data migration finished");
-    expect(region().querySelector(".banner-text p")).toHaveTextContent(/^Check the result and mark the migration complete on the Data migration page\.$/);
+    expect(region().querySelector(".banner-text p")).toHaveTextContent(/^Check the result and mark the migration complete on the data migration page\.$/);
     expect(getByRole("link", { name: "View data migration" })).toHaveAttribute("href", "/data-migration");
     expect(document.querySelector(".banner-info")).not.toBeNull();
     expect(document.querySelector(".banner-warning")).toBeNull();

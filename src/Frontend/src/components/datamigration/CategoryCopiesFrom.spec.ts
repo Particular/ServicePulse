@@ -108,7 +108,7 @@ describe("CategoryCopiesFrom", () => {
     test("shows no start date", () => {
       renderSection(withCategory("ArchivedAndResolvedFailedMessages", { copy_range: { lower_bound: "none", copies_from: null, accepts_no_lower_bound: true } }), "ArchivedAndResolvedFailedMessages");
 
-      expect(rowText("Copies from")).toBe("No start date: everything RavenDB still holds");
+      expect(rowText("Copies from")).toBe("No limit: everything RavenDB holds");
       expect(rowText("Progress")).toBe(`Copied back to ${utc("2026-11-15T09:27:51Z")}, continuing until RavenDB has nothing older.`);
     });
   });
@@ -135,7 +135,7 @@ describe("CategoryCopiesFrom", () => {
     test("starts with the newest rows before the first batch", () => {
       renderSection(withCategory("ArchivedAndResolvedFailedMessages", { copy_range: { copied_back_to: null } }), "ArchivedAndResolvedFailedMessages");
 
-      expect(rowText("Progress")).toBe("Starting with the newest rows.");
+      expect(rowText("Progress")).toBe("Starting with the newest records.");
     });
 
     test("says how far a Done category copied", () => {

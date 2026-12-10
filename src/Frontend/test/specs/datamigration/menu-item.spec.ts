@@ -63,7 +63,7 @@ describe("FEATURE: Data migration menu item", () => {
       await waitFor(async () => {
         const menuItem = await queryDataMigrationMenuItem();
         expect(menuItem?.mark).toBe("warning");
-        expect(menuItem?.state).toBe("Attention needed. A background category is Failed.");
+        expect(menuItem?.state).toBe("Attention needed. A data category is Failed.");
       });
     });
 
@@ -76,7 +76,7 @@ describe("FEATURE: Data migration menu item", () => {
       await waitFor(async () => {
         const menuItem = await queryDataMigrationMenuItem();
         expect(menuItem?.mark).toBe("warning");
-        expect(menuItem?.state).toBe("Attention needed. A background category is Failed.");
+        expect(menuItem?.state).toBe("Attention needed. A data category is Failed.");
       });
     });
 

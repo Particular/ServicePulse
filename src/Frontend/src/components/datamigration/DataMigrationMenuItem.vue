@@ -10,7 +10,7 @@ import { WarningLevel } from "@/components/WarningLevel";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 
 const { severity, phaseKind } = storeToRefs(useDataMigrationStore());
-const failedState = "Attention needed. A background category is Failed.";
+const failedState = "Attention needed. A data category is Failed.";
 
 const warningLevel = computed(() => {
   switch (severity.value) {

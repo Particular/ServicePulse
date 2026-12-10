@@ -68,12 +68,12 @@ There is no danger level. Nothing in the migration makes ServiceControl unavaila
 
 | State | Severity | Title | Description |
 |-------|----------|-------|-------------|
-| `notStarted` | info | Data migration waiting to start | {not started} of {total} background categories are not started. Start or abandon them on the Data migration page. |
+| `notStarted` | info | Data migration waiting to start | {not started} of {total} data categories are not started. Start or abandon them on the data migration page. |
 | `waiting` | info | Data migration in progress | {done} of {total} categories done. |
 | `copying` | info | Data migration in progress | ServiceControl is copying data from RavenDB in the background. {done} of {total} categories done. |
 | `paused` | info | Data migration paused | {Categories} is paused. RavenDB keeps deleting data older than its retention while a category is paused; whatever expires before the copy reaches it is not copied. |
 | `cancelling` | info | Data migration is being cancelled | The remaining categories are being abandoned. |
-| `finished` | info | Data migration finished | Check the result and mark the migration complete on the Data migration page. |
+| `finished` | info | Data migration finished | Check the result and mark the migration complete on the data migration page. |
 | `failed` | warning | Data migration needs attention | {Categories} is Failed. Retry or abandon it, or cancel the remaining migration. |
 | `copying` with a Failed category | warning | Data migration needs attention | {Categories} is Failed. Retry or abandon it, or cancel the remaining migration. ServiceControl keeps copying the other categories in the background. |
 | Copier stopped with an error | warning | Data migration cannot reach RavenDB | The background copy stopped. Resume the category to try again, or cancel the remaining migration. |
@@ -101,7 +101,7 @@ When the phase changes, the new icon, title and detail text fade in, and the ack
 
 | Phase | Title | Detail |
 |-------|-------|--------|
-| `notStarted` | Waiting to start | No background category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned. |
+| `notStarted` | Waiting to start | No data category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned. |
 | `waiting` | Waiting to copy | This version of ServiceControl cannot copy the categories that are left. |
 | `copying` | Copying in the background | ServiceControl keeps working as usual while it copies the remaining categories from RavenDB. |
 | `paused` | Paused | The banner's paused sentence |
@@ -229,13 +229,13 @@ What each button does:
 
 - Start appears only on a category that ServiceControl has not started. Start, on a category without `copy_range`, starts it at once. On a category with `copy_range`, it opens the start dialog to pick the day it copies from (see "The start dialog").
 - Pause, Resume and Retry run at once. Retry copies a Failed category again from the start and keeps its date.
-- Abandon confirms in place. The row's action buttons give way to an `InlineConfirm` below the row header, with the heading "Abandon {label}?", the body "The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.", and the buttons "Yes, abandon it" and "Don't abandon". Focus moves to its heading. "Don't abandon" or Escape restores the buttons and returns focus to Abandon. The confirmation shows only while the category still lists `abandon`. When a poll removes it, for example because the category finished or another administrator cancelled, the confirmation closes, and focus moves to the row heading if it was inside the confirmation.
+- Abandon confirms in place. The row's action buttons give way to an `InlineConfirm` below the row header, with the heading "Abandon {label}?", the body "The records it copied stay in the SQL database, and the rest are not copied. Abandon is final: nothing copies this category again.", and the buttons "Yes, abandon it" and "Don't abandon". Focus moves to its heading. "Don't abandon" or Escape restores the buttons and returns focus to Abandon. The confirmation shows only while the category still lists `abandon`. When a poll removes it, for example because the category finished or another administrator cancelled, the confirmation closes, and focus moves to the row heading if it was inside the confirmation.
 
 After a successful action, focus moves to the row heading, because the button that was used unmounts. After a failure, focus returns to the button when it is still there and enabled, and moves to the heading otherwise. Closing the start dialog without starting returns focus to Start.
 
 The store sends each request through `dataMigrationClient`, which posts to `migration/categories/{categoryId}/{action}` with the id URL-encoded. The store treats any 2xx as success and refreshes. It keeps no optimistic state. Every action of the store (the five category actions, `startFrom`, Cancel and acknowledge) returns `{ ok: true }` or `{ ok: false, status, reason }`, where `status` is null after a network error and `reason` is null after a 403. The store shows no toasts. The component that started the action shows the toasts below from that result, uses it to place focus, and shows a refusal inside a dialog. `showActionFailure` in `migrationToasts.ts` maps a failed result to its toast, so `CategoryRow`, `CancelMigrationSection` and `AcknowledgeMigrationSection` show the same failure toasts. The store tracks every running request by action and category, so requests that overlap do not clear each other, and `isInFlight(action, categoryId)` puts that button in its `loading` state until its own request returns.
 
-- A successful Abandon shows the success toast "Category abandoned" with "{label} is abandoned. The rows it copied stay in SQL." Start, Pause, Resume and Retry show no toast, because the row shows the new state.
+- A successful Abandon shows the success toast "Category abandoned" with "{label} is abandoned. The records it copied stay in the SQL database." Start, Pause, Resume and Retry show no toast, because the row shows the new state.
 - A successful Cancel shows the success toast "Migration cancelled".
 - A successful acknowledge shows the success toast "Migration marked complete".
 - A 409 refreshes the status and shows an info toast with the server's reason, or "The migration changed before the request arrived." when it has none. The title is "Could not {action} {label}", "Could not cancel the migration" or "Could not mark the migration complete".
@@ -287,7 +287,7 @@ In the tables below, `{date}` is `formatCopiesFrom(iso, zone)`: the app's defaul
 | No `lower_bound`, because the category has not started, with `earliest` | Chosen when it starts (default {earliest}) |
 | No `lower_bound`, without `earliest` | Chosen when it starts |
 | `lower_bound: date` | {copies_from} |
-| `lower_bound: none` | No start date: everything RavenDB still holds |
+| `lower_bound: none` | No limit: everything RavenDB holds |
 
 ServiceControl reports `lower_bound: none` for a category abandoned before it started, because abandoning creates its checkpoint row without a start time. The row checks `started_at` first, so it does not claim that such a category copies everything.
 
@@ -296,7 +296,7 @@ Progress sentence, matched from the top; "older" compares instants, and "walking
 | Category | Text |
 |----------|------|
 | Not started | No sentence |
-| Copying or Waiting, `inProgress`, no `copied_back_to` | Starting with the newest rows. |
+| Copying or Waiting, `inProgress`, no `copied_back_to` | Starting with the newest records. |
 | Copying, Waiting or Paused, no `copied_back_to` | No sentence |
 | Copying or Waiting, walking, `lower_bound: date`, `copied_back_to` older than `copies_from` | Copied back to {copied_back_to}. Done when the copy next runs. |
 | Paused, walking, `lower_bound: date`, `copied_back_to` older than `copies_from` | Copied back to {copied_back_to}. Done when it is resumed. |
@@ -337,13 +337,13 @@ ServiceControl locks a Failed category that cannot be retried, such as the event
 Start on a category with `copy_range` opens `StartCategoryDialog` (`ModalDialog id="start-migration-category"`) in `<Teleport to="#modalDisplay">`.
 
 - Heading: "{label}: start copying".
-- Form: the date input `start-copies-from-day` with the label "Copy rows from ({zone})". It opens on the day of `earliest` in the active zone. Its `min` is the day of `earliest` and its `max` the day of `latest`.
-- Hints, referenced by `aria-describedby`: rows from before the start of the picked day are not copied; "Earliest date: {day}, one retention period ago. SQL deletes older rows soon after they are copied.", with a link-style "Use {day}" button while another day is picked; the latest day, when ServiceControl first opened on SQL; and the instant that will be sent in local time and in UTC, with a note when the clamp to `earliest` applies.
+- Form: the date input `start-copies-from-day` with the label "Copy records from ({zone})". It opens on the day of `earliest` in the active zone. Its `min` is the day of `earliest` and its `max` the day of `latest`.
+- Hints, referenced by `aria-describedby`: rows from before the start of the picked day are not copied; "Earliest date: {day}, one retention period ago. SQL deletes older records soon after they are copied.", with a link-style "Use {day}" button while another day is picked; the latest day, when ServiceControl first opened on SQL; and the instant that will be sent in local time and in UTC, with a note when the clamp to `earliest` applies.
 - Validation, under the input with `aria-invalid="true"`: "Enter a date.", "Pick {earliest day} or later." or "Pick {latest day} or earlier." A category without `earliest` accepts an empty input.
 - What happens, in a region with `aria-live="polite"`:
-  - at the earliest date: "{label} copies every row from {date}, one retention period ago, starting with the newest rows. That is everything RavenDB still holds within the retention period."
-  - at a later date: "{label} copies rows from {date} to the newest, starting with the newest rows. Older rows are not copied."
-  - without `earliest` and with no day picked: "{label} copies everything RavenDB still holds, starting with the newest rows."
+  - at the earliest date: "{label} copies every record from {date}, one retention period ago, starting with the newest records. That is everything RavenDB holds within the retention period."
+  - at a later date: "{label} copies records from {date} to the newest, starting with the newest records. Older records are not copied."
+  - without `earliest` and with no day picked: "{label} copies everything RavenDB holds, starting with the newest records."
   - always: "You can move the date in either direction until the whole background copy is finished."
   - while the copier runs: "The running copy stops and starts again to apply the start."
 - Buttons: the primary "Start copying" and the secondary "Don't start".
@@ -368,8 +368,8 @@ A 409, a 5xx and a network error refresh the status. When the category no longer
 "Change date" opens `ChangeCopiesFromDialog` (`ModalDialog id="change-copies-from"`) in `<Teleport to="#modalDisplay">`. It is a form dialog because `ConfirmDialog` takes only strings. The "What happens" text is the confirmation, and the primary button names the action.
 
 - Heading: "{label}: change how far back to copy". The label leads, so a raw id never sits in the middle of a sentence.
-- Current state: "It copies from {copies_from} ({zone})." followed by the row's progress sentence, or "It copies everything RavenDB still holds."
-- Form: a `<fieldset>`, always rendered, with the legend "Copy rows from" and the date input `copies-from-day` with the label "Date ({zone})". Its `min` is the day of `earliest` and its `max` the day of `latest`, both in the active zone. When `accepts_no_lower_bound` is true, the fieldset also holds the radios "A date" and "No start date: everything RavenDB still holds".
+- Current state: "It copies from {copies_from} ({zone})." followed by the row's progress sentence, or "It copies everything RavenDB holds."
+- Form: a `<fieldset>`, always rendered, with the legend "Copy records from" and the date input `copies-from-day` with the label "Date ({zone})". Its `min` is the day of `earliest` and its `max` the day of `latest`, both in the active zone. When `accepts_no_lower_bound` is true, the fieldset also holds the radios "A date" and "No limit: everything RavenDB holds".
 - Hints, referenced by `aria-describedby`: rows from before the start of the picked day are not copied; the earliest useful day and a link-style "Use {earliest day}" button, when `earliest` is present; the latest day, when ServiceControl first opened on SQL; and, for an edited valid day, the instant that will be sent in local time and in UTC, with a note when the clamp to `earliest` applies.
 - Validation, only once the draft is edited, under the input with `aria-invalid="true"`: "Enter a date.", "Pick {earliest day} or later." or "Pick {latest day} or earlier."
 - Buttons: the primary "Change date" and the secondary "Keep current date", because the page uses "Cancel" for the irreversible migration action. The primary reads "Change date and finish the migration" when the category is the last outstanding one and the walk has already reached the new date, because the migration finishes at the next run and dates lock after that. It shows `loading` while the request runs, which can take up to 30 seconds while ServiceControl stops the copy.
@@ -412,7 +412,7 @@ Lines added in either direction when they apply:
 
 The dialog reads the category from the store, so the 5 s poll updates it while the draft stays. It is not keyed on `version`, which changes with every committed batch.
 
-When the polled bound differs from the bound the dialog opened with, a `role="status"` line reads "The date changed while this dialog was open. It now copies from {date}." (or "... everything RavenDB still holds."), and an unedited draft follows the new bound. When the category becomes locked, the form and "What happens" give way to the lock sentence and a single "Close" button.
+When the polled bound differs from the bound the dialog opened with, a `role="status"` line reads "The date changed while this dialog was open. It now copies from {date}." (or "... everything RavenDB holds."), and an unedited draft follows the new bound. When the category becomes locked, the form and "What happens" give way to the lock sentence and a single "Close" button.
 
 Two administrators can change the same date, and the last write wins. ServicePulse sends no `If-Match`, because `version` rises with every committed batch. The changed-underneath line shows a change made elsewhere, and ServiceControl records every change with both dates in the event log.
 
@@ -424,11 +424,11 @@ A 200 refreshes the status. For `changed`, the dialog shows a success toast titl
 
 | Change | Message |
 |--------|---------|
-| Later date | {label} copies from {date}. Rows already copied stay in SQL. |
+| Later date | {label} copies from {date}. Records already copied stay in the SQL database. |
 | Earlier date on a Done category that reopened and is copying | {label} copies back to {date} and is copying again. |
 | Earlier date on a Done category that reopened and waits for the copier | {label} copies back to {date} and is waiting to copy again. |
 | Earlier date | {label} copies back to {date}. |
-| No start date | {label} copies everything RavenDB still holds. |
+| No start date | {label} copies everything RavenDB holds. |
 | Category whose walk has not begun (`stored_state: notStarted`) | {label} copies from {date} when it starts. |
 | Failed category | {label} copies from {date} after it is retried. |
 
@@ -474,7 +474,7 @@ The consumers share one poll. The shared auto-refresh counts its users: it start
 
 `pollIntervalMs` is 5000 while a migration is live and not finished, and 60000 for a finished migration, a failure, and before the first answer. It is 0 when `availability` is `forbidden`, `not-applicable` or `unsupported`. An interval of 0 stops the poll in `composables/autoRefresh.ts`, which keeps no timer, and a later positive interval starts it again while a consumer is mounted. The first refresh needs a positive interval, because `autoRefresh.ts` runs it only when it starts the poll.
 
-Without a migration the store sends no request on a timer. A migration starts only while ServiceControl is stopped (`--start-data-migration`), so ServicePulse loses its connection first. The store refreshes when `ConnectionsAndStatsStore` reports that the connection to ServiceControl is back (`connectionState.unableToConnect` changes from true to false), and when the ServiceControl version changes. A ServiceControl upgrade that adds the API also restarts it, so the same refresh replaces a 404. The connection check runs every 5 s, so a restart that ends between two checks goes unnoticed until the page reloads.
+Without a migration the store sends no request on a timer. A migration starts only while ServiceControl is stopped (`--start-data-migration`), so ServicePulse loses its connection first. The store refreshes when `ConnectionsAndStatsStore` reports that the connection to ServiceControl is back (`connectionState.unableToConnect` changes from true to false), and when the ServiceControl version changes. On a reconnect it first rereads the primary's version with `refreshServiceControlVersion` in `EnvironmentAndVersionsStore`, because the environment store refreshes only hourly. A ServiceControl upgrade to 7.1.0 or later also restarts it, so the same refresh replaces an `unsupported` answer from the old version or a 404. The connection check runs every 5 s, so a restart that ends between two checks goes unnoticed until the page reloads.
 
 Each refresh gets a sequence number when it starts. The store applies the answer or the failure of the newest refresh only, and drops those of an older one, so a poll that answers late cannot undo what an action's refresh already showed. A refresh that was superseded returns once the newest refresh has settled.
 

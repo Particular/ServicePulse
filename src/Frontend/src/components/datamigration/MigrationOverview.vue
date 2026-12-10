@@ -25,7 +25,7 @@ const phaseState = computed<{ icon: StatusType; title: string; detail: string }>
     case "failedWhileCopying":
       return { icon: "warning", title: "Needs attention", detail: failedWhileCopyingSentence(store.namesIn("failed"), failedCanRetry.value) };
     case "notStarted":
-      return { icon: "info", title: "Waiting to start", detail: "No background category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned." };
+      return { icon: "info", title: "Waiting to start", detail: "No data category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned." };
     case "waiting":
       return { icon: "info", title: "Waiting to copy", detail: "This version of ServiceControl cannot copy the categories that are left." };
     case "copying":

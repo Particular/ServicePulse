@@ -59,14 +59,14 @@ describe("DataMigrationMenuItem", () => {
   test("a warning mark when a category is Failed", () => {
     const { container } = renderMenuItem("failed");
 
-    expect(document.querySelector(".tooltip-target")).toHaveAttribute("data-tooltip", "Data migration: Attention needed. A background category is Failed.");
+    expect(document.querySelector(".tooltip-target")).toHaveAttribute("data-tooltip", "Data migration: Attention needed. A data category is Failed.");
     expect(container.querySelector(".warning")).not.toBeNull();
   });
 
   test("a warning mark when a category is Failed while another copies", () => {
     const { container } = renderMenuItem("failed-while-copying");
 
-    expect(document.querySelector(".tooltip-target")).toHaveAttribute("data-tooltip", "Data migration: Attention needed. A background category is Failed.");
+    expect(document.querySelector(".tooltip-target")).toHaveAttribute("data-tooltip", "Data migration: Attention needed. A data category is Failed.");
     expect(container.querySelector(".warning")).not.toBeNull();
   });
 
@@ -97,6 +97,6 @@ describe("DataMigrationMenuItem", () => {
 
     const link = screen.getByRole("link", { name: "Data migration" });
 
-    expect(link).toHaveAccessibleDescription("Attention needed. A background category is Failed.");
+    expect(link).toHaveAccessibleDescription("Attention needed. A data category is Failed.");
   });
 });

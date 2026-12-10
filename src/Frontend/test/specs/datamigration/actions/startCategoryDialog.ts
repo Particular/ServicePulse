@@ -8,7 +8,7 @@ export async function openStartDialog(categoryName: string) {
 }
 
 export async function pickStartDay(day: string) {
-  await fireEvent.update(screen.getByLabelText(/^Copy rows from \(/), day);
+  await fireEvent.update(screen.getByLabelText(/^Copy records from \(/), day);
 }
 
 function startDialog() {

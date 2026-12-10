@@ -7,7 +7,7 @@ export function queryStartCategoryDialog() {
   }
 
   const footer = dialog.querySelector(".modal-footer") as HTMLElement;
-  const day = within(dialog).queryByLabelText<HTMLInputElement>(/^Copy rows from \(/);
+  const day = within(dialog).queryByLabelText<HTMLInputElement>(/^Copy records from \(/);
 
   return {
     day: day ? { value: day.value, min: day.min, max: day.max, input: day } : null,

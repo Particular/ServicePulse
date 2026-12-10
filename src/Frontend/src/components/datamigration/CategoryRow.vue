@@ -168,7 +168,7 @@ async function closeStartDialog(started: boolean) {
 async function confirmAbandon() {
   const succeeded = await perform("abandon");
   if (succeeded) {
-    useShowToast(TYPE.SUCCESS, "Category abandoned", `${label.value} is abandoned. The rows it copied stay in SQL.`);
+    useShowToast(TYPE.SUCCESS, "Category abandoned", `${label.value} is abandoned. The records it copied stay in the SQL database.`);
   }
   confirmingAbandon.value = false;
   await settleFocus(succeeded, "abandon");
@@ -216,7 +216,7 @@ async function keepCategory() {
         @confirm="confirmAbandon"
         @cancel="keepCategory"
       >
-        <p>The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.</p>
+        <p>The records it copied stay in the SQL database, and the rest are not copied. Abandon is final: nothing copies this category again.</p>
       </InlineConfirm>
 
       <p v-if="notCopyable" class="category-note">{{ notCopyable }}</p>

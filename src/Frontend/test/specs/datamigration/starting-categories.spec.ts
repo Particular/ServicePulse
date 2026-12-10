@@ -75,7 +75,7 @@ describe("FEATURE: Starting a background category", () => {
       expect(dialog?.day).toMatchObject({ value: "2026-11-04", min: "2026-11-04", max: "2026-11-18" });
       expect(document.activeElement).toBe(dialog?.day?.input);
       expect(dialog?.whatHappens).toEqual([
-        `Event log copies every row from ${utc("2026-11-04T00:00:00Z")}, one retention period ago, starting with the newest rows. That is everything RavenDB still holds within the retention period.`,
+        `Event log copies every record from ${utc("2026-11-04T00:00:00Z")}, one retention period ago, starting with the newest records. That is everything RavenDB holds within the retention period.`,
         "You can move the date in either direction until the whole background copy is finished.",
       ]);
       expect(dialog?.footerButtons).toEqual(["Start copying", "Don't start"]);
@@ -110,14 +110,14 @@ describe("FEATURE: Starting a background category", () => {
       await driver.goTo("data-migration");
       await openStartDialog(archived);
       await pickStartDay("2026-11-10");
-      expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies rows from ${utc("2026-11-10T00:00:00Z")} to the newest, starting with the newest rows. Older rows are not copied.`);
+      expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies records from ${utc("2026-11-10T00:00:00Z")} to the newest, starting with the newest records. Older records are not copied.`);
       await confirmStart();
 
       await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe(utc("2026-11-10T00:00:00Z")));
       expect(requests).toEqual([{ action: "start", categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: "2026-11-10T00:00:00Z" } }]);
     });
 
-    test("EXAMPLE: A category without a retention period starts with everything RavenDB still holds", async ({ driver }) => {
+    test("EXAMPLE: A category without a retention period starts with everything RavenDB holds", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { accepts_no_lower_bound: true, earliest: null } }));
@@ -126,10 +126,10 @@ describe("FEATURE: Starting a background category", () => {
       await driver.goTo("data-migration");
       expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("Chosen when it starts");
       await openStartDialog(archived);
-      expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies everything RavenDB still holds, starting with the newest rows.`);
+      expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies everything RavenDB holds, starting with the newest records.`);
       await confirmStart();
 
-      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("No start date: everything RavenDB still holds"));
+      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("No limit: everything RavenDB holds"));
       expect(requests).toEqual([{ action: "start", categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: null } }]);
     });
 

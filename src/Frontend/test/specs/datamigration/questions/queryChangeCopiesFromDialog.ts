@@ -14,7 +14,7 @@ export function queryChangeCopiesFromDialog() {
     whatHappens: [...dialog.querySelectorAll(".what-happens p")].map((line) => line.textContent!.trim()),
     error: dialog.querySelector(".dialog-error")?.textContent?.trim() ?? "",
     notice: dialog.querySelector(".changed-notice")?.textContent?.trim() ?? "",
-    offersNoStartDate: within(dialog).queryByRole("radio", { name: "No start date: everything RavenDB still holds" }) !== null,
+    offersNoStartDate: within(dialog).queryByRole("radio", { name: "No limit: everything RavenDB holds" }) !== null,
     hasDateInput: within(dialog).queryByLabelText(/^Date \(/) !== null,
     primary: primary ? { label: primary.textContent!.trim(), disabled: primary.disabled } : null,
     footerButtons: within(footer)

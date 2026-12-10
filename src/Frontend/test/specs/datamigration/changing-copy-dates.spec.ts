@@ -37,14 +37,14 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       await driver.goTo("data-migration");
       await openChangeCopiesFromDialog(archived);
       await pickCopiesFromDay("2026-11-12");
-      expect(queryChangeCopiesFromDialog()?.whatHappens).toContain(`Rows from before ${utc("2026-11-12T00:00:00Z")} are not copied. Rows already copied stay in SQL, including any from before ${utc("2026-11-12T00:00:00Z")}.`);
+      expect(queryChangeCopiesFromDialog()?.whatHappens).toContain(`Records from before ${utc("2026-11-12T00:00:00Z")} are not copied. Records already copied stay in the SQL database, including any from before ${utc("2026-11-12T00:00:00Z")}.`);
       await confirmCopiesFromChange();
 
       await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).progress).toBe(`Copied back to ${utc("2026-11-15T09:27:51Z")}, stopping at ${utc("2026-11-12T00:00:00Z")}.`));
       await waitFor(() => expect(queryChangeCopiesFromDialog()).toBeNull());
       expect(requests).toEqual([{ categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: "2026-11-12T00:00:00Z" } }]);
       expect((await queryCategoryCard(archived)).counts.Copied).toBe("64,233");
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `${archived} copies from ${utc("2026-11-12T00:00:00Z")}. Rows already copied stay in SQL.` }));
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `${archived} copies from ${utc("2026-11-12T00:00:00Z")}. Records already copied stay in the SQL database.` }));
     });
   });
 
@@ -131,7 +131,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       expect(queryChangeCopiesFromDialog()?.offersNoStartDate).toBe(false);
     });
 
-    test("EXAMPLE: Picking no start date copies everything RavenDB still holds", async ({ driver }) => {
+    test("EXAMPLE: Picking no start date copies everything RavenDB holds", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { accepts_no_lower_bound: true, earliest: null } }));
@@ -140,12 +140,12 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       await driver.goTo("data-migration");
       await openChangeCopiesFromDialog(archived);
       await pickNoStartDate();
-      expect(queryChangeCopiesFromDialog()?.whatHappens).toContain(`The copy continues past ${utc("2026-11-08T00:00:00Z")} until RavenDB has nothing older. Rows already copied are not read again.`);
+      expect(queryChangeCopiesFromDialog()?.whatHappens).toContain(`The copy continues past ${utc("2026-11-08T00:00:00Z")} until RavenDB has nothing older. Records already copied are not read again.`);
       await confirmCopiesFromChange();
 
-      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("No start date: everything RavenDB still holds"));
+      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("No limit: everything RavenDB holds"));
       expect(requests).toEqual([{ categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: null } }]);
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `${archived} copies everything RavenDB still holds.` }));
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `${archived} copies everything RavenDB holds.` }));
     });
   });
 

@@ -69,7 +69,7 @@ describe("FEATURE: Viewing migration progress", () => {
 
       const overview = await queryMigrationOverview();
       expect(overview.phase).toBe("Waiting to start");
-      expect(overview.details[0]).toBe("No background category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned.");
+      expect(overview.details[0]).toBe("No data category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned.");
       expect(await queryCategoriesSummary()).toBe("15 of 19 Done, 4 Not started");
       expect((await queryCancelSection()).button).toEqual({ name: "Cancel migration", disabled: false });
       const names = ["Unresolved failed messages", "Group comments", "Event log", "Archived and resolved failed messages"];
@@ -143,7 +143,7 @@ describe("FEATURE: Viewing migration progress", () => {
       await waitFor(() => expect(queryCategoryCardNames()).toHaveLength(20));
       const names = queryCategoryCardNames();
       expect(names[0]).toBe("RetryBatchHistory");
-      expect(names[names.length - 1]).toBe("Known endpoints");
+      expect(names[names.length - 1]).toBe("Endpoints");
     });
 
     test("EXAMPLE: Required categories show their label, Done and Details", async ({ driver }) => {
@@ -152,12 +152,12 @@ describe("FEATURE: Viewing migration progress", () => {
 
       await driver.goTo("data-migration");
 
-      const knownEndpoints = await queryCategoryCard("Known endpoints");
+      const knownEndpoints = await queryCategoryCard("Endpoints");
       expect(knownEndpoints.state).toBe("Done");
       expect(knownEndpoints.actions).toEqual([]);
       expect(knownEndpoints.progress).toBeNull();
-      expect(await summaryOf("Known endpoints")).toBeNull();
-      expect(screen.getByRole("button", { name: "Details for Known endpoints" })).toBeInTheDocument();
+      expect(await summaryOf("Endpoints")).toBeNull();
+      expect(screen.getByRole("button", { name: "Details for Endpoints" })).toBeInTheDocument();
       expect(Object.keys(knownEndpoints.counts)).toEqual(expect.arrayContaining(["Copied", "Skipped", "Already present", "Settled"]));
       expect(screen.queryByRole("button", { name: /Offline copy/ })).not.toBeInTheDocument();
     });
@@ -293,7 +293,7 @@ describe("FEATURE: Viewing migration progress", () => {
 
       await driver.goTo("data-migration");
 
-      const row = await screen.findByRole("article", { name: "Known endpoints" });
+      const row = await screen.findByRole("article", { name: "Endpoints" });
       expect(row.querySelector(".copies-from")).toBeNull();
     });
   });

@@ -124,8 +124,8 @@ describe("ChangeCopiesFromDialog", () => {
   test("offers no start date, selected, for a category without a retention period", async () => {
     await openDialog([precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCategoryWithoutRetention()]);
 
-    expect(screen.getByRole("group", { name: "Copy rows from" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "No start date: everything RavenDB still holds" })).toBeChecked();
+    expect(screen.getByRole("group", { name: "Copy records from" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "No limit: everything RavenDB holds" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "A date" })).not.toBeChecked();
   });
 
@@ -140,12 +140,12 @@ describe("ChangeCopiesFromDialog", () => {
 
   test("no start date sends null, and switching back to the stored day leaves the draft unchanged", async () => {
     const { requests, user } = await openDialog([precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCopyRanges({ [archived]: { accepts_no_lower_bound: true, earliest: null } }), precondition.hasDataMigrationCopiesFromChanges()]);
-    const noStartDate = () => screen.getByRole("radio", { name: "No start date: everything RavenDB still holds" });
+    const noStartDate = () => screen.getByRole("radio", { name: "No limit: everything RavenDB holds" });
 
     expect(screen.getByRole("radio", { name: "A date" })).toBeChecked();
     await user.click(noStartDate());
     expect(primary()).toBeEnabled();
-    expect(whatHappens()).toContain(`The copy continues past ${utc("2026-11-08T00:00:00Z")} until RavenDB has nothing older. Rows already copied are not read again.`);
+    expect(whatHappens()).toContain(`The copy continues past ${utc("2026-11-08T00:00:00Z")} until RavenDB has nothing older. Records already copied are not read again.`);
 
     await user.click(screen.getByRole("radio", { name: "A date" }));
     expect(primary()).toBeDisabled();
@@ -162,7 +162,7 @@ describe("ChangeCopiesFromDialog", () => {
 
     await pick("2026-11-12");
 
-    expect(whatHappens()).toContain(`Rows from before ${utc("2026-11-12T00:00:00Z")} are not copied. Rows already copied stay in SQL, including any from before ${utc("2026-11-12T00:00:00Z")}.`);
+    expect(whatHappens()).toContain(`Records from before ${utc("2026-11-12T00:00:00Z")} are not copied. Records already copied stay in the SQL database, including any from before ${utc("2026-11-12T00:00:00Z")}.`);
     expect(whatHappens()).toContain(`The copy stops at ${utc("2026-11-12T00:00:00Z")} instead of ${utc("2026-11-08T00:00:00Z")}.`);
     expect(whatHappens()).toContain("The running copy stops and starts again to apply the new date.");
   });
@@ -172,7 +172,7 @@ describe("ChangeCopiesFromDialog", () => {
 
     await pick("2026-11-02");
 
-    expect(whatHappens()).toContain(`The copy continues past ${utc("2026-11-04T00:00:00Z")} back to ${utc("2026-11-02T00:00:00Z")}. Rows already copied are not read again.`);
+    expect(whatHappens()).toContain(`The copy continues past ${utc("2026-11-04T00:00:00Z")} back to ${utc("2026-11-02T00:00:00Z")}. Records already copied are not read again.`);
     expect(whatHappens()).toContain(`This category is Done. It goes back to Copying and continues from ${utc("2026-11-04T00:00:20Z")}.`);
   });
 
@@ -232,7 +232,7 @@ describe("ChangeCopiesFromDialog", () => {
     await user.click(primary());
 
     await waitFor(() => expect(emitted().changed).toHaveLength(1));
-    expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Archived and resolved failed messages copies from ${utc("2026-11-12T00:00:00Z")}. Rows already copied stay in SQL.`);
+    expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Copy date changed", `Archived and resolved failed messages copies from ${utc("2026-11-12T00:00:00Z")}. Records already copied stay in the SQL database.`);
   });
 
   test("a refused date shows no toast", async () => {
@@ -253,7 +253,7 @@ describe("ChangeCopiesFromDialog", () => {
     ]);
 
     await pick("2026-11-08");
-    expect(screen.getByText(`Rows from earlier that day are past the retention period, so the copy starts at ${utc("2026-11-08T06:00:00Z")}.`, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(`Records from earlier that day are past the retention period, so the copy starts at ${utc("2026-11-08T06:00:00Z")}.`, { exact: false })).toBeInTheDocument();
     await user.click(primary());
 
     await waitFor(() => expect(requests).toEqual([{ categoryId: archived, body: { copies_from: "2026-11-08T06:00:00Z" } }]));

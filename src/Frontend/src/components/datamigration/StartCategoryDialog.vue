@@ -57,11 +57,11 @@ const lines = computed(() => {
 
   const result: string[] = [];
   if (!picked.value) {
-    result.push(`${props.label} copies everything RavenDB still holds, starting with the newest rows.`);
+    result.push(`${props.label} copies everything RavenDB holds, starting with the newest records.`);
   } else if (isEarliest.value) {
-    result.push(`${props.label} copies every row from ${formatCopiesFrom(picked.value.instant, zone.value)}, one retention period ago, starting with the newest rows. That is everything RavenDB still holds within the retention period.`);
+    result.push(`${props.label} copies every record from ${formatCopiesFrom(picked.value.instant, zone.value)}, one retention period ago, starting with the newest records. That is everything RavenDB holds within the retention period.`);
   } else {
-    result.push(`${props.label} copies rows from ${formatCopiesFrom(picked.value.instant, zone.value)} to the newest, starting with the newest rows. Older rows are not copied.`);
+    result.push(`${props.label} copies records from ${formatCopiesFrom(picked.value.instant, zone.value)} to the newest, starting with the newest records. Older records are not copied.`);
   }
   result.push("You can move the date in either direction until the whole background copy is finished.");
   if (response.value?.copier.run_state === "running") {
@@ -120,9 +120,9 @@ onMounted(async () => {
     <template #modalBody>
       <div class="start-category">
         <template v-if="!locked">
-          <p>Pick the day to copy from. Rows from before it are not copied.</p>
+          <p>Pick the day to copy from. Records from before it are not copied.</p>
           <div class="date-field">
-            <label for="start-copies-from-day">Copy rows from ({{ zoneLabel(zone) }})</label>
+            <label for="start-copies-from-day">Copy records from ({{ zoneLabel(zone) }})</label>
             <input
               id="start-copies-from-day"
               ref="dayInput"
@@ -136,15 +136,15 @@ onMounted(async () => {
               :aria-describedby="describedBy"
             />
             <p v-if="validationError" id="start-copies-from-day-error" class="invalid-feedback">{{ validationError }}</p>
-            <p id="start-copies-from-day-hint" class="form-text">Rows from before the start of this day are not copied.</p>
+            <p id="start-copies-from-day-hint" class="form-text">Records from before the start of this day are not copied.</p>
             <p v-if="minDay" id="start-copies-from-earliest-hint" class="form-text">
-              Earliest date: {{ formatDay(minDay) }}, one retention period ago. SQL deletes older rows soon after they are copied.
+              Earliest date: {{ formatDay(minDay) }}, one retention period ago. SQL deletes older records soon after they are copied.
               <ActionButton v-if="day !== minDay" variant="link" size="sm" class="use-earliest" @click="useEarliest">Use {{ formatDay(minDay) }}</ActionButton>
             </p>
             <p v-if="maxDay" id="start-copies-from-latest-hint" class="form-text">Latest date: {{ formatDay(maxDay) }}, when ServiceControl first opened on SQL.</p>
             <p v-if="picked" id="start-copies-from-instant-hint" class="form-text">
               That is {{ formatDate(picked.instant, { showLocalTime: true, showUtcTime: false }) }} local time, {{ formatDate(picked.instant, { showLocalTime: false, showUtcTime: true }) }} UTC.
-              <template v-if="picked.clamped">Rows from earlier that day are past the retention period, so the copy starts at {{ formatCopiesFrom(picked.instant, zone) }}.</template>
+              <template v-if="picked.clamped">Records from earlier that day are past the retention period, so the copy starts at {{ formatCopiesFrom(picked.instant, zone) }}.</template>
             </p>
           </div>
           <h4 class="what-happens-heading">What happens</h4>

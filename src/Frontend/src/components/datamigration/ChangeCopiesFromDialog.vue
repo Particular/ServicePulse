@@ -168,7 +168,7 @@ onMounted(async () => {
             </template>
           </p>
           <fieldset class="copies-from-form">
-            <legend>Copy rows from</legend>
+            <legend>Copy records from</legend>
             <div v-if="range?.accepts_no_lower_bound" class="form-check">
               <input id="copies-from-mode-date" class="form-check-input" v-model="mode" type="radio" name="copies-from-mode" value="date" />
               <label class="form-check-label" for="copies-from-mode-date">A date</label>
@@ -188,20 +188,20 @@ onMounted(async () => {
                 :aria-describedby="describedBy"
               />
               <p v-if="validationError" id="copies-from-day-error" class="invalid-feedback">{{ validationError }}</p>
-              <p id="copies-from-day-hint" class="form-text">Rows from before the start of this day are not copied.</p>
+              <p id="copies-from-day-hint" class="form-text">Records from before the start of this day are not copied.</p>
               <p v-if="minDay" id="copies-from-earliest-hint" class="form-text">
-                Earliest useful date: {{ formatDay(minDay) }}. Older rows are past this category's retention period.
+                Earliest useful date: {{ formatDay(minDay) }}. Older records are past this category's retention period.
                 <ActionButton variant="link" size="sm" class="use-earliest" @click="useEarliest">Use {{ formatDay(minDay) }}</ActionButton>
               </p>
               <p v-if="maxDay" id="copies-from-latest-hint" class="form-text">Latest date: {{ formatDay(maxDay) }}, when ServiceControl first opened on SQL.</p>
               <p v-if="sentInstant" id="copies-from-instant-hint" class="form-text">
                 That is {{ formatDate(sentInstant, { showLocalTime: true, showUtcTime: false }) }} local time, {{ formatDate(sentInstant, { showLocalTime: false, showUtcTime: true }) }} UTC.
-                <template v-if="draft?.clamped">Rows from earlier that day are past the retention period, so the copy starts at {{ formatCopiesFrom(sentInstant, zone) }}.</template>
+                <template v-if="draft?.clamped">Records from earlier that day are past the retention period, so the copy starts at {{ formatCopiesFrom(sentInstant, zone) }}.</template>
               </p>
             </div>
             <div v-if="range?.accepts_no_lower_bound" class="form-check">
               <input id="copies-from-mode-none" class="form-check-input" v-model="mode" type="radio" name="copies-from-mode" value="none" />
-              <label class="form-check-label" for="copies-from-mode-none">No start date: everything RavenDB still holds</label>
+              <label class="form-check-label" for="copies-from-mode-none">No limit: everything RavenDB holds</label>
             </div>
           </fieldset>
           <h4 id="copies-from-what-happens" class="what-happens-heading">What happens</h4>

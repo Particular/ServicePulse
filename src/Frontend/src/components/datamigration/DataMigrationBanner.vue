@@ -34,7 +34,7 @@ const message = computed<BannerMessage | null>(() => {
     case "failed":
       return { title: needsAttention, description: failedSentence(store.namesIn("failed"), failedCanRetry.value) };
     case "finished":
-      return { title: "Data migration finished", description: "Check the result and mark the migration complete on the Data migration page." };
+      return { title: "Data migration finished", description: "Check the result and mark the migration complete on the data migration page." };
     default:
       return null;
   }

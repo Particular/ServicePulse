@@ -29,7 +29,7 @@ async function openDialog(factories: SetupFactory[], categoryId = eventLog) {
   return { driver, store, requests, user: userEvent.setup(), ...rendered };
 }
 
-const dateInput = () => screen.getByLabelText<HTMLInputElement>(/^Copy rows from \(/);
+const dateInput = () => screen.getByLabelText<HTMLInputElement>(/^Copy records from \(/);
 const primary = () => screen.getByRole("button", { name: "Start copying" });
 const whatHappens = () => document.querySelector(".what-happens")!.textContent!;
 const alertText = () => screen.getByRole("alert").textContent!.trim();
@@ -62,7 +62,7 @@ describe("StartCategoryDialog", () => {
   test("starting from the earliest day sends no date", async () => {
     const { requests, user, emitted } = await openDialog([precondition.hasDataMigrationNotStarted()]);
 
-    expect(whatHappens()).toContain(`Event log copies every row from ${utc("2026-11-04T00:00:00Z")}, one retention period ago, starting with the newest rows.`);
+    expect(whatHappens()).toContain(`Event log copies every record from ${utc("2026-11-04T00:00:00Z")}, one retention period ago, starting with the newest records.`);
     expect(whatHappens()).toContain("You can move the date in either direction until the whole background copy is finished.");
     expect(screen.queryByRole("button", { name: /^Use / })).not.toBeInTheDocument();
     await user.click(primary());
@@ -76,7 +76,7 @@ describe("StartCategoryDialog", () => {
 
     await pick("2026-11-10");
 
-    expect(whatHappens()).toContain(`Event log copies rows from ${utc("2026-11-10T00:00:00Z")} to the newest, starting with the newest rows. Older rows are not copied.`);
+    expect(whatHappens()).toContain(`Event log copies records from ${utc("2026-11-10T00:00:00Z")} to the newest, starting with the newest records. Older records are not copied.`);
     expect(
       screen.getByText(
         `That is ${useDateFormatter().formatDate("2026-11-10T00:00:00Z", { showLocalTime: true, showUtcTime: false })} local time, ${useDateFormatter().formatDate("2026-11-10T00:00:00Z", { showLocalTime: false, showUtcTime: true })} UTC.`,
@@ -115,7 +115,7 @@ describe("StartCategoryDialog", () => {
   test("clamps the start of the earliest day to the earliest instant and sends no date", async () => {
     const { requests, user } = await openDialog([precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationCopyRanges({ [eventLog]: { earliest: "2026-11-04T06:00:00Z" } })]);
 
-    expect(screen.getByText(`Rows from earlier that day are past the retention period, so the copy starts at ${utc("2026-11-04T06:00:00Z")}.`, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(`Records from earlier that day are past the retention period, so the copy starts at ${utc("2026-11-04T06:00:00Z")}.`, { exact: false })).toBeInTheDocument();
     await user.click(primary());
 
     await waitFor(() => expect(requests).toEqual([{ action: "start", categoryId: eventLog, body: { copies_from: null } }]));
@@ -125,18 +125,18 @@ describe("StartCategoryDialog", () => {
     useTimestampZone().zone.value = "local";
     const { requests, user } = await openDialog([precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationCopyRanges({ [eventLog]: { earliest: "2026-11-02T00:00:00Z" } })]);
 
-    expect(screen.getByLabelText("Copy rows from (local time)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Copy records from (local time)")).toBeInTheDocument();
     await pick("2026-11-12");
     await user.click(primary());
 
     await waitFor(() => expect(requests).toEqual([{ action: "start", categoryId: eventLog, body: { copies_from: startOfDay("2026-11-12", "local") } }]));
   });
 
-  test("a category without an earliest date copies everything RavenDB still holds", async () => {
+  test("a category without an earliest date copies everything RavenDB holds", async () => {
     const { requests, user } = await openDialog([precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationCopyRanges({ [eventLog]: { earliest: null, accepts_no_lower_bound: true } })]);
 
     expect(dateInput()).toHaveValue("");
-    expect(whatHappens()).toContain("Event log copies everything RavenDB still holds, starting with the newest rows.");
+    expect(whatHappens()).toContain("Event log copies everything RavenDB holds, starting with the newest records.");
     await user.click(primary());
 
     await waitFor(() => expect(requests).toEqual([{ action: "start", categoryId: eventLog, body: { copies_from: null } }]));
@@ -204,7 +204,7 @@ describe("StartCategoryDialog", () => {
     await openDialog([precondition.hasDataMigrationCopying()], "ArchivedAndResolvedFailedMessages");
 
     expect(screen.getByText("Archived and resolved failed messages can no longer be started. The page shows its current state.")).toBeInTheDocument();
-    expect(screen.queryByLabelText(/^Copy rows from/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Copy records from/)).not.toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Close", { selector: ".modal-footer .button-text" }).closest("button")));
   });
 

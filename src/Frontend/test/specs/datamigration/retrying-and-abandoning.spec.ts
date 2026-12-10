@@ -63,7 +63,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
       await driver.goTo("data-migration");
       const panel = await openAbandonConfirmation("Event log");
 
-      expect(within(panel).getByText("The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.")).toBeInTheDocument();
+      expect(within(panel).getByText("The records it copied stay in the SQL database, and the rest are not copied. Abandon is final: nothing copies this category again.")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Abandon Event log" })).not.toBeInTheDocument();
       expect(document.activeElement).toBe(within(panel).getByRole("heading", { level: 4, name: "Abandon Event log?" }));
     });
@@ -102,7 +102,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
       expect(overview.phase).toBe("Needs attention");
       expect(overview.details[0]).toBe(`${archived} is Failed. Retry or abandon it, or cancel the remaining migration.`);
       expect(requests).toEqual([{ action: "abandon", categoryId: "EventLog", body: null }]);
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Category abandoned", message: "Event log is abandoned. The rows it copied stay in SQL." }));
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Category abandoned", message: "Event log is abandoned. The records it copied stay in the SQL database." }));
     });
 
     test("EXAMPLE: A category abandoned before it started copied nothing", async ({ driver }) => {

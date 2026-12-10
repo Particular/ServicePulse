@@ -6,5 +6,5 @@ export async function pickCopiesFromDay(day: string) {
 }
 
 export async function pickNoStartDate() {
-  await userEvent.click(screen.getByRole("radio", { name: "No start date: everything RavenDB still holds" }));
+  await userEvent.click(screen.getByRole("radio", { name: "No limit: everything RavenDB holds" }));
 }

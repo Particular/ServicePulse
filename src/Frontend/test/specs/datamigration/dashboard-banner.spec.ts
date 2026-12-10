@@ -32,7 +32,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
       await waitFor(() => {
         const banner = queryDashboardBanner();
         expect(banner?.title).toBe("Data migration waiting to start");
-        expect(banner?.description).toBe("4 of 4 background categories are not started. Start or abandon them on the Data migration page.");
+        expect(banner?.description).toBe("4 of 4 data categories are not started. Start or abandon them on the data migration page.");
         expect(banner?.severity).toBe("info");
       });
     });
@@ -97,7 +97,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
       await waitFor(() => {
         const banner = queryDashboardBanner();
         expect(banner?.title).toBe("Data migration finished");
-        expect(banner?.description).toBe("Check the result and mark the migration complete on the Data migration page.");
+        expect(banner?.description).toBe("Check the result and mark the migration complete on the data migration page.");
         expect(banner?.severity).toBe("info");
         expect(banner?.link).not.toBeNull();
       });

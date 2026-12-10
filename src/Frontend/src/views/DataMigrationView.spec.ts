@@ -192,7 +192,7 @@ describe("DataMigrationView", () => {
       await renderView(precondition.hasDataMigrationNotStarted());
 
       expect(screen.getByRole("heading", { name: "Waiting to start" })).toBeInTheDocument();
-      expect(screen.getByText("No background category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned.")).toBeInTheDocument();
+      expect(screen.getByText("No data category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned.")).toBeInTheDocument();
       expect(screen.getByText(/^15 of 19 Done, 4 Not started$/)).toBeInTheDocument();
       expect(within(card("Event log")).getByText("Not started")).toBeInTheDocument();
     });
@@ -456,7 +456,7 @@ describe("DataMigrationView", () => {
       await user.click(screen.getByRole("button", { name: `Abandon ${archivedName}` }));
       const panel = screen.getByRole("group", { name: `Abandon ${archivedName}?` });
 
-      expect(within(panel).getByText("The rows it copied stay in SQL, and the rest are not copied. Abandon is final: nothing copies this category again.")).toBeInTheDocument();
+      expect(within(panel).getByText("The records it copied stay in the SQL database, and the rest are not copied. Abandon is final: nothing copies this category again.")).toBeInTheDocument();
     });
 
     test("declining the abandon keeps the category", async () => {
@@ -582,7 +582,7 @@ describe("DataMigrationView", () => {
     });
   });
 
-  describe("background categories", () => {
+  describe("data categories", () => {
     test("shows the progress bar with its values for a category with a total", async () => {
       await renderView(precondition.hasDataMigrationCopying());
 
@@ -642,7 +642,7 @@ describe("DataMigrationView", () => {
       expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toBeVisible();
       expect(within(archived).getByRole("heading", { level: 4, name: "Skip reasons (16)" })).toBeVisible();
       expect(within(archived).getByText("Past the retention period: 3 (harmless)")).toBeVisible();
-      expect(within(archived).getByText("Required value missing: 10")).toBeVisible();
+      expect(within(archived).getByText("A required field is empty: 10")).toBeVisible();
     });
 
     test("the Details toggle shows the counts and hides them again", async () => {
@@ -692,14 +692,14 @@ describe("DataMigrationView", () => {
       status.categories.push(precondition.createMigrationCategory({ category_id: "SagaSnapshots", order: 5, copy_range: { lower_bound: "none", changeable: true, accepts_no_lower_bound: true } }));
       await renderView(precondition.hasDataMigrationStatus(precondition.recomputeMigrationStatus(status)));
 
-      expect(within(card("SagaSnapshots")).getByText("No start date: everything RavenDB still holds")).toBeInTheDocument();
+      expect(within(card("SagaSnapshots")).getByText("No limit: everything RavenDB holds")).toBeInTheDocument();
       expect(within(card("SagaSnapshots")).getByRole("button", { name: "Pause SagaSnapshots" })).toBeInTheDocument();
     });
 
     test("shows no start date for a category without a retention period", async () => {
       await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCategoryWithoutRetention());
 
-      expect(within(card("Archived and resolved failed messages")).getByText("No start date: everything RavenDB still holds")).toBeInTheDocument();
+      expect(within(card("Archived and resolved failed messages")).getByText("No limit: everything RavenDB holds")).toBeInTheDocument();
     });
   });
 
@@ -776,14 +776,14 @@ describe("DataMigrationView", () => {
     test("shows a required category with its label, Done badge and Details only", async () => {
       await renderView(precondition.hasDataMigrationCopying());
 
-      const row = card("Known endpoints");
+      const row = card("Endpoints");
 
       expect(within(row).getByText("Done")).toBeInTheDocument();
       expect(
         within(row)
           .getAllByRole("button")
           .map((button) => button.getAttribute("aria-label"))
-      ).toEqual(["Details for Known endpoints"]);
+      ).toEqual(["Details for Endpoints"]);
       expect(within(row).queryByText(/copied|of \d/)).not.toBeInTheDocument();
       expect(within(row).queryByRole("progressbar")).not.toBeInTheDocument();
     });
@@ -791,9 +791,9 @@ describe("DataMigrationView", () => {
     test("reveals the counts and settled time of a required category in Details", async () => {
       await renderView(precondition.hasDataMigrationCopying());
 
-      await userEvent.click(screen.getByRole("button", { name: "Details for Known endpoints" }));
+      await userEvent.click(screen.getByRole("button", { name: "Details for Endpoints" }));
 
-      const row = card("Known endpoints");
+      const row = card("Endpoints");
       expect(within(row).getByText("Copied")).toBeVisible();
       expect(within(row).getByText("Settled")).toBeVisible();
     });
