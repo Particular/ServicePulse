@@ -185,7 +185,7 @@ While a modal dialog is open, the toasts appear above it and stay usable. [Toast
 
 Success and info toasts close after 5 seconds, warning and error toasts after 10 seconds. A toast that needs action, such as an expiring license or a downloaded report to send on, stays until the user closes it. The time stops while the pointer is over a toast, while keyboard focus is in it, and while the browser window does not have focus, including when the page loads in a background tab. Focus from a mouse click does not stop it, so a toast still closes after its link is clicked. Clicking a toast does nothing except on its links and close button.
 
-A message is text. A toast that needs a link or a button, such as "View connection settings", is built from markup, never from an HTML string.
+A message is text. A toast that needs a link or a button, such as "View connection settings", is built in a Vue template with the slots of `ToastNotification`, never from an HTML string.
 
 ## Do's and Don'ts
 
