@@ -27,11 +27,11 @@ An administrator controls each background category on its own row: Start, Pause,
 | Answer | `availability` | Nav item | Dashboard banner | Page | Poll |
 |--------|----------------|----------|------------------|------|------|
 | 200 with a phase other than `none`, including `finished` until the user marks it complete | `available` | Shown | Shown | The migration | 5 s, 60 s once finished |
-| 200 with phase `none`, which includes a migration that was marked complete | `not-applicable` | Hidden | Hidden | Redirects to the root | 60 s |
-| 501, from a primary that stores data in RavenDB | `not-applicable` | Hidden | Hidden | Redirects to the root | 60 s |
-| No request: the primary reports a version older than 7.1.0 in `X-Particular-Version`, or its version has not loaded yet | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
-| 404, from a ServiceControl without the API | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
-| No request: the manifest lists none of the migration routes | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | 60 s |
+| 200 with phase `none`, which includes a migration that was marked complete | `not-applicable` | Hidden | Hidden | Redirects to the root | Stopped |
+| 501, from a primary that stores data in RavenDB | `not-applicable` | Hidden | Hidden | Redirects to the root | Stopped |
+| No request: the primary reports a version older than 7.1.0 in `X-Particular-Version`, or its version has not loaded yet | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | Stopped |
+| 404, from a ServiceControl without the API | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | Stopped |
+| No request: the manifest lists none of the migration routes | `unsupported` | Hidden | Hidden | The not-supported block from `components/notsupported.css` | Stopped |
 | 403, or no request because the manifest denies `GET /api/migration` and lists another migration route | `forbidden` | Hidden | Hidden | An access-denied message | Stopped |
 | Any other failure after an answer with a migration | `unreachable` | Shown | Shown | The last known state with a stale-data line | 5 s, 60 s once finished |
 | Any other failure with no earlier answer with a migration | `unreachable` | Hidden | Hidden | An error panel | 60 s |
@@ -40,7 +40,7 @@ A 2xx answer that is not a migration status, such as a 204 or a body without `ph
 
 The nav item, the banner and the 5 s poll follow `isLive`: the last answer had a phase other than `none`, and `availability` is `available` or `unreachable`. A failed poll after a live answer keeps all three, and `isStale` shows the stale-data line (`role="status"`), so an operator can tell a stalled copy from a lost connection. The line reads "ServiceControl did not answer. Showing the last known state, loaded {time}.", with the time of the last successful load (`lastLoadedAt`). It does not name the latest failure, so its text changes only when the page goes stale and screen readers do not announce it again on every failed poll. After a 403 from ServiceControl, the store sends no further request until the page reloads.
 
-`minimumSCVersionForDataMigration` in `components/datamigration/isDataMigrationSupported.ts` sets the minimum version, and the not-supported block names it. The store reads the version from `EnvironmentAndVersionsStore`, which `BackendChecksNotifications` refreshes. Until that version loads it is empty and does not gate, so the manifest and the 404 still detect an older ServiceControl. When the version check changes, the store refreshes at once. The refresh supersedes a status request in flight, so a version older than the minimum hides the migration even when the answer arrives later, and an upgrade to the minimum loads it without waiting for the 60 s poll.
+`minimumSCVersionForDataMigration` in `components/datamigration/isDataMigrationSupported.ts` sets the minimum version, and the not-supported block names it. The store reads the version from `EnvironmentAndVersionsStore`, which `BackendChecksNotifications` refreshes. Until that version loads it is empty and does not gate, so the manifest and the 404 still detect an older ServiceControl. When the version check changes, the store refreshes at once. The refresh supersedes a status request in flight, so a version older than the minimum hides the migration even when the answer arrives later, and an upgrade to the minimum loads it.
 
 Every role that ServiceControl defines holds `error:migration:view`. A manifest that lists none of the migration routes therefore comes from a ServiceControl with role-based access (6.18 or later) that predates the migration API, and the store reports it as `unsupported` without sending the request.
 
@@ -472,7 +472,9 @@ The User Permissions page under Configuration has a "Data migration" group after
 
 The consumers share one poll. The shared auto-refresh counts its users: it starts with the first one, runs an immediate refresh for each later one, and stops with the last one that unmounts.
 
-`pollIntervalMs` is 5000 while a migration is live and not finished, 60000 otherwise, and 0 when `availability` is `forbidden`. An interval of 0 stops the poll in `composables/autoRefresh.ts`, which keeps no timer, and a later positive interval starts it again while a consumer is mounted. Without a migration, the poll costs one GET a minute.
+`pollIntervalMs` is 5000 while a migration is live and not finished, and 60000 for a finished migration, a failure, and before the first answer. It is 0 when `availability` is `forbidden`, `not-applicable` or `unsupported`. An interval of 0 stops the poll in `composables/autoRefresh.ts`, which keeps no timer, and a later positive interval starts it again while a consumer is mounted. The first refresh needs a positive interval, because `autoRefresh.ts` runs it only when it starts the poll.
+
+Without a migration the store sends no request on a timer. A migration starts only while ServiceControl is stopped (`--start-data-migration`), so ServicePulse loses its connection first. The store refreshes when `ConnectionsAndStatsStore` reports that the connection to ServiceControl is back (`connectionState.unableToConnect` changes from true to false), and when the ServiceControl version changes. A ServiceControl upgrade that adds the API also restarts it, so the same refresh replaces a 404. The connection check runs every 5 s, so a restart that ends between two checks goes unnoticed until the page reloads.
 
 Each refresh gets a sequence number when it starts. The store applies the answer or the failure of the newest refresh only, and drops those of an older one, so a poll that answers late cannot undo what an action's refresh already showed. A refresh that was superseded returns once the newest refresh has settled.
 

@@ -70,6 +70,21 @@ describe("useDataMigrationStoreAutoRefresh", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  test("no migration loads once and stops the poll without leaving a timer behind", async () => {
+    await makeDriverForTests().setUp(precondition.hasNoDataMigration());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    render(Consumer);
+    await vi.advanceTimersByTimeAsync(0);
+    await waitFor(() => expect(useDataMigrationStore().availability).toBe("not-applicable"));
+    const requests = statusRequests;
+
+    await vi.advanceTimersByTimeAsync(600_000);
+
+    expect(requests).toBe(1);
+    expect(statusRequests).toBe(requests);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   test("a forbidden migration stops the poll without leaving a timer behind", async () => {
     await makeDriverForTests().setUp(precondition.hasDataMigrationForbidden());
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
