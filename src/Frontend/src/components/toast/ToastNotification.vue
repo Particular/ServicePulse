@@ -8,7 +8,7 @@ const props = defineProps<{
   title?: string;
   persistent?: boolean;
 }>();
-const slots = defineSlots<{ default?: () => VNode[] }>();
+const slots = defineSlots<{ default?: () => VNode[]; actions?: () => VNode[] }>();
 const store = useToastStore();
 
 let id: number | undefined;
@@ -31,6 +31,7 @@ watch(
         title: props.title,
         persistent: props.persistent,
         content: () => slots.default?.(),
+        actions: () => slots.actions?.(),
         onClose: () => {
           id = undefined;
           open.value = false;

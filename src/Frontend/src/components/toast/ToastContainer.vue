@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, useTemplateRef, watch, type FunctionalComponent, type VNodeChild } from "vue";
+import { Comment, Fragment, isVNode, onMounted, onUnmounted, useTemplateRef, watch, type FunctionalComponent, type VNodeChild } from "vue";
 import { faCircleCheck, faCircleExclamation, faCircleInfo, faTriangleExclamation, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { storeToRefs } from "pinia";
 import FAIcon from "@/components/FAIcon.vue";
@@ -16,6 +16,12 @@ const store = useToastStore();
 const { toasts, toastHosts, toastHost } = storeToRefs(store);
 
 const RenderContent: FunctionalComponent<{ render: () => VNodeChild }> = (props) => props.render();
+
+function hasContent(nodes: VNodeChild): boolean {
+  if (Array.isArray(nodes)) return nodes.some(hasContent);
+  if (isVNode(nodes)) return nodes.type !== Comment && (nodes.type !== Fragment || hasContent(nodes.children as VNodeChild));
+  return nodes !== null && nodes !== undefined && nodes !== false && nodes !== "";
+}
 
 const stack = useTemplateRef("stack");
 
@@ -114,6 +120,9 @@ onUnmounted(() => {
               <strong v-if="toast.title" class="toast-title">{{ toast.title }}</strong>
               <div v-if="toast.message">{{ toast.message }}</div>
               <RenderContent v-if="toast.content" :render="toast.content" />
+              <div v-if="toast.actions && hasContent(toast.actions())" class="toast-actions">
+                <RenderContent :render="toast.actions" />
+              </div>
             </div>
             <button type="button" class="btn-close" aria-label="Close notification" @click="store.close(toast.id)"></button>
           </div>
@@ -199,6 +208,13 @@ onUnmounted(() => {
 .toast-message :deep(a:not(.btn)) {
   color: inherit;
   text-decoration: underline;
+}
+
+.toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 10px;
 }
 
 .toast-title {
