@@ -20,12 +20,11 @@ export function trackRequestsInFlight() {
   };
 }
 
-export async function requestsSettled() {
+export async function requestsSettled(): Promise<void> {
   await flushPromises();
-  while (inFlight > 0) {
-    await new Promise<void>((resolve) => settledWaiters.push(resolve));
-    await flushPromises();
-  }
+  if (inFlight === 0) return;
+  await new Promise<void>((resolve) => settledWaiters.push(resolve));
+  await requestsSettled();
 }
 
 // A request still in flight when the next test starts can escape MSW to the real network: https://github.com/mswjs/interceptors/issues/897
