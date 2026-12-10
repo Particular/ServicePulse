@@ -250,6 +250,23 @@ describe("DataMigrationStore", () => {
       expect(store.pollIntervalMs).toBe(5000);
     });
 
+    test("a reconnect after an upgrade to 7.1.0 rereads the ServiceControl version and finds the migration", async () => {
+      useEnvironmentAndVersionsStore().environment.sc_version = "7.0.9";
+      const { driver, store } = await setup(precondition.hasDataMigrationCopying());
+      await store.refresh();
+      expect(store.availability).toBe("unsupported");
+      const connectionState = useConnectionsAndStatsStore().connectionState;
+      connectionState.unableToConnect = true;
+      await flushPromises();
+      await driver.setUp(precondition.hasServiceControlMainInstance(minimumSCVersionForDataMigration));
+
+      connectionState.unableToConnect = false;
+
+      await vi.waitFor(() => expect(store.availability).toBe("available"));
+      expect(useEnvironmentAndVersionsStore().environment.sc_version).toBe(minimumSCVersionForDataMigration);
+      expect(store.showNavItem).toBe(true);
+    });
+
     test("the first connection to ServiceControl sends no status request", async () => {
       const { store } = await setup(precondition.hasNoDataMigration());
       await store.refresh();

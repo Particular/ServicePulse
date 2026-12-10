@@ -15,7 +15,7 @@ function category(scenario: DataMigrationStatusScenario, categoryId: string): No
 describe("categoryLabel", () => {
   test("labels known categories and falls back to the id", () => {
     expect(categoryLabel(archived)).toBe("Archived and resolved failed messages");
-    expect(categoryLabel("PendingIntegrationEvents")).toBe("Pending integration events");
+    expect(categoryLabel("PendingIntegrationEvents")).toBe("Integration events not yet sent");
     expect(categoryLabel("RetryBatchHistory")).toBe("RetryBatchHistory");
   });
 });
