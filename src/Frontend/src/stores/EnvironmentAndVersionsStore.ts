@@ -98,12 +98,17 @@ export const useEnvironmentAndVersionsStore = defineStore("EnvironmentAndVersion
     }
   }
 
+  async function refreshServiceControlVersion() {
+    await getPrimaryVersion();
+  }
+
   async function setMonitoringVersion() {
     environment.monitoring_version = await monitoringClient.getMonitoringVersion();
   }
 
   return {
     refresh,
+    refreshServiceControlVersion,
     environment,
     newVersions,
     serviceControlIsGreaterThan,

@@ -5,6 +5,7 @@ import { useIsDataMigrationSupported } from "@/components/datamigration/isDataMi
 import { ApiRoutes } from "@/composables/apiRoutes";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
 import { useConnectionsAndStatsStore } from "@/stores/ConnectionsAndStatsStore";
+import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
 import {
   categoryLabel,
   normalizeMigrationStatus,
@@ -72,11 +73,14 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
   const { canCall, canAnyCall, ensureManifestLoaded } = useAllowedRoutes();
   const isSupported = useIsDataMigrationSupported();
   watch(isSupported, () => refresh());
+  const environmentStore = useEnvironmentAndVersionsStore();
   const connectionState = useConnectionsAndStatsStore().connectionState;
   watch(
     () => connectionState.unableToConnect,
-    (unableToConnect, wasUnableToConnect) => {
+    async (unableToConnect, wasUnableToConnect) => {
       if (wasUnableToConnect === true && unableToConnect === false) {
+        // A lost connection is often an upgrade, and the hourly version refresh would leave isSupported on the old version
+        await environmentStore.refreshServiceControlVersion();
         refresh();
       }
     }
