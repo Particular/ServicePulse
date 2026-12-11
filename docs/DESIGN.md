@@ -100,7 +100,7 @@ A restrained palette: neutral chrome and canvas, the brand teal, and state colou
 
 ### State
 
-- **Danger**: count badges for things that need action, such as failed messages, failing custom checks, and unhealthy heartbeats (white text at 4.5:1).
+- **Danger**: count badges for things that need action, such as failed messages, overdue timeouts, failing custom checks, and unhealthy heartbeats (white text at 4.5:1).
 - **Trial**: the trial license bar (white text at 6.7:1).
 - **Healthy**: the "platform up to date" icon in the version strip (8.4:1).
 
@@ -147,10 +147,10 @@ Square side bar items. Small 4px rounding on icon buttons in the side bar, such 
 The single place for navigation. From top to bottom:
 
 1. The ServicePulse logo, linking to the dashboard, and the collapse button.
-2. The areas: Dashboard, Heartbeats, Monitoring, All Messages, Failed Messages, Custom Checks, Events, Platform health, Usage, and Configuration.
+2. The areas: Dashboard, Heartbeats, Monitoring, All Messages, Failed Messages, Timeouts, Custom Checks, Events, Platform health, Usage, and Configuration.
 3. A bottom section, separated by a divider: the signed-in user when authentication is enabled, Feedback, and the version strip.
 
-Areas the user may not use, or capabilities that are not configured, are not shown.
+Areas the user may not use, or capabilities that are not configured, are not shown. Timeouts appears only when ServiceControl reports the saga-timeouts protocol.
 
 ### Side bar item
 

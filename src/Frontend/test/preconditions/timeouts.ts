@@ -3,6 +3,7 @@ import type { TimeoutDetails, TimeoutHistoryEntry, TimeoutItem } from "@/resourc
 import type { RouteRef } from "@/composables/apiRoutes";
 import { serviceControlMainInstance } from "../mocks/service-control-instance-template";
 import { serviceControlVersionSupportingAllMessages } from "./platformCapabilities";
+import { serviceControlWithMonitoring as serviceControlWithMonitoringSetup } from "./serviceControlWithMonitoring";
 
 const serviceControlUrl = () => window.defaultConfig.service_control_url;
 
@@ -154,3 +155,37 @@ export const hasTimeoutOperation =
     driver.mockEndpointDynamic(`${serviceControlUrl()}timeouts/operations/${operationId}`, "get", () => Promise.resolve({ body: { ...state } }));
     return state;
   };
+
+// Complete setup for the dev:mocks `timeouts` scenario: a list, details for each item, history, and commands that succeed after one pending poll.
+export const scenarioTimeouts = async ({ driver }: SetupFactoryOptions) => {
+  const url = serviceControlUrl();
+  await driver.setUp(serviceControlWithMonitoringSetup);
+  const now = Date.now();
+  const timeouts = [
+    createTimeout({ status: "pending", timeoutType: "BuyersRemorseTimeout", dueUtc: new Date(now + 12 * 60_000).toISOString() }),
+    createTimeout({ status: "pending", endpointName: "Billing", sagaType: "Billing.Sagas.InvoicePolicy, Billing", timeoutType: "PaymentReminderTimeout", dueUtc: new Date(now + 3 * 3_600_000).toISOString() }),
+    createTimeout({ status: "overdue", endpointName: "Billing", sagaType: "Billing.Sagas.InvoicePolicy, Billing", timeoutType: "PaymentReminderTimeout", dueUtc: new Date(now - 2 * 3_600_000).toISOString() }),
+    createTimeout({ status: "failed", endpointName: "Shipping", sagaType: "Shipping.Sagas.ShipmentPolicy, Shipping", timeoutType: "ShipmentDelayedTimeout", dueUtc: new Date(now - 3_600_000).toISOString() }),
+    createTimeout({ status: "pending", canManage: false, endpointName: "Legacy", sagaType: "Legacy.Sagas.OldSaga, Legacy", timeoutType: "OldTimeout" }),
+  ];
+  const byId = (id: string) => timeouts.find((t) => t.timeoutId === id);
+
+  driver.mockEndpointDynamic(`${url}timeouts/:id`, "get", (_u, params) => {
+    const item = byId(String(params.id));
+    if (!item) return Promise.resolve({ body: { title: "Not Found" }, status: 404 });
+    const payload = item.timeoutType === "OldTimeout" ? { contentType: "application/x-protobuf", bytes: "AAEC" } : createTimeoutDetails().payload;
+    return Promise.resolve({ body: createTimeoutDetails({ ...item, payload }) });
+  });
+  driver.mockEndpointDynamic(`${url}timeouts/:id/history`, "get", (_u, params) => {
+    const item = byId(String(params.id));
+    return Promise.resolve({ body: [{ eventType: "NServiceBus.SagaTimeouts.TimeoutRequested", version: item?.version ?? 1, sentUtc: item?.requestedUtc, dueUtc: item?.dueUtc }] });
+  });
+  for (const action of ["reschedule", "trigger", "cancel"]) {
+    driver.mockEndpoint(`${url}timeouts/:id/${action}`, { method: "post", status: 202, body: { operationId: "op-1" } });
+  }
+  driver.mockEndpoint(`${url}timeouts/:id/forget`, { method: "post", status: 200, body: {} });
+  let polls = 0;
+  driver.mockEndpointDynamic(`${url}timeouts/operations/:operationId`, "get", () => Promise.resolve({ body: { status: polls++ % 2 === 0 ? "pending" : "succeeded" } }));
+  await driver.setUp(hasTimeouts(timeouts));
+  return timeouts;
+};
