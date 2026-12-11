@@ -64,7 +64,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
 
       await driver.goTo("dashboard");
 
-      await waitFor(() => expect(queryDashboardBanner()?.description).toBe("ServiceControl is copying data from RavenDB in the background. 2 of 4 categories done."));
+      await waitFor(() => expect(queryDashboardBanner()?.description).toBe("ServiceControl is copying your data in the background. 2 of 4 categories done."));
     });
   });
 

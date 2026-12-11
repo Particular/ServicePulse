@@ -48,7 +48,9 @@ async function confirmCancel() {
 <template>
   <section class="cancel-section" :aria-labelledby="confirming ? undefined : 'cancel-migration-heading'">
     <InlineConfirm v-if="confirming" heading="Cancel the data migration?" :heading-level="2" confirm-label="Yes, cancel the migration" cancel-label="Keep migrating" :loading="store.isInFlight('cancel')" @confirm="confirmCancel" @cancel="backOut">
-      <p>Cancel keeps ServiceControl on SQL. It does not move the instance back to RavenDB. The categories still outstanding ({{ outstandingNames }}) are abandoned, which is final.</p>
+      <p>
+        Cancel does not roll back and reopening ServiceControl on your original database will cause the loss of any data ingested since it started. The categories still outstanding ({{ outstandingNames }}) will be abandoned, which cannot be undone.
+      </p>
       <p>The activity feed will not show events from before the migration.</p>
     </InlineConfirm>
     <div v-else class="cancel-resting">

@@ -24,7 +24,11 @@ describe("FEATURE: Cancelling the data migration", () => {
       expect(screen.queryByRole("button", { name: "Cancel migration" })).not.toBeInTheDocument();
       expect(document.activeElement).toBe(within(panel).getByRole("heading", { level: 2, name: "Cancel the data migration?" }));
 
-      expect(within(panel).getByText(`Cancel keeps ServiceControl on SQL. It does not move the instance back to RavenDB. The categories still outstanding (${outstanding}) are abandoned, which is final.`)).toBeInTheDocument();
+      expect(
+        within(panel).getByText(
+          `Cancel does not roll back and reopening ServiceControl on your original database will cause the loss of any data ingested since it started. The categories still outstanding (${outstanding}) will be abandoned, which cannot be undone.`
+        )
+      ).toBeInTheDocument();
       expect(within(panel).getByText("The activity feed will not show events from before the migration.")).toBeInTheDocument();
     });
 

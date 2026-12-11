@@ -110,7 +110,7 @@ describe("FEATURE: Starting a background category", () => {
       await driver.goTo("data-migration");
       await openStartDialog(archived);
       await pickStartDay("2026-11-10");
-      expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies records from ${utc("2026-11-10T00:00:00Z")} to the newest, starting with the newest records. Older records are not copied.`);
+      expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies from the newest records back to ${utc("2026-11-10T00:00:00Z")}. Older records are not copied.`);
       await confirmStart();
 
       await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe(`Today → ${utc("2026-11-10T00:00:00Z")}`));
@@ -126,7 +126,7 @@ describe("FEATURE: Starting a background category", () => {
       await driver.goTo("data-migration");
       expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("Chosen when it starts");
       await openStartDialog(archived);
-      expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies everything RavenDB holds, starting with the newest records.`);
+      expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies everything, starting with the newest records.`);
       await confirmStart();
 
       await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("All data"));

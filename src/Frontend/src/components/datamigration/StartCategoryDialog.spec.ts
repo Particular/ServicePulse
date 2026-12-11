@@ -76,7 +76,7 @@ describe("StartCategoryDialog", () => {
 
     await pick("2026-11-10");
 
-    expect(whatHappens()).toContain(`Event log copies records from ${utc("2026-11-10T00:00:00Z")} to the newest, starting with the newest records. Older records are not copied.`);
+    expect(whatHappens()).toContain(`Event log copies from the newest records back to ${utc("2026-11-10T00:00:00Z")}. Older records are not copied.`);
     expect(
       screen.getByText(
         `That is ${useDateFormatter().formatDate("2026-11-10T00:00:00Z", { showLocalTime: true, showUtcTime: false })} local time, ${useDateFormatter().formatDate("2026-11-10T00:00:00Z", { showLocalTime: false, showUtcTime: true })} UTC.`,
@@ -136,7 +136,7 @@ describe("StartCategoryDialog", () => {
     const { requests, user } = await openDialog([precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationCopyRanges({ [eventLog]: { earliest: null, accepts_no_lower_bound: true } })]);
 
     expect(dateInput()).toHaveValue("");
-    expect(whatHappens()).toContain("Event log copies everything RavenDB holds, starting with the newest records.");
+    expect(whatHappens()).toContain("Event log copies everything, starting with the newest records.");
     await user.click(primary());
 
     await waitFor(() => expect(requests).toEqual([{ action: "start", categoryId: eventLog, body: { copies_from: null } }]));

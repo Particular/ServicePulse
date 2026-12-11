@@ -4,9 +4,7 @@ import ActionButton from "@/components/ActionButton.vue";
 import InlineConfirm from "@/components/InlineConfirm.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
 import { storeToRefs } from "pinia";
-import { TYPE } from "vue-toastification";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
-import { useShowToast } from "@/composables/toast";
 import { showActionFailure } from "@/components/datamigration/migrationToasts";
 
 const store = useDataMigrationStore();
@@ -27,7 +25,6 @@ async function confirmAcknowledge() {
     await backOut();
     return;
   }
-  useShowToast(TYPE.SUCCESS, "Migration acknowledged", "The Data migration page and its nav item are removed.");
   confirming.value = false;
 }
 </script>
@@ -45,7 +42,7 @@ async function confirmAcknowledge() {
       @confirm="confirmAcknowledge"
       @cancel="backOut"
     >
-      <p>The Data migration page and its nav item will no longer be available.</p>
+      <p>The Data migration page will no longer be available for review.</p>
     </InlineConfirm>
     <div v-else class="acknowledge-resting">
       <p class="acknowledge-text">Once you have checked the result, acknowledge the migration to dismiss this screen.</p>

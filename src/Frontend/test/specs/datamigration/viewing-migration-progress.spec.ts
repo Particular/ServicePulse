@@ -69,7 +69,7 @@ describe("FEATURE: Viewing migration progress", () => {
 
       const overview = await queryMigrationOverview();
       expect(overview.phase).toBe("Waiting to start");
-      expect(overview.details[0]).toBe("No data category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned.");
+      expect(overview.details[0]).toBe("No data category is copying. Start or abandon each one below to complete the migration.");
       expect(await queryCategoriesSummary()).toBe("15 of 19 Done, 4 Not started");
       expect((await queryCancelSection()).button).toEqual({ name: "Cancel migration", disabled: false });
       const names = ["Unresolved failed messages", "Group comments", "Event log", "Archived and resolved failed messages"];

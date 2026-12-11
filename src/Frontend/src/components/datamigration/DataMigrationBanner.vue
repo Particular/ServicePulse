@@ -26,7 +26,7 @@ const message = computed<BannerMessage | null>(() => {
     case "waiting":
       return { title: "Data migration in progress", description: categoriesDone };
     case "copying":
-      return { title: "Data migration in progress", description: `ServiceControl is copying data from RavenDB in the background. ${categoriesDone}` };
+      return { title: "Data migration in progress", description: `ServiceControl is copying your data in the background. ${categoriesDone}` };
     case "paused":
       return { title: "Data migration paused", description: pausedSentence(store.namesIn("paused")) };
     case "cancelling":

@@ -39,7 +39,7 @@ describe("DataMigrationBanner", () => {
     const { getByRole } = renderBanner("copying");
 
     expect(region()).toHaveTextContent("Data migration in progress");
-    expect(region()).toHaveTextContent("ServiceControl is copying data from RavenDB in the background. 3 of 4 categories done.");
+    expect(region()).toHaveTextContent("ServiceControl is copying your data in the background. 3 of 4 categories done.");
     expect(getByRole("link", { name: "View data migration" })).toHaveAttribute("href", "/data-migration");
     expect(document.querySelector(".banner-info")).not.toBeNull();
   });

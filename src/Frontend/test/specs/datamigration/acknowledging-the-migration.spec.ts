@@ -55,7 +55,7 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
 
       expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
       expect(document.activeElement).toBe(within(panel).getByRole("heading", { level: 3, name: "Acknowledge the migration?" }));
-      expect(within(panel).getByText("The Data migration page and its nav item will no longer be available.")).toBeInTheDocument();
+      expect(within(panel).getByText("The Data migration page will no longer be available for review.")).toBeInTheDocument();
       expect(within(panel).getByRole("button", { name: "Yes, acknowledge it" })).toBeInTheDocument();
     });
 
@@ -85,7 +85,6 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
       await waitFor(() => expect(window.location.hash).not.toContain("data-migration"));
       expect(requests).toEqual([{ action: "acknowledge", categoryId: null, body: null }]);
       await waitFor(async () => expect(await queryDataMigrationMenuItem()).toBeNull());
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Migration acknowledged", message: "The Data migration page and its nav item are removed." }));
       await waitFor(() => expect(queryDashboardBanner()?.isShown).toBe(false));
     });
   });

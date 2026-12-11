@@ -192,7 +192,7 @@ describe("DataMigrationView", () => {
       await renderView(precondition.hasDataMigrationNotStarted());
 
       expect(screen.getByRole("heading", { name: "Waiting to start" })).toBeInTheDocument();
-      expect(screen.getByText("No data category is copying. Start or abandon each one below. SQL retention deletes nothing until every category is Done or Abandoned.")).toBeInTheDocument();
+      expect(screen.getByText("No data category is copying. Start or abandon each one below to complete the migration.")).toBeInTheDocument();
       expect(screen.getByText(/^15 of 19 Done, 4 Not started$/)).toBeInTheDocument();
       expect(within(card("Event log")).getByText("Not started")).toBeInTheDocument();
     });
@@ -456,7 +456,8 @@ describe("DataMigrationView", () => {
       await user.click(screen.getByRole("button", { name: `Abandon ${archivedName}` }));
       const panel = screen.getByRole("group", { name: `Abandon ${archivedName}?` });
 
-      expect(within(panel).getByText("The records it copied stay in the SQL database, and the rest are not copied. Abandon is final: nothing copies this category again.")).toBeInTheDocument();
+      expect(within(panel).getByText("Abandon is final and cannot be undone.")).toBeInTheDocument();
+      expect(within(panel).getByText("The records that have already been copied will not be removed.")).toBeInTheDocument();
     });
 
     test("declining the abandon keeps the category", async () => {
@@ -534,7 +535,11 @@ describe("DataMigrationView", () => {
       await user.click(screen.getByRole("button", { name: "Cancel migration" }));
       const panel = screen.getByRole("group", { name: "Cancel the data migration?" });
 
-      expect(within(panel).getByText("Cancel keeps ServiceControl on SQL. It does not move the instance back to RavenDB. The categories still outstanding (Archived and resolved failed messages) are abandoned, which is final.")).toBeInTheDocument();
+      expect(
+        within(panel).getByText(
+          "Cancel does not roll back and reopening ServiceControl on your original database will cause the loss of any data ingested since it started. The categories still outstanding (Archived and resolved failed messages) will be abandoned, which cannot be undone."
+        )
+      ).toBeInTheDocument();
       expect(within(panel).getByText("The activity feed will not show events from before the migration.")).toBeInTheDocument();
     });
 
@@ -888,7 +893,7 @@ describe("DataMigrationView", () => {
       await user.click(screen.getByRole("button", { name: "Acknowledge" }));
 
       const panel = screen.getByRole("group", { name: "Acknowledge the migration?" });
-      expect(within(panel).getByText("The Data migration page and its nav item will no longer be available.")).toBeInTheDocument();
+      expect(within(panel).getByText("The Data migration page will no longer be available for review.")).toBeInTheDocument();
       expect(within(panel).getByRole("button", { name: "Yes, acknowledge it" })).toBeInTheDocument();
       await waitFor(() => expect(document.activeElement).toBe(within(panel).getByRole("heading", { name: "Acknowledge the migration?" })));
     });

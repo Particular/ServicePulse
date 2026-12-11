@@ -57,11 +57,11 @@ const lines = computed(() => {
 
   const result: string[] = [];
   if (!picked.value) {
-    result.push(`${props.label} copies everything RavenDB holds, starting with the newest records.`);
+    result.push(`${props.label} copies everything, starting with the newest records.`);
   } else if (isEarliest.value) {
     result.push(`${props.label} copies every record from ${formatCopiesFrom(picked.value.instant, zone.value)}, one retention period ago, starting with the newest records. That is everything RavenDB holds within the retention period.`);
   } else {
-    result.push(`${props.label} copies records from ${formatCopiesFrom(picked.value.instant, zone.value)} to the newest, starting with the newest records. Older records are not copied.`);
+    result.push(`${props.label} copies from the newest records back to ${formatCopiesFrom(picked.value.instant, zone.value)}. Older records are not copied.`);
   }
   result.push("You can move the date in either direction until the whole background copy is finished.");
   if (response.value?.copier.run_state === "running") {

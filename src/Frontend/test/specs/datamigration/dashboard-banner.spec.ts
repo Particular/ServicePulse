@@ -17,7 +17,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
       await waitFor(() => {
         const banner = queryDashboardBanner();
         expect(banner?.title).toBe("Data migration in progress");
-        expect(banner?.description).toBe("ServiceControl is copying data from RavenDB in the background. 3 of 4 categories done.");
+        expect(banner?.description).toBe("ServiceControl is copying your data in the background. 3 of 4 categories done.");
         expect(banner?.severity).toBe("info");
         expect(banner?.isLiveRegion).toBe(true);
       });
