@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   compareDays,
-  copiesFromChangedMessage,
   copiesFromParts,
   dayOf,
   evaluateCopiesFromDraft,
@@ -11,7 +10,6 @@ import {
   partsText,
   progressParts,
   startOfDay,
-  unchangedDraftLine,
   validateDay,
   type CategoryWithCopyRange,
   type CopiesFromDraftInput,
@@ -37,8 +35,6 @@ function draft(input: Partial<CopiesFromDraftInput> & { day?: string; mode?: "da
     choice: { mode, day },
     edited: true,
     zone: "utc",
-    copierRunning: false,
-    copierStopped: false,
     isLastOutstanding: false,
     ...rest,
   });
@@ -136,13 +132,13 @@ describe("card text", () => {
   });
 });
 
-describe("what happens", () => {
+describe("draft", () => {
   const archived = { copies_from: "2026-11-08T01:40:03Z", copied_back_to: "2026-11-15T09:27:51Z", earliest: "2026-11-08T00:00:00Z", latest: "2026-11-18T01:12:40Z" };
 
   test("an untouched draft is unchanged", () => {
     const result = draft({ edited: false, day: "2026-11-08" });
 
-    expect(result).toMatchObject({ unchanged: true, error: null, instant: null, lines: [unchangedDraftLine] });
+    expect(result).toMatchObject({ unchanged: true, error: null, instant: null });
   });
 
   test("an untouched draft shows no error even when the stored day is before the earliest day", () => {
@@ -158,121 +154,45 @@ describe("what happens", () => {
     expect(result.unchanged).toBe(true);
   });
 
-  test("an invalid day reports the error and no lines", () => {
+  test("an invalid day reports the error and sends nothing", () => {
     const result = draft({ day: "2026-11-01", category: category({ copy_range: archived }) });
 
     expect(result.error).toBe(`Pick ${formatDay("2026-11-08")} or later.`);
-    expect(result.lines).toEqual([]);
+    expect(result.instant).toBeNull();
   });
 
-  test("a later date on a started category keeps copied rows and stops sooner", () => {
+  test("a picked day is sent as the start of that day", () => {
     const result = draft({ day: "2026-11-12", category: category({ copy_range: archived }) });
-    const date = utcDay("2026-11-12T00:00:00Z");
 
-    expect(result.instant).toBe("2026-11-12T00:00:00Z");
-    expect(result.lines).toEqual([`Records from before ${date} are not copied. Records already copied stay in the SQL database, including any from before ${date}.`, `The copy stops at ${date} instead of ${utcDay(archived.copies_from)}.`]);
+    expect(result).toMatchObject({ unchanged: false, error: null, instant: "2026-11-12T00:00:00Z", clamped: false });
   });
 
-  test("a later date the copy already passed makes the category Done", () => {
-    const result = draft({ day: "2026-11-16", category: category({ copy_range: archived }) });
+  test("All data sends no instant", () => {
+    const result = draft({ mode: "none", category: category({ copy_range: { ...archived, earliest: null, accepts_no_lower_bound: true } }) });
 
-    expect(result.lines).toContain(`The copy has already reached ${utcDay(archived.copied_back_to)}, so this category is Done as soon as the copy runs again.`);
-    expect(result.finishesMigration).toBe(false);
-  });
-
-  test("a later date the paused copy already passed makes the category Done when it is resumed", () => {
-    const result = draft({ day: "2026-11-16", category: category({ stored_state: "paused", copy_range: archived }), isLastOutstanding: true });
-
-    expect(result.lines).toContain(`The copy has already reached ${utcDay(archived.copied_back_to)}, so this category is Done as soon as it is resumed.`);
-    expect(result.finishesMigration).toBe(false);
-  });
-
-  test("a later date on a paused category stops the copy sooner", () => {
-    const result = draft({ day: "2026-11-12", category: category({ stored_state: "paused", copy_range: archived }) });
-
-    expect(result.lines).toContain(`The copy stops at ${utcDay("2026-11-12T00:00:00Z")} instead of ${utcDay(archived.copies_from)}.`);
+    expect(result).toMatchObject({ unchanged: false, error: null, instant: null });
   });
 
   test("a later date the copy already passed finishes the migration on the last category", () => {
     const result = draft({ day: "2026-11-16", category: category({ copy_range: archived }), isLastOutstanding: true });
 
     expect(result.finishesMigration).toBe(true);
-    expect(result.lines).toContain("This is the last category still to finish. When it is Done the migration finishes, and no date can change after that.");
   });
 
-  test("a later date on a retried category that has not copied yet only limits the copy", () => {
-    const result = draft({ day: "2026-11-12", category: category({ stored_state: "notStarted", copy_range: { ...archived, lower_bound: "date", copied_back_to: null } }) });
-
-    expect(result.lines[0]).toBe(`Records from before ${utcDay("2026-11-12T00:00:00Z")} are not copied.`);
+  test.each([
+    ["the category is not the last one", { day: "2026-11-16", category: category({ copy_range: archived }), isLastOutstanding: false }],
+    ["the copy has not passed the date", { day: "2026-11-12", category: category({ copy_range: archived }), isLastOutstanding: true }],
+    ["the category is paused", { day: "2026-11-16", category: category({ stored_state: "paused", copy_range: archived }), isLastOutstanding: true }],
+    ["the date is earlier", { day: "2026-11-08", category: category({ copy_range: { ...archived, copies_from: "2026-11-10T00:00:00Z", copied_back_to: "2026-11-09T00:00:00Z" } }), isLastOutstanding: true }],
+  ])("a later date does not finish the migration when %s", (_name, input) => {
+    expect(draft(input).finishesMigration).toBe(false);
   });
 
-  test("a later date on a Done category removes nothing", () => {
-    const result = draft({ day: "2026-11-12", category: category({ stored_state: "complete", copy_range: { ...archived, copied_back_to: "2026-11-08T01:40:10Z" } }) });
-
-    expect(result.lines).toContain("This category is Done, so nothing more is copied and nothing is removed.");
-  });
-
-  test("an earlier date continues the copy and warns about retention", () => {
-    const result = draft({ day: "2026-11-05", category: category({ copy_range: { ...archived, earliest: "2026-11-04T00:00:00Z" } }) });
-
-    expect(result.lines).toEqual([
-      `The copy continues past ${utcDay(archived.copies_from)} back to ${utcDay("2026-11-05T00:00:00Z")}. Records already copied are not read again.`,
-      "RavenDB keeps deleting records older than its retention period while the copy runs, so the oldest records can be gone before the copy reaches them.",
-    ]);
-  });
-
-  test("an earlier date reopens a Done category", () => {
-    const result = draft({ day: "2026-11-05", category: category({ stored_state: "complete", copy_range: { ...archived, earliest: "2026-11-04T00:00:00Z", copied_back_to: "2026-11-08T01:40:10Z" } }) });
-
-    expect(result.lines).toContain(`This category is Done. It goes back to Copying and continues from ${utcDay("2026-11-08T01:40:10Z")}.`);
-  });
-
-  test("an earlier date on a Done category already copied past it keeps it Done", () => {
-    const result = draft({ day: "2026-11-06", category: category({ stored_state: "complete", copy_range: { ...archived, earliest: "2026-11-04T00:00:00Z", copied_back_to: "2026-11-05T12:00:00Z" } }) });
-
-    expect(result.lines).toContain(`This category is Done and already copied back to ${utcDay("2026-11-05T12:00:00Z")}, past ${utcDay("2026-11-06T00:00:00Z")}, so it stays Done.`);
-    expect(result.lines.some((line) => line.includes("goes back to Copying"))).toBe(false);
-  });
-
-  test("no start date continues until RavenDB has nothing older", () => {
-    const result = draft({ mode: "none", category: category({ copy_range: { ...archived, earliest: null, accepts_no_lower_bound: true } }) });
-
-    expect(result.instant).toBeNull();
-    expect(result.lines[0]).toBe(`The copy continues past ${utcDay(archived.copies_from)} until RavenDB has nothing older. Records already copied are not read again.`);
-  });
-
-  test("an earlier date on a retried category that has not copied yet applies when it copies again", () => {
-    const result = draft({ day: "2026-11-05", category: category({ stored_state: "notStarted", copy_range: { ...archived, earliest: "2026-11-04T00:00:00Z", copied_back_to: null } }) });
-
-    expect(result.lines[0]).toBe(`When this category starts, it copies back to ${utcDay("2026-11-05T00:00:00Z")}.`);
-  });
-
-  test("a Failed category stays Failed", () => {
-    const result = draft({ day: "2026-11-12", category: category({ stored_state: "completeWithErrors", copy_range: archived }) });
-
-    expect(result.lines).toContain("This category stays Failed until it is retried or abandoned. The new date applies after a retry.");
-  });
-
-  test("the copier state adds its own line", () => {
-    const running = category({ copy_range: archived });
-
-    expect(draft({ day: "2026-11-12", category: running, copierRunning: true }).lines).toContain("The running copy stops and starts again to apply the new date.");
-    expect(draft({ day: "2026-11-12", category: category({ stored_state: "paused", copy_range: archived }) }).lines).toContain("This category is paused. The new date applies when you resume it.");
-    expect(draft({ day: "2026-11-12", category: running, copierStopped: true }).lines).toContain("The copy stopped on an error. Changing the date starts it again.");
-  });
-
-  test("a category this build does not copy says the date waits", () => {
-    const result = draft({ day: "2026-11-12", category: category({ copyable: false, copy_range: archived }) });
-
-    expect(result.lines).toContain("This version of ServiceControl cannot copy this category. The new date applies once it can.");
-  });
-
-  test("an earliest date equal to the latest says only one date is left", () => {
+  test("an earliest date equal to the latest clamps to it", () => {
     const result = draft({ day: "2026-11-18", category: category({ copy_range: { ...archived, earliest: "2026-11-18T01:12:40Z", latest: "2026-11-18T01:12:40Z" } }) });
 
     expect(result.instant).toBe("2026-11-18T01:12:40Z");
     expect(result.clamped).toBe(true);
-    expect(result.lines).toContain(`Every record RavenDB holds is older than this category's retention period, so the only date left stops the copy at ${utcDay("2026-11-18T01:12:40Z")}.`);
   });
 
   test("the start of a local day before the earliest instant is clamped to it", () => {
@@ -281,55 +201,5 @@ describe("what happens", () => {
 
     expect(result.instant).toBe(earliest);
     expect(result.clamped).toBe(true);
-  });
-});
-
-describe("changed message", () => {
-  const label = "Archived and resolved failed messages";
-  const running = () => category({ operator_state: "copying", copy_range: { lower_bound: "date", copies_from: "2026-11-08T00:00:00Z" } });
-  const done = () => category({ operator_state: "done", copy_range: { lower_bound: "date", copies_from: "2026-11-08T00:00:00Z" } });
-
-  test("no start date copies everything", () => {
-    expect(copiesFromChangedMessage(label, null, running(), running(), "utc")).toBe(`${label} copies everything RavenDB holds.`);
-  });
-
-  test("an unknown category states only the date", () => {
-    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", undefined, undefined, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}.`);
-  });
-
-  test("a category that has not started applies the date when it starts", () => {
-    const before = category({ stored_state: "notStarted", operator_state: "notStarted" });
-
-    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", before, before, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")} when it starts.`);
-  });
-
-  test("a Failed category applies the date after a retry", () => {
-    const before = category({ stored_state: "halted", operator_state: "failed" });
-
-    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", before, before, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")} after it is retried.`);
-  });
-
-  test("a later date keeps the rows already copied", () => {
-    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", running(), running(), "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}. Records already copied stay in the SQL database.`);
-  });
-
-  test("a date after no start date keeps the rows already copied", () => {
-    const before = category({ operator_state: "copying", copy_range: { lower_bound: "none", copies_from: null } });
-
-    expect(copiesFromChangedMessage(label, "2026-11-10T00:00:00Z", before, before, "utc")).toBe(`${label} copies from ${utcDay("2026-11-10T00:00:00Z")}. Records already copied stay in the SQL database.`);
-  });
-
-  test("an earlier date on a running category says how far back it copies", () => {
-    expect(copiesFromChangedMessage(label, "2026-11-05T00:00:00Z", running(), running(), "utc")).toBe(`${label} copies back to ${utcDay("2026-11-05T00:00:00Z")}.`);
-  });
-
-  test("an earlier date that reopens a Done category the copier is on says it is copying again", () => {
-    expect(copiesFromChangedMessage(label, "2026-11-05T00:00:00Z", done(), running(), "utc")).toBe(`${label} copies back to ${utcDay("2026-11-05T00:00:00Z")} and is copying again.`);
-  });
-
-  test("an earlier date that reopens a Done category while another copies says it is waiting to copy again", () => {
-    const after = category({ operator_state: "waiting", copy_range: { lower_bound: "date", copies_from: "2026-11-05T00:00:00Z" } });
-
-    expect(copiesFromChangedMessage(label, "2026-11-05T00:00:00Z", done(), after, "utc")).toBe(`${label} copies back to ${utcDay("2026-11-05T00:00:00Z")} and is waiting to copy again.`);
   });
 });
