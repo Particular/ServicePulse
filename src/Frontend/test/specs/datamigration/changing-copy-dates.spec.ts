@@ -7,13 +7,13 @@ import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { copiesFromUnknownOutcomeText } from "@/stores/DataMigrationStore";
 import { queryCategoryCopiesFrom, queryChangeDateButtons } from "./questions/queryCategoryCopiesFrom";
 import { queryCategoryCard } from "./questions/queryCategoryCard";
-import { queryChangeCopiesFromDialog } from "./questions/queryChangeCopiesFromDialog";
+import { queryDateEditor } from "./questions/queryDateEditor";
 import { queryMigrationOverview } from "./questions/queryMigrationOverview";
 import { queryDashboardBanner } from "./questions/queryDashboardBanner";
 import { queryToasts } from "./questions/queryToasts";
-import { openChangeCopiesFromDialog } from "./actions/openChangeCopiesFromDialog";
-import { pickCopiesFromDay, pickNoStartDate } from "./actions/pickCopiesFromDay";
-import { confirmCopiesFromChange } from "./actions/confirmCopiesFromChange";
+import { openDateEditor } from "./actions/openDateEditor";
+import { pickAllData, pickCopiesFromDay } from "./actions/pickCopiesFromDay";
+import { saveDateRange } from "./actions/saveDateRange";
 
 const archived = "Archived and resolved failed messages";
 const utc = (iso: string) => formatCopiesFrom(iso, "utc");
@@ -35,16 +35,16 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       const { requests } = await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog(archived);
+      await openDateEditor(archived);
       await pickCopiesFromDay("2026-11-12");
-      expect(queryChangeCopiesFromDialog()?.whatHappens).toContain(`Records from before ${utc("2026-11-12T00:00:00Z")} are not copied. Records already copied stay in the SQL database, including any from before ${utc("2026-11-12T00:00:00Z")}.`);
-      await confirmCopiesFromChange();
+      await saveDateRange();
 
       await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).progress).toBe(`Copied back to ${utc("2026-11-15T09:27:51Z")}, stopping at ${utc("2026-11-12T00:00:00Z")}.`));
-      await waitFor(() => expect(queryChangeCopiesFromDialog()).toBeNull());
+      await waitFor(async () => expect(await queryDateEditor(archived)).toBeNull());
+      expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe(`Today → ${utc("2026-11-12T00:00:00Z")}`);
       expect(requests).toEqual([{ categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: "2026-11-12T00:00:00Z" } }]);
       expect((await queryCategoryCard(archived)).counts.Copied).toBe("64,233");
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `${archived} copies from ${utc("2026-11-12T00:00:00Z")}. Records already copied stay in the SQL database.` }));
+      expect(queryToasts()).toEqual([]);
     });
   });
 
@@ -56,12 +56,11 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog("Event log");
+      await openDateEditor("Event log");
       await pickCopiesFromDay("2026-11-02");
-      await confirmCopiesFromChange();
+      await saveDateRange();
 
       await waitFor(async () => expect((await queryCategoryCard("Event log")).state).toBe("Waiting"));
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `Event log copies back to ${utc("2026-11-02T00:00:00Z")} and is waiting to copy again.` }));
 
       await driver.goTo("dashboard");
 
@@ -73,15 +72,15 @@ describe("FEATURE: Changing how far back a background category copies", () => {
     test("EXAMPLE: The date applies after a retry", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationFailedOptionalCategory());
-      await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
+      const { requests } = await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog(archived);
+      await openDateEditor(archived);
       await pickCopiesFromDay("2026-11-12");
-      expect(queryChangeCopiesFromDialog()?.whatHappens).toContain("This category stays Failed until it is retried or abandoned. The new date applies after a retry.");
-      await confirmCopiesFromChange();
+      await saveDateRange();
 
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `${archived} copies from ${utc("2026-11-12T00:00:00Z")} after it is retried.` }));
+      await waitFor(async () => expect(await queryDateEditor(archived)).toBeNull());
+      expect(requests).toEqual([{ categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: "2026-11-12T00:00:00Z" } }]);
       expect((await queryCategoryCard(archived)).state).toBe("Failed");
     });
   });
@@ -93,10 +92,10 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog(archived);
+      await openDateEditor(archived);
       await pickCopiesFromDay("2026-11-16");
-      expect(queryChangeCopiesFromDialog()?.primary?.label).toBe("Change date and finish the migration");
-      await confirmCopiesFromChange();
+      expect((await queryDateEditor(archived))?.save.label).toBe("Save and finish the migration");
+      await saveDateRange();
       await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).progress).toBe(`Copied back to ${utc("2026-11-15T09:27:51Z")}. Done when the copy next runs.`));
 
       await driver.setUp(precondition.hasDataMigrationStatus(precondition.settleMigrationCategory(precondition.dataMigrationMockStatus(), "ArchivedAndResolvedFailedMessages", now())));
@@ -108,16 +107,16 @@ describe("FEATURE: Changing how far back a background category copies", () => {
     });
   });
 
-  describe("RULE: Only a category without a retention period offers no start date", () => {
-    test("EXAMPLE: A category without a retention period offers no start date", async ({ driver }) => {
+  describe("RULE: Only a category without a retention period offers All data", () => {
+    test("EXAMPLE: A category without a retention period offers All data", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { accepts_no_lower_bound: true, earliest: null } }));
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog(archived);
+      await openDateEditor(archived);
 
-      expect(queryChangeCopiesFromDialog()?.offersNoStartDate).toBe(true);
+      expect((await queryDateEditor(archived))?.offersAllData).toBe(true);
     });
 
     test("EXAMPLE: A category with a retention period needs a date", async ({ driver }) => {
@@ -126,26 +125,24 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { accepts_no_lower_bound: true, earliest: null } }));
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog("Event log");
+      await openDateEditor("Event log");
 
-      expect(queryChangeCopiesFromDialog()?.offersNoStartDate).toBe(false);
+      expect((await queryDateEditor("Event log"))?.offersAllData).toBe(false);
     });
 
-    test("EXAMPLE: Picking no start date copies everything RavenDB holds", async ({ driver }) => {
+    test("EXAMPLE: Picking All data copies everything RavenDB holds", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { accepts_no_lower_bound: true, earliest: null } }));
       const { requests } = await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog(archived);
-      await pickNoStartDate();
-      expect(queryChangeCopiesFromDialog()?.whatHappens).toContain(`The copy continues past ${utc("2026-11-08T00:00:00Z")} until RavenDB has nothing older. Records already copied are not read again.`);
-      await confirmCopiesFromChange();
+      await openDateEditor(archived);
+      await pickAllData();
+      await saveDateRange();
 
-      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("No limit"));
+      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("All data"));
       expect(requests).toEqual([{ categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: null } }]);
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `${archived} copies everything RavenDB holds.` }));
     });
   });
 
@@ -188,39 +185,36 @@ describe("FEATURE: Changing how far back a background category copies", () => {
     });
   });
 
-  describe("RULE: A refused change keeps the dialog open with the reason", () => {
+  describe("RULE: A refused change keeps the editor open with the reason", () => {
     test("EXAMPLE: A date before the earliest date ServiceControl accepts", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog(archived);
+      await openDateEditor(archived);
       await driver.setUp(precondition.hasDataMigrationCopyRanges({ ArchivedAndResolvedFailedMessages: { earliest: "2026-11-11T00:00:00Z" } }));
       await pickCopiesFromDay("2026-11-10");
-      await confirmCopiesFromChange();
+      await saveDateRange();
 
-      await waitFor(() => expect(queryChangeCopiesFromDialog()?.error).toMatch(/^ArchivedAndResolvedFailedMessages can copy from 2026-11-11T00:00:00Z at the earliest\./));
-      expect(queryChangeCopiesFromDialog()?.primary?.label).toBe("Change date");
+      await waitFor(async () => expect((await queryDateEditor(archived))?.error).toMatch(/^ArchivedAndResolvedFailedMessages can copy from 2026-11-11T00:00:00Z at the earliest\./));
+      expect((await queryDateEditor(archived))?.save.label).toBe("Save");
     });
 
-    test("EXAMPLE: The migration finished while the dialog was open", async ({ driver }) => {
+    test("EXAMPLE: The migration finished while the date was being changed", async ({ driver }) => {
       const reason = "The background copy is finished, so its dates can no longer change.";
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationCopiesFromRefused({ status: 409, outcome: "copyFinished", reason, lockAs: "copyFinished" }));
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog(archived);
+      await openDateEditor(archived);
       await pickCopiesFromDay("2026-11-12");
-      await confirmCopiesFromChange();
+      await saveDateRange();
 
-      await waitFor(() => {
-        const dialog = queryChangeCopiesFromDialog();
-        expect(dialog?.error).toBe(reason);
-        expect(dialog?.whatHappens).toEqual(["The migration is finished, so this date can no longer change."]);
-        expect(dialog?.footerButtons).toEqual(["Close"]);
-      });
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Could not change the date", message: reason }));
+      expect(await queryDateEditor(archived)).toBeNull();
+      expect((await queryCategoryCopiesFrom(archived)).canChange).toBe(false);
     });
   });
 
@@ -231,11 +225,11 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       await driver.setUp(precondition.hasDataMigrationCopiesFromUnconfirmed({ status: 504 }));
 
       await driver.goTo("data-migration");
-      await openChangeCopiesFromDialog(archived);
+      await openDateEditor(archived);
       await pickCopiesFromDay("2026-11-12");
-      await confirmCopiesFromChange();
+      await saveDateRange();
 
-      await waitFor(() => expect(queryChangeCopiesFromDialog()?.error).toBe(copiesFromUnknownOutcomeText));
+      await waitFor(async () => expect((await queryDateEditor(archived))?.error).toBe(copiesFromUnknownOutcomeText));
       expect(queryToasts()).toEqual([]);
     });
   });

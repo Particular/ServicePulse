@@ -98,7 +98,7 @@ describe("FEATURE: Starting a background category", () => {
       expect(queryStartCategoryDialog()).toBeNull();
       expect(requests).toEqual([{ action: "start", categoryId: "EventLog", body: { copies_from: null } }]);
       const eventLog = await queryCategoryCopiesFrom("Event log");
-      expect(eventLog.copiesFrom).toBe(`${utc("2026-11-04T00:00:00Z")} onward`);
+      expect(eventLog.copiesFrom).toBe(`Today → ${utc("2026-11-04T00:00:00Z")}`);
       expect(eventLog.canChange).toBe(true);
     });
 
@@ -113,7 +113,7 @@ describe("FEATURE: Starting a background category", () => {
       expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies records from ${utc("2026-11-10T00:00:00Z")} to the newest, starting with the newest records. Older records are not copied.`);
       await confirmStart();
 
-      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe(`${utc("2026-11-10T00:00:00Z")} onward`));
+      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe(`Today → ${utc("2026-11-10T00:00:00Z")}`));
       expect(requests).toEqual([{ action: "start", categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: "2026-11-10T00:00:00Z" } }]);
     });
 
@@ -129,7 +129,7 @@ describe("FEATURE: Starting a background category", () => {
       expect(queryStartCategoryDialog()?.whatHappens[0]).toBe(`${archived} copies everything RavenDB holds, starting with the newest records.`);
       await confirmStart();
 
-      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("No limit"));
+      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("All data"));
       expect(requests).toEqual([{ action: "start", categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: null } }]);
     });
 

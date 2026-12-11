@@ -2,7 +2,13 @@ import { screen, within } from "@testing-library/vue";
 
 function rowValue(card: HTMLElement, term: string) {
   const definition = [...card.querySelectorAll(".copies-from dt")].find((element) => element.textContent?.trim() === term);
-  return definition?.nextElementSibling?.querySelector("span")?.textContent?.replace(/\s+/g, " ").trim() ?? null;
+  const value = definition?.nextElementSibling?.querySelector("span");
+  if (!value) {
+    return null;
+  }
+  const visible = value.cloneNode(true) as Element;
+  visible.querySelectorAll(".visually-hidden").forEach((hidden) => hidden.remove());
+  return visible.textContent!.replace(/\s+/g, " ").trim();
 }
 
 export async function queryCategoryCopiesFrom(name: string) {

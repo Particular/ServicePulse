@@ -62,8 +62,14 @@ function renderSection(status: MigrationStatusResponse, categoryId: string, { ch
 }
 
 function rowText(label: string) {
-  const term = screen.queryByText(label, { selector: "dt" });
-  return term?.nextElementSibling?.querySelector("span")?.textContent?.replace(/\s+/g, " ").trim() ?? null;
+  const value = screen.queryByText(label, { selector: "dt" })?.nextElementSibling?.querySelector("span");
+  return value ? visibleText(value) : null;
+}
+
+function visibleText(element: Element) {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll(".visually-hidden").forEach((hidden) => hidden.remove());
+  return copy.textContent!.replace(/\s+/g, " ").trim();
 }
 
 describe("CategoryCopiesFrom", () => {
@@ -85,8 +91,16 @@ describe("CategoryCopiesFrom", () => {
     test("shows the stored date", () => {
       renderSection(migrationStatusTemplate("copying"), "ArchivedAndResolvedFailedMessages");
 
-      expect(rowText("Date range")).toBe(`${utc("2026-11-08T00:00:00Z")} onward`);
+      expect(rowText("Date range")).toBe(`Today → ${utc("2026-11-08T00:00:00Z")}`);
       expect(screen.getAllByText(utc("2026-11-08T00:00:00Z"), { selector: "time" })[0]).toHaveAttribute("datetime", "2026-11-08T00:00:00Z");
+    });
+
+    test('reads the arrow as "to" for screen readers', () => {
+      renderSection(migrationStatusTemplate("copying"), "ArchivedAndResolvedFailedMessages");
+
+      const value = screen.getByText("Date range", { selector: "dt" }).nextElementSibling!.querySelector(".copies-from-value")!;
+      expect(value.querySelector('[aria-hidden="true"]')).toHaveTextContent("→");
+      expect(value.querySelector(".visually-hidden")).toHaveTextContent(/^to$/);
     });
 
     test("shows the default date of a category that has not started", () => {
@@ -105,10 +119,10 @@ describe("CategoryCopiesFrom", () => {
       expect(rowText("Progress")).toBeNull();
     });
 
-    test("shows no start date", () => {
+    test("shows All data without a start date", () => {
       renderSection(withCategory("ArchivedAndResolvedFailedMessages", { copy_range: { lower_bound: "none", copies_from: null, accepts_no_lower_bound: true } }), "ArchivedAndResolvedFailedMessages");
 
-      expect(rowText("Date range")).toBe("No limit");
+      expect(rowText("Date range")).toBe("All data");
       expect(rowText("Progress")).toBe(`Copied back to ${utc("2026-11-15T09:27:51Z")}, continuing until RavenDB has nothing older.`);
     });
   });
@@ -199,36 +213,137 @@ describe("CategoryCopiesFrom", () => {
     }
   });
 
-  test("moves focus to the card heading when the change removes the button", async () => {
-    const driver = makeDriverForTests();
-    await driver.setUp(precondition.hasDataMigrationCopying());
-    await driver.setUp(precondition.hasDataMigrationCopiesFromRefused({ status: 200, outcome: "changed", lockAs: "copyFinished" }));
-    await useDataMigrationStore().refresh();
-    render(Host, { props: { categoryId: "ArchivedAndResolvedFailedMessages" } });
-    const user = userEvent.setup();
+  describe("changing the date", () => {
+    const changeButton = () => screen.getByRole("button", { name: "Change date for Archived and resolved failed messages" });
+    const dateField = (zone = "UTC") => screen.getByLabelText(`Start date for Archived and resolved failed messages (${zone})`) as HTMLInputElement;
+    const heading = () => screen.getByRole("heading", { name: "Archived and resolved failed messages" });
 
-    await user.click(screen.getByRole("button", { name: "Change date for Archived and resolved failed messages" }));
-    await fireEvent.update(screen.getByLabelText("Date (UTC)"), "2026-11-12");
-    await user.click(screen.getByRole("button", { name: "Change date" }));
+    async function renderWithServer(copiesFromEndpoint?: Parameters<ReturnType<typeof makeDriverForTests>["setUp"]>[0]) {
+      const driver = makeDriverForTests();
+      await driver.setUp(precondition.hasDataMigrationCopying());
+      const { requests } = await driver.setUp(precondition.hasDataMigrationCopiesFromChanges());
+      if (copiesFromEndpoint) {
+        await driver.setUp(copiesFromEndpoint);
+      }
+      await useDataMigrationStore().refresh();
+      render(Host, { props: { categoryId: "ArchivedAndResolvedFailedMessages" } });
+      return { requests, user: userEvent.setup() };
+    }
 
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Archived and resolved failed messages" })));
-    expect(screen.queryByRole("button", { name: /Change date for/ })).not.toBeInTheDocument();
-  });
+    test("Change opens a date field on the stored day and focuses it", async () => {
+      const { user } = await renderWithServer();
 
-  test.each([
-    ["Close", (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByText("Close", { selector: ".modal-footer .button-text" }).closest("button")!)],
-    ["Escape", (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
-  ])("moves focus to the card heading when %s closes a dialog whose category locked", async (_name, close) => {
-    const store = loadStatus(migrationStatusTemplate("copying"));
-    render(Host, { props: { categoryId: "ArchivedAndResolvedFailedMessages" } });
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Change date for Archived and resolved failed messages" }));
+      await user.click(changeButton());
 
-    store.response = normalizeMigrationStatus(precondition.lockMigrationCategory(migrationStatusTemplate("copying"), "ArchivedAndResolvedFailedMessages", "categoryAbandoned", "2026-11-18T03:00:00Z"));
-    await screen.findByText("Close", { selector: ".modal-footer .button-text" });
-    await close(user);
+      expect(dateField()).toHaveValue("2026-11-08");
+      expect(document.activeElement).toBe(dateField());
+      expect(screen.queryByRole("button", { name: /^Change date for / })).not.toBeInTheDocument();
+    });
 
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Archived and resolved failed messages" })));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    test("Save stays disabled until another day is picked", async () => {
+      const { user } = await renderWithServer();
+      await user.click(changeButton());
+
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      await fireEvent.update(dateField(), "2026-11-12");
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    });
+
+    test.each([
+      ["Cancel", (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Cancel" }))],
+      ["Escape", (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+    ])("%s closes the editor without sending and returns focus to Change", async (_name, close) => {
+      const { user, requests } = await renderWithServer();
+      await user.click(changeButton());
+      await fireEvent.update(dateField(), "2026-11-12");
+
+      await close(user);
+
+      expect(screen.queryByLabelText(/^Start date for /)).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(changeButton());
+      expect(requests).toEqual([]);
+    });
+
+    test.each([
+      ["UTC", "utc" as const, "UTC", "2026-11-12T00:00:00Z"],
+      ["local time", "local" as const, "local time", new Date(2026, 10, 12).toISOString().replace(".000Z", "Z")],
+    ])("Save sends midnight %s of the picked day as a UTC instant", async (_name, zone, zoneText, expected) => {
+      useTimestampZone().zone.value = zone;
+      const { user, requests } = await renderWithServer();
+      await user.click(changeButton());
+
+      await fireEvent.update(dateField(zoneText), "2026-11-12");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(requests).toEqual([{ categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: expected } }]));
+      await waitFor(() => expect(document.activeElement).toBe(changeButton()));
+      expect(screen.queryByLabelText(/^Start date for /)).not.toBeInTheDocument();
+    });
+
+    test("offers All data only when ServiceControl accepts no lower bound", async () => {
+      const user = userEvent.setup();
+      renderSection(migrationStatusTemplate("copying"), "ArchivedAndResolvedFailedMessages");
+      await user.click(changeButton());
+
+      expect(screen.queryByRole("checkbox", { name: "All data" })).not.toBeInTheDocument();
+    });
+
+    test("All data turns off the date field and allows Save", async () => {
+      const user = userEvent.setup();
+      renderSection(withCategory("ArchivedAndResolvedFailedMessages", { copy_range: { accepts_no_lower_bound: true } }), "ArchivedAndResolvedFailedMessages");
+      await user.click(changeButton());
+
+      await user.click(screen.getByRole("checkbox", { name: "All data" }));
+
+      expect(dateField()).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    });
+
+    test("focuses All data on open when it is the stored choice", async () => {
+      const user = userEvent.setup();
+      renderSection(withCategory("ArchivedAndResolvedFailedMessages", { copy_range: { lower_bound: "none", copies_from: null, accepts_no_lower_bound: true } }), "ArchivedAndResolvedFailedMessages");
+
+      await user.click(changeButton());
+
+      expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "All data" }));
+      await user.keyboard("{Escape}");
+      expect(document.activeElement).toBe(changeButton());
+    });
+
+    test("a refusal shows under the field and keeps the editor open", async () => {
+      const reason = "ArchivedAndResolvedFailedMessages can copy from 2026-11-11T00:00:00Z at the earliest.";
+      const { user } = await renderWithServer(precondition.hasDataMigrationCopiesFromRefused({ status: 400, outcome: "invalidCopiesFrom", reason }));
+      await user.click(changeButton());
+      await fireEvent.update(dateField(), "2026-11-12");
+
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(screen.getByText(reason)).toBeInTheDocument());
+      expect(dateField()).toHaveAttribute("aria-invalid", "true");
+      expect(document.activeElement).toBe(dateField());
+    });
+
+    test("moves focus to the card heading when the change removes the button", async () => {
+      const { user } = await renderWithServer(precondition.hasDataMigrationCopiesFromRefused({ status: 200, outcome: "changed", lockAs: "copyFinished" }));
+      await user.click(changeButton());
+      await fireEvent.update(dateField(), "2026-11-12");
+
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(document.activeElement).toBe(heading()));
+      expect(screen.queryByRole("button", { name: /Change date for/ })).not.toBeInTheDocument();
+    });
+
+    test("closes the editor and moves focus to the card heading when the category locks", async () => {
+      const store = loadStatus(migrationStatusTemplate("copying"));
+      render(Host, { props: { categoryId: "ArchivedAndResolvedFailedMessages" } });
+      const user = userEvent.setup();
+      await user.click(changeButton());
+
+      store.response = normalizeMigrationStatus(precondition.lockMigrationCategory(migrationStatusTemplate("copying"), "ArchivedAndResolvedFailedMessages", "categoryAbandoned", "2026-11-18T03:00:00Z"));
+
+      await waitFor(() => expect(document.activeElement).toBe(heading()));
+      expect(screen.queryByLabelText(/^Start date for /)).not.toBeInTheDocument();
+    });
   });
 });
