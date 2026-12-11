@@ -10,6 +10,7 @@ import HeartbeatsView from "@/views/HeartbeatsView.vue";
 import ThroughputReportView from "@/views/ThroughputReportView.vue";
 import AuditView from "@/views/AuditView.vue";
 import LoggedOutView from "@/views/LoggedOutView.vue";
+import TimeoutsView from "@/views/TimeoutsView.vue";
 import PlatformHealthView from "@/views/PlatformHealthView.vue";
 
 export interface RouteItem {
@@ -139,6 +140,11 @@ const config: RouteItem[] = [
     path: routeLinks.monitoring.endpointDetails.template,
     component: () => import("@/components/monitoring/EndpointDetails.vue"),
     title: "Endpoint Details",
+  },
+  {
+    path: routeLinks.timeouts.root,
+    component: TimeoutsView,
+    title: "Timeouts",
   },
   {
     path: routeLinks.customChecks,

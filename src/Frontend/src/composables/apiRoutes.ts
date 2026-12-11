@@ -21,6 +21,7 @@ export const ApiRoutes = {
   viewNotifications: { method: "GET", path: "/api/notifications/email" }, // error:notifications:view (NotificationsController)
   viewRedirects: { method: "GET", path: "/api/redirects" }, // error:redirects:view (MessageRedirectsController)
   viewEndpoints: { method: "GET", path: "/api/endpoints" }, // error:endpoints:view (EndpointsMonitoringController)
+  viewTimeouts: { method: "GET", path: "/api/timeouts" }, // timeouts:view (saga timeout management component)
   manageThroughput: { method: "POST", path: "/api/licensing/settings/masks/update" }, // error:throughput:manage (LicensingController)
   // ---- actions ----
   manageEndpointSettings: { method: "PATCH", path: "/api/endpointssettings/{}" },
@@ -36,5 +37,9 @@ export const ApiRoutes = {
   deleteGroup: { method: "POST", path: "/api/recoverability/groups/{}/errors/archive" },
   restoreGroup: { method: "POST", path: "/api/recoverability/groups/{}/errors/unarchive" },
   deleteEndpointInstance: { method: "DELETE", path: "/api/endpoints/{}" },
+  rescheduleTimeout: { method: "POST", path: "/api/timeouts/{}/reschedule" }, // timeouts:manage
+  triggerTimeout: { method: "POST", path: "/api/timeouts/{}/trigger" }, // timeouts:manage
+  cancelTimeout: { method: "POST", path: "/api/timeouts/{}/cancel" }, // timeouts:manage
+  forgetTimeout: { method: "POST", path: "/api/timeouts/{}/forget" }, // timeouts:manage
   deleteMonitoredEndpoint: { method: "DELETE", path: "/monitored-instance/{}/{}" }, // Monitoring instance serves at root (no /api prefix)
 } as const satisfies Record<string, RouteRef>;
