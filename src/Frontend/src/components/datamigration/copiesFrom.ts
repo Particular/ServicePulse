@@ -102,9 +102,9 @@ export function copiesFromParts(range: NormalizedMigrationCopyRange, zone: Times
     case null:
       return range.earliest ? ["Chosen when it starts (default ", timePart(range.earliest, zone), ")"] : ["Chosen when it starts"];
     case "none":
-      return ["No limit: everything RavenDB holds"];
+      return ["No limit"];
     default:
-      return range.copies_from ? [timePart(range.copies_from, zone)] : [];
+      return range.copies_from ? [timePart(range.copies_from, zone), " onward"] : [];
   }
 }
 
