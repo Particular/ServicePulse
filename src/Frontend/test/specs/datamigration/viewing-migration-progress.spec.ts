@@ -244,7 +244,7 @@ describe("FEATURE: Viewing migration progress", () => {
       await driver.goTo("data-migration");
 
       const archived = await queryCategoryCopiesFrom("Archived and resolved failed messages");
-      expect(archived.copiesFrom).toBe(utc("2026-11-08T00:00:00Z"));
+      expect(archived.copiesFrom).toBe(`${utc("2026-11-08T00:00:00Z")} onward`);
       expect(archived.progress).toBe(`Copied back to ${utc("2026-11-15T09:27:51Z")}, stopping at ${utc("2026-11-08T00:00:00Z")}.`);
     });
 
@@ -281,7 +281,7 @@ describe("FEATURE: Viewing migration progress", () => {
       await driver.goTo("data-migration");
 
       const eventLog = await queryCategoryCopiesFrom("Event log");
-      expect(eventLog.copiesFrom).toBe(utc("2026-11-04T00:00:00Z"));
+      expect(eventLog.copiesFrom).toBe(`${utc("2026-11-04T00:00:00Z")} onward`);
       expect(eventLog.progress).toBeNull();
       expect(eventLog.canChange).toBe(true);
       expect((await queryCategoryCard("Event log")).note).toBe("This version of ServiceControl cannot copy this category, so it waits for a version that can.");

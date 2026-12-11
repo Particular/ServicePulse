@@ -85,14 +85,14 @@ describe("CategoryCopiesFrom", () => {
     test("shows the stored date", () => {
       renderSection(migrationStatusTemplate("copying"), "ArchivedAndResolvedFailedMessages");
 
-      expect(rowText("Copies from")).toContain(utc("2026-11-08T00:00:00Z"));
+      expect(rowText("Date range")).toBe(`${utc("2026-11-08T00:00:00Z")} onward`);
       expect(screen.getAllByText(utc("2026-11-08T00:00:00Z"), { selector: "time" })[0]).toHaveAttribute("datetime", "2026-11-08T00:00:00Z");
     });
 
     test("shows the default date of a category that has not started", () => {
       renderSection(migrationStatusTemplate("notStarted"), "EventLog");
 
-      expect(rowText("Copies from")).toBe(`Chosen when it starts (default ${utc("2026-11-04T00:00:00Z")})`);
+      expect(rowText("Date range")).toBe(`Chosen when it starts (default ${utc("2026-11-04T00:00:00Z")})`);
       expect(rowText("Progress")).toBeNull();
     });
 
@@ -101,14 +101,14 @@ describe("CategoryCopiesFrom", () => {
       precondition.applyCategoryAction(status, "EventLog", "abandon", "2026-11-18T03:00:00Z");
       renderSection(status, "EventLog");
 
-      expect(rowText("Copies from")).toBe("Nothing: abandoned before it started");
+      expect(rowText("Date range")).toBe("Nothing: abandoned before it started");
       expect(rowText("Progress")).toBeNull();
     });
 
     test("shows no start date", () => {
       renderSection(withCategory("ArchivedAndResolvedFailedMessages", { copy_range: { lower_bound: "none", copies_from: null, accepts_no_lower_bound: true } }), "ArchivedAndResolvedFailedMessages");
 
-      expect(rowText("Copies from")).toBe("No limit: everything RavenDB holds");
+      expect(rowText("Date range")).toBe("No limit");
       expect(rowText("Progress")).toBe(`Copied back to ${utc("2026-11-15T09:27:51Z")}, continuing until RavenDB has nothing older.`);
     });
   });
@@ -152,10 +152,10 @@ describe("CategoryCopiesFrom", () => {
   });
 
   describe("who can change it", () => {
-    test("an administrator gets a Change date button named after the category", () => {
+    test("an administrator gets a Change button named after the category", () => {
       renderSection(migrationStatusTemplate("copying"), "ArchivedAndResolvedFailedMessages");
 
-      expect(screen.getByRole("button", { name: "Change date for Archived and resolved failed messages" })).toHaveTextContent("Change date");
+      expect(screen.getByRole("button", { name: "Change date for Archived and resolved failed messages" })).toHaveTextContent(/^Change$/);
     });
 
     test("a reader sees a sentence and no button", () => {
@@ -194,7 +194,7 @@ describe("CategoryCopiesFrom", () => {
     for (const categoryId of ["UnresolvedFailedMessages", "GroupComments", "RetryBatchHistory"]) {
       const { unmount } = render(CategoryRow, { props: { category: store.response!.categories.find((row) => row.category_id === categoryId)! } });
 
-      expect(screen.queryByText("Copies from")).not.toBeInTheDocument();
+      expect(screen.queryByText("Date range")).not.toBeInTheDocument();
       unmount();
     }
   });

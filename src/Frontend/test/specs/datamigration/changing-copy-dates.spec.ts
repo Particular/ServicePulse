@@ -143,7 +143,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       expect(queryChangeCopiesFromDialog()?.whatHappens).toContain(`The copy continues past ${utc("2026-11-08T00:00:00Z")} until RavenDB has nothing older. Records already copied are not read again.`);
       await confirmCopiesFromChange();
 
-      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("No limit: everything RavenDB holds"));
+      await waitFor(async () => expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe("No limit"));
       expect(requests).toEqual([{ categoryId: "ArchivedAndResolvedFailedMessages", body: { copies_from: null } }]);
       await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Copy date changed", message: `${archived} copies everything RavenDB holds.` }));
     });

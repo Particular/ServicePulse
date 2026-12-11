@@ -48,7 +48,7 @@ describe("FEATURE: Retrying and abandoning a background category", () => {
         expect(card.counts.Copied).toBe("0");
         expect(document.activeElement).toBe(card.heading);
       });
-      expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe(utc("2026-11-08T00:00:00Z"));
+      expect((await queryCategoryCopiesFrom(archived)).copiesFrom).toBe(`${utc("2026-11-08T00:00:00Z")} onward`);
       expect((await queryMigrationOverview()).phase).toBe("Needs attention");
       expect(requests).toEqual([{ action: "retry", categoryId: "ArchivedAndResolvedFailedMessages", body: null }]);
       expect(queryToasts()).toEqual([]);

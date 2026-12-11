@@ -48,7 +48,7 @@ async function closeDialog() {
   <div class="copies-from-section">
     <dl class="copies-from">
       <div class="copies-from-row">
-        <dt>Copies from</dt>
+        <dt>Date range</dt>
         <dd>
           <span class="copies-from-value">
             <template v-for="(part, index) in copiesFrom" :key="index">
@@ -56,7 +56,7 @@ async function closeDialog() {
               <template v-else>{{ part }}</template>
             </template>
           </span>
-          <ActionButton v-if="canChange" :id="buttonId" size="sm" :aria-label="`Change date for ${label}`" @click="showDialog = true">Change date</ActionButton>
+          <ActionButton v-if="canChange" :id="buttonId" size="sm" :aria-label="`Change date for ${label}`" @click="showDialog = true">Change</ActionButton>
         </dd>
       </div>
       <div v-if="progress" class="copies-from-row">

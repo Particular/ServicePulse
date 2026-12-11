@@ -692,14 +692,14 @@ describe("DataMigrationView", () => {
       status.categories.push(precondition.createMigrationCategory({ category_id: "SagaSnapshots", order: 5, copy_range: { lower_bound: "none", changeable: true, accepts_no_lower_bound: true } }));
       await renderView(precondition.hasDataMigrationStatus(precondition.recomputeMigrationStatus(status)));
 
-      expect(within(card("SagaSnapshots")).getByText("No limit: everything RavenDB holds")).toBeInTheDocument();
+      expect(within(card("SagaSnapshots")).getByText("No limit")).toBeInTheDocument();
       expect(within(card("SagaSnapshots")).getByRole("button", { name: "Pause SagaSnapshots" })).toBeInTheDocument();
     });
 
     test("shows no start date for a category without a retention period", async () => {
       await renderView(precondition.hasDataMigrationCopying(), precondition.hasDataMigrationCategoryWithoutRetention());
 
-      expect(within(card("Archived and resolved failed messages")).getByText("No limit: everything RavenDB holds")).toBeInTheDocument();
+      expect(within(card("Archived and resolved failed messages")).getByText("No limit")).toBeInTheDocument();
     });
   });
 

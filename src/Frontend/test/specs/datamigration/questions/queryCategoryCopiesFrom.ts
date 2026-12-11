@@ -10,7 +10,7 @@ export async function queryCategoryCopiesFrom(name: string) {
 
   return {
     hasSection: card.querySelector(".copies-from") !== null,
-    copiesFrom: rowValue(card, "Copies from"),
+    copiesFrom: rowValue(card, "Date range"),
     progress: card.querySelector(".progress-sentence")?.textContent?.replace(/\s+/g, " ").trim() ?? null,
     notes: [...card.querySelectorAll(".copies-from-note")].map((note) => note.textContent!.trim()),
     canChange: within(card).queryByRole("button", { name: `Change date for ${name}` }) !== null,
