@@ -872,25 +872,25 @@ describe("DataMigrationView", () => {
       await renderView(finishedToAcknowledge());
 
       const overview = screen.getByRole("region", { name: /Migration finished/ });
-      expect(within(overview).getByRole("button", { name: "Mark migration complete" })).toBeEnabled();
+      expect(within(overview).getByRole("button", { name: "Acknowledge" })).toBeEnabled();
       expect(screen.queryByRole("button", { name: "Cancel migration" })).not.toBeInTheDocument();
     });
 
     test("is not offered when the API does not list it", async () => {
       await renderView(precondition.hasDataMigrationStatus({ ...precondition.createMigrationStatusFor("finished"), available_actions: [] }));
 
-      expect(screen.queryByRole("button", { name: "Mark migration complete" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
     });
 
     test("asks first and says what goes away", async () => {
       const { user } = await renderView(finishedToAcknowledge(), precondition.hasDataMigrationActions());
 
-      await user.click(screen.getByRole("button", { name: "Mark migration complete" }));
+      await user.click(screen.getByRole("button", { name: "Acknowledge" }));
 
-      const panel = screen.getByRole("group", { name: "Mark the migration complete?" });
+      const panel = screen.getByRole("group", { name: "Acknowledge the migration?" });
       expect(within(panel).getByText("The Data migration page and its nav item will no longer be available.")).toBeInTheDocument();
-      expect(within(panel).getByRole("button", { name: "Yes, mark it complete" })).toBeInTheDocument();
-      await waitFor(() => expect(document.activeElement).toBe(within(panel).getByRole("heading", { name: "Mark the migration complete?" })));
+      expect(within(panel).getByRole("button", { name: "Yes, acknowledge it" })).toBeInTheDocument();
+      await waitFor(() => expect(document.activeElement).toBe(within(panel).getByRole("heading", { name: "Acknowledge the migration?" })));
     });
 
     test.each([
@@ -898,33 +898,33 @@ describe("DataMigrationView", () => {
       ["Escape", (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
     ])("backing out with %s keeps the page and returns focus to the button", async (_name, backOut) => {
       const { user, store } = await renderView(finishedToAcknowledge(), precondition.hasDataMigrationActions());
-      await user.click(screen.getByRole("button", { name: "Mark migration complete" }));
+      await user.click(screen.getByRole("button", { name: "Acknowledge" }));
 
       await backOut(user);
 
-      expect(screen.queryByRole("group", { name: "Mark the migration complete?" })).not.toBeInTheDocument();
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mark migration complete" })));
+      expect(screen.queryByRole("group", { name: "Acknowledge the migration?" })).not.toBeInTheDocument();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Acknowledge" })));
       expect(store.response?.phase).toBe("finished");
     });
 
     test("confirming redirects to the root", async () => {
       const { user, store } = await renderView(finishedToAcknowledge(), precondition.hasDataMigrationActions());
 
-      await user.click(screen.getByRole("button", { name: "Mark migration complete" }));
-      await user.click(screen.getByRole("button", { name: "Yes, mark it complete" }));
+      await user.click(screen.getByRole("button", { name: "Acknowledge" }));
+      await user.click(screen.getByRole("button", { name: "Yes, acknowledge it" }));
 
       await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
       expect(store.availability).toBe("not-applicable");
-      expect(screen.queryByRole("button", { name: "Mark migration complete" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
     });
 
     test("a refused acknowledge keeps the section and returns focus to the button", async () => {
       const { user } = await renderView(finishedToAcknowledge(), precondition.hasDataMigrationActionFailing("acknowledge", 409, { outcome: "notAvailable", reason: "The migration is not finished." }));
 
-      await user.click(screen.getByRole("button", { name: "Mark migration complete" }));
-      await user.click(screen.getByRole("button", { name: "Yes, mark it complete" }));
+      await user.click(screen.getByRole("button", { name: "Acknowledge" }));
+      await user.click(screen.getByRole("button", { name: "Yes, acknowledge it" }));
 
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mark migration complete" })));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Acknowledge" })));
     });
 
     test("is disabled without the route", async () => {
@@ -932,7 +932,7 @@ describe("DataMigrationView", () => {
       grantOnly([ApiRoutes.viewMigration]);
       await useDataMigrationStore().refresh();
 
-      await waitFor(() => expect(screen.getByRole("button", { name: "Mark migration complete" })).toBeDisabled());
+      await waitFor(() => expect(screen.getByRole("button", { name: "Acknowledge" })).toBeDisabled());
     });
   });
 });

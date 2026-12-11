@@ -146,7 +146,7 @@ On the Data migration page:
 - A row whose state changed, between two polls or after the user's own action refreshed it, gets a soft tint of `--sp-blue` that fades out over 1.5s. The tint is a fade, not a movement, so it uses its own duration. It does not show on first render or when the user returns to the page.
 - The progress bar of a row eases its width over 1s with `--sp-motion-ease`. Polls arrive every 5s, so 300ms would read as a jump. This is the one duration other than `--sp-motion-duration`, besides the tint.
 - A state badge fades its label in over `--sp-motion-duration` when it first renders and when the label changes, while its colour changes over the same duration. The old label is removed at once so the badge never holds two labels.
-- The Details panel of a row opens and closes by animating its height and opacity, and its chevron rotates. The "Mark migration complete" section slides in the same way when it appears and is removed at once.
+- The Details panel of a row opens and closes by animating its height and opacity, and its chevron rotates. The Acknowledge section slides in the same way when it appears and is removed at once.
 - The icon, title and detail text of the status box fade in when they first render and when the phase changes. The old text is removed at once.
 - An in-place confirmation panel (`InlineConfirm`) fades in and slides down 4px over `--sp-motion-duration` when it appears.
 
@@ -186,9 +186,9 @@ Carries license information only: for a valid trial license, a trial bar reading
 
 ### In-place confirmation
 
-A final action, one that cannot be undone, such as cancelling the data migration or abandoning a migration category, confirms in place. The control that starts it gives way to a panel in the same spot. The panel names what will happen and offers the action and a way back. Focus moves to the panel's heading, and the way back, or Escape, returns focus to the control. The rest of the page stays visible, so the user decides with its context in front of them. A confirmation that needs input, such as picking a date, uses a dialog. The component is `InlineConfirm`. It has a danger tone for loss and a neutral tone, with a primary confirm button, for a step that loses nothing, such as marking the migration complete.
+A final action, one that cannot be undone, such as cancelling the data migration or abandoning a migration category, confirms in place. The control that starts it gives way to a panel in the same spot. The panel names what will happen and offers the action and a way back. Focus moves to the panel's heading, and the way back, or Escape, returns focus to the control. The rest of the page stays visible, so the user decides with its context in front of them. A confirmation that needs input, such as picking a date, uses a dialog. The component is `InlineConfirm`. It has a danger tone for loss and a neutral tone, with a primary confirm button, for a step that loses nothing, such as acknowledging the migration.
 
-A final action with danger tone that affects a whole page, such as cancelling the data migration, sits at the end of that page, after the content it affects, so the user reaches it only after reading that content. A neutral confirmation for a page-level step that loses nothing, such as marking the migration complete, sits in the status box at the top of the page, because once the work is finished it is the only step left.
+A final action with danger tone that affects a whole page, such as cancelling the data migration, sits at the end of that page, after the content it affects, so the user reaches it only after reading that content. A neutral confirmation for a page-level step that loses nothing, such as acknowledging the migration, sits in the status box at the top of the page, because once the work is finished it is the only step left.
 
 ## Do's and Don'ts
 

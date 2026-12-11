@@ -72,11 +72,11 @@ describe("DataMigrationBanner", () => {
     expect(region()).toHaveTextContent("Data migration is being cancelled");
   });
 
-  test.each(["finished", "finished-to-acknowledge"] as const)("asks the user to check the result and mark %s complete at info severity", (scenario) => {
+  test.each(["finished", "finished-to-acknowledge"] as const)("asks the user to check the result and acknowledge %s at info severity", (scenario) => {
     const { getByRole } = renderBanner(scenario);
 
     expect(region()).toHaveTextContent("Data migration finished");
-    expect(region().querySelector(".banner-text p")).toHaveTextContent(/^Check the result and mark the migration complete on the data migration page\.$/);
+    expect(region().querySelector(".banner-text p")).toHaveTextContent(/^Check the result and acknowledge the migration on the data migration page\.$/);
     expect(getByRole("link", { name: "View data migration" })).toHaveAttribute("href", "/data-migration");
     expect(document.querySelector(".banner-info")).not.toBeNull();
     expect(document.querySelector(".banner-warning")).toBeNull();

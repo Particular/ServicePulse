@@ -87,7 +87,7 @@ describe("DataMigrationMenuItem", () => {
   test("an info mark once the migration finished", () => {
     const { container } = renderMenuItem("finished");
 
-    expect(document.querySelector(".tooltip-target")).toHaveAttribute("data-tooltip", "Data migration: Finished. Check the result and mark the migration complete.");
+    expect(document.querySelector(".tooltip-target")).toHaveAttribute("data-tooltip", "Data migration: Finished. Check the result and acknowledge the migration.");
     expect(container.querySelector(".info")).not.toBeNull();
     expect(container.querySelector(".warning, .danger")).toBeNull();
   });

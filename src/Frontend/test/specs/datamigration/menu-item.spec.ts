@@ -103,7 +103,7 @@ describe("FEATURE: Data migration menu item", () => {
         const menuItem = await queryDataMigrationMenuItem();
         expect(menuItem).not.toBeNull();
         expect(menuItem?.mark).toBe("info");
-        expect(menuItem?.state).toBe("Finished. Check the result and mark the migration complete.");
+        expect(menuItem?.state).toBe("Finished. Check the result and acknowledge the migration.");
       });
     });
   });

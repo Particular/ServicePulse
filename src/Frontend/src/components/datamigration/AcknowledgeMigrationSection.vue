@@ -23,11 +23,11 @@ async function backOut() {
 async function confirmAcknowledge() {
   const result = await store.acknowledge();
   if (!result.ok) {
-    showActionFailure("Could not mark the migration complete", result);
+    showActionFailure("Could not acknowledge the migration", result);
     await backOut();
     return;
   }
-  useShowToast(TYPE.SUCCESS, "Migration marked complete", "The Data migration page and its nav item are removed.");
+  useShowToast(TYPE.SUCCESS, "Migration acknowledged", "The Data migration page and its nav item are removed.");
   confirming.value = false;
 }
 </script>
@@ -36,10 +36,10 @@ async function confirmAcknowledge() {
   <div class="acknowledge-section">
     <InlineConfirm
       v-if="confirming"
-      heading="Mark the migration complete?"
+      heading="Acknowledge the migration?"
       :heading-level="3"
       tone="neutral"
-      confirm-label="Yes, mark it complete"
+      confirm-label="Yes, acknowledge it"
       cancel-label="Not yet"
       :loading="store.isInFlight('acknowledge')"
       @confirm="confirmAcknowledge"
@@ -48,9 +48,9 @@ async function confirmAcknowledge() {
       <p>The Data migration page and its nav item will no longer be available.</p>
     </InlineConfirm>
     <div v-else class="acknowledge-resting">
-      <p class="acknowledge-text">Once you have checked the result, mark the migration complete. That removes the Data migration page and its nav item.</p>
-      <PermissionGate :allowed="canAcknowledge" reason="You don't have permission to mark the migration complete.">
-        <ActionButton id="migration-acknowledge" ref="acknowledgeButton" variant="primary" :disabled="!canAcknowledge" :loading="store.isInFlight('acknowledge')" @click="confirming = true">Mark migration complete</ActionButton>
+      <p class="acknowledge-text">Once you have checked the result, acknowledge the migration to dismiss this screen.</p>
+      <PermissionGate :allowed="canAcknowledge" reason="You don't have permission to acknowledge the migration.">
+        <ActionButton id="migration-acknowledge" ref="acknowledgeButton" variant="primary" :disabled="!canAcknowledge" :loading="store.isInFlight('acknowledge')" @click="confirming = true">Acknowledge</ActionButton>
       </PermissionGate>
     </div>
   </div>

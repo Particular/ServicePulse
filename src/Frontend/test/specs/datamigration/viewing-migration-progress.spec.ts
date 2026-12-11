@@ -113,7 +113,7 @@ describe("FEATURE: Viewing migration progress", () => {
       expect(overview.phase).toBe("Migration finished");
       expect(overview.details[0]).toBe("Archived and resolved failed messages was abandoned. Copy dates can no longer change.");
       expect(overview.details).toHaveLength(1);
-      expect(overview.actions.map((action) => action.name)).toEqual(["Mark migration complete"]);
+      expect(overview.actions.map((action) => action.name)).toEqual(["Acknowledge"]);
     });
   });
 

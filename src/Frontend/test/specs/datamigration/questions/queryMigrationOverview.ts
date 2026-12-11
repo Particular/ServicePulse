@@ -34,7 +34,7 @@ export async function queryCancelSection() {
 export async function queryAcknowledgeSection() {
   const overview = (await screen.findByRole("heading", { level: 2, name: /Migration finished/ })).closest("section")!;
   const section = overview.querySelector(".acknowledge-section")!;
-  const button = within(overview).queryByRole("button", { name: "Mark migration complete" }) as HTMLButtonElement | null;
+  const button = within(overview).queryByRole("button", { name: "Acknowledge" }) as HTMLButtonElement | null;
 
   return {
     texts: [...section.querySelectorAll("p")].map((text) => text.textContent!.replace(/\s+/g, " ").trim()),

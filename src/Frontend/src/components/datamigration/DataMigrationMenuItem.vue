@@ -41,7 +41,7 @@ const state = computed(() => {
     case "cancelling":
       return "Being cancelled.";
     case "finished":
-      return "Finished. Check the result and mark the migration complete.";
+      return "Finished. Check the result and acknowledge the migration.";
     default:
       return "No migration.";
   }

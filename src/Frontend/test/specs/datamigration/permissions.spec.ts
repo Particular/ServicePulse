@@ -48,7 +48,7 @@ describe("FEATURE: Data migration permissions", () => {
       ]);
     });
 
-    test("EXAMPLE: Mark migration complete is shown disabled", async ({ driver }) => {
+    test("EXAMPLE: Acknowledge is shown disabled", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
       await driver.setUp(precondition.hasAuthenticationEnabled());
@@ -56,7 +56,7 @@ describe("FEATURE: Data migration permissions", () => {
 
       await driver.goTo("data-migration");
 
-      await waitFor(async () => expect((await queryAcknowledgeSection()).button).toEqual({ name: "Mark migration complete", disabled: true }));
+      await waitFor(async () => expect((await queryAcknowledgeSection()).button).toEqual({ name: "Acknowledge", disabled: true }));
     });
 
     test("EXAMPLE: A user who may start but not abandon gets only Start", async ({ driver }) => {
@@ -159,7 +159,7 @@ describe("FEATURE: Data migration permissions", () => {
           { capability: "Retry", allowed: false },
           { capability: "Abandon", allowed: false },
           { capability: "Cancel", allowed: false },
-          { capability: "Mark complete", allowed: false },
+          { capability: "Acknowledge", allowed: false },
           { capability: "Change dates", allowed: false },
         ])
       );

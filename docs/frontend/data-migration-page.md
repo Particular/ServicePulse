@@ -21,8 +21,8 @@ ServicePulse follows these rules:
 
 | Answer | `availability` | Nav item, banner and page | Poll |
 |--------|----------------|---------------------------|------|
-| 200 with a phase other than `none`, including `finished` until the user marks it complete | `available` | The nav item and banner show, and the page shows the migration | 5 s, 60 s once finished |
-| 200 with phase `none`, which includes a migration marked complete, or 501 from a primary that stores data in RavenDB | `not-applicable` | Hidden, and the page redirects to the root | Stopped |
+| 200 with a phase other than `none`, including `finished` until the user acknowledges it | `available` | The nav item and banner show, and the page shows the migration | 5 s, 60 s once finished |
+| 200 with phase `none`, which includes an acknowledged migration, or 501 from a primary that stores data in RavenDB | `not-applicable` | Hidden, and the page redirects to the root | Stopped |
 | 404, or no request because the primary reports a version older than the minimum, or because the manifest lists no migration route | `unsupported` | Hidden, and the page shows the not-supported block | Stopped |
 | 403, or no request because the manifest denies `GET /api/migration` and lists another migration route | `forbidden` | Hidden, and the page shows an access-denied message | Stopped |
 | Any other failure after an answer with a migration | `unreachable` | Shown, and the page shows the last known state with a stale-data line | 5 s, 60 s once finished |
@@ -48,7 +48,7 @@ ServiceControl keeps the phase `copying` while one category is Failed and anothe
 
 `phaseKind` gives the three consumers one precedence: copier stopped, then Failed while copying, then the phase ServiceControl reports. Each consumer maps the kind to its own text.
 
-There is no danger level. Nothing in the migration makes ServiceControl unavailable, and Platform health reserves danger for that. A finished migration keeps the `info` mark and the banner until the user marks it complete, because the user still has to check the result. After that ServiceControl answers with phase `none`, and both disappear.
+There is no danger level. Nothing in the migration makes ServiceControl unavailable, and Platform health reserves danger for that. A finished migration keeps the `info` mark and the banner until the user acknowledges it, because the user still has to check the result. After that ServiceControl answers with phase `none`, and both disappear.
 
 ## Nav item and Dashboard banner
 

@@ -88,7 +88,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
       });
     });
 
-    test("EXAMPLE: A finished migration asks to check the result and mark it complete", async ({ driver }) => {
+    test("EXAMPLE: A finished migration asks to check the result and acknowledge it", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationStatus(precondition.createMigrationStatusFor("finished-to-acknowledge")));
 
@@ -97,7 +97,7 @@ describe("FEATURE: Data migration banner on the Dashboard", () => {
       await waitFor(() => {
         const banner = queryDashboardBanner();
         expect(banner?.title).toBe("Data migration finished");
-        expect(banner?.description).toBe("Check the result and mark the migration complete on the data migration page.");
+        expect(banner?.description).toBe("Check the result and acknowledge the migration on the data migration page.");
         expect(banner?.severity).toBe("info");
         expect(banner?.link).not.toBeNull();
       });

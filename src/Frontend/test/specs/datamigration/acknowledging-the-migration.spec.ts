@@ -12,15 +12,15 @@ const finishedToAcknowledge = () => precondition.hasDataMigrationStatus(precondi
 
 describe("FEATURE: Acknowledging the finished data migration", () => {
   describe("RULE: The section is offered only when ServiceControl lists acknowledge", () => {
-    test("EXAMPLE: A finished migration that lists acknowledge offers Mark migration complete", async ({ driver }) => {
+    test("EXAMPLE: A finished migration that lists acknowledge offers Acknowledge", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(finishedToAcknowledge());
 
       await driver.goTo("data-migration");
 
       const section = await queryAcknowledgeSection();
-      expect(section.texts).toEqual(["Once you have checked the result, mark the migration complete. That removes the Data migration page and its nav item."]);
-      expect(section.button).toEqual({ name: "Mark migration complete", disabled: false });
+      expect(section.texts).toEqual(["Once you have checked the result, acknowledge the migration to dismiss this screen."]);
+      expect(section.button).toEqual({ name: "Acknowledge", disabled: false });
       expect(screen.queryByRole("button", { name: "Cancel migration" })).not.toBeInTheDocument();
     });
 
@@ -31,17 +31,17 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
       await driver.goTo("data-migration");
 
       expect((await queryMigrationOverview()).phase).toBe("Migration finished");
-      expect(screen.queryByRole("button", { name: "Mark migration complete" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
     });
 
-    test("EXAMPLE: A running migration offers Cancel and not Mark migration complete", async ({ driver }) => {
+    test("EXAMPLE: A running migration offers Cancel and not Acknowledge", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationCopying());
 
       await driver.goTo("data-migration");
 
       expect(await screen.findByRole("button", { name: "Cancel migration" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Mark migration complete" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
     });
   });
 
@@ -53,10 +53,10 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
       await driver.goTo("data-migration");
       const panel = await openAcknowledgeConfirmation();
 
-      expect(screen.queryByRole("button", { name: "Mark migration complete" })).not.toBeInTheDocument();
-      expect(document.activeElement).toBe(within(panel).getByRole("heading", { level: 3, name: "Mark the migration complete?" }));
+      expect(screen.queryByRole("button", { name: "Acknowledge" })).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(within(panel).getByRole("heading", { level: 3, name: "Acknowledge the migration?" }));
       expect(within(panel).getByText("The Data migration page and its nav item will no longer be available.")).toBeInTheDocument();
-      expect(within(panel).getByRole("button", { name: "Yes, mark it complete" })).toBeInTheDocument();
+      expect(within(panel).getByRole("button", { name: "Yes, acknowledge it" })).toBeInTheDocument();
     });
 
     test("EXAMPLE: Backing out sends nothing and returns focus to the button", async ({ driver }) => {
@@ -67,8 +67,8 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
       await driver.goTo("data-migration");
       await declineAcknowledge();
 
-      expect(screen.queryByRole("group", { name: "Mark the migration complete?" })).not.toBeInTheDocument();
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mark migration complete" })));
+      expect(screen.queryByRole("group", { name: "Acknowledge the migration?" })).not.toBeInTheDocument();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Acknowledge" })));
       expect(requests).toEqual([]);
     });
   });
@@ -85,13 +85,13 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
       await waitFor(() => expect(window.location.hash).not.toContain("data-migration"));
       expect(requests).toEqual([{ action: "acknowledge", categoryId: null, body: null }]);
       await waitFor(async () => expect(await queryDataMigrationMenuItem()).toBeNull());
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Migration marked complete", message: "The Data migration page and its nav item are removed." }));
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Migration acknowledged", message: "The Data migration page and its nav item are removed." }));
       await waitFor(() => expect(queryDashboardBanner()?.isShown).toBe(false));
     });
   });
 
   describe("RULE: A refused acknowledge leaves the migration finished and returns to the button", () => {
-    test("EXAMPLE: A 409 shows an information toast and focuses Mark migration complete", async ({ driver }) => {
+    test("EXAMPLE: A 409 shows an information toast and focuses Acknowledge", async ({ driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(finishedToAcknowledge());
       await driver.setUp(precondition.hasDataMigrationActionFailing("acknowledge", 409, { outcome: "notAvailable", reason: "The migration is not finished, so there is nothing to mark complete." }));
@@ -99,9 +99,9 @@ describe("FEATURE: Acknowledging the finished data migration", () => {
       await driver.goTo("data-migration");
       await confirmAcknowledge();
 
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Could not mark the migration complete", message: "The migration is not finished, so there is nothing to mark complete." }));
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mark migration complete" })));
-      expect(screen.queryByRole("group", { name: "Mark the migration complete?" })).not.toBeInTheDocument();
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Could not acknowledge the migration", message: "The migration is not finished, so there is nothing to mark complete." }));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Acknowledge" })));
+      expect(screen.queryByRole("group", { name: "Acknowledge the migration?" })).not.toBeInTheDocument();
       expect((await queryMigrationOverview()).phase).toBe("Migration finished");
     });
   });
