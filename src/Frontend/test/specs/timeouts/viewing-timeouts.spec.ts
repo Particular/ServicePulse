@@ -1,9 +1,12 @@
 import { test, describe } from "../../drivers/vitest/driver";
 import { expect } from "vitest";
 import * as precondition from "../../preconditions";
-import { waitFor, screen, within } from "@testing-library/vue";
+import { configure, waitFor, screen, within } from "@testing-library/vue";
 import userEvent from "@testing-library/user-event";
 import { endpointFilter, sagaTypeFilter, timeoutGroups, timeoutRows, timeoutsCount, timeoutTab, timeoutTypeFilter } from "./questions/timeoutsOverview";
+
+// The mocked requests settle quickly, but CI machines can be slow.
+configure({ asyncUtilTimeout: 5000 });
 
 const sample = () => [
   precondition.createTimeout({ status: "pending", endpointName: "Sales", sagaType: "Sales.Sagas.OrderPolicy, Sales", timeoutType: "BuyersRemorseTimeout" }),

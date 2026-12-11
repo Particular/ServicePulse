@@ -1,5 +1,5 @@
 import type { SetupFactoryOptions } from "../driver";
-import type { TimeoutDetails, TimeoutItem } from "@/resources/Timeout";
+import type { TimeoutDetails, TimeoutHistoryEntry, TimeoutItem } from "@/resources/Timeout";
 import type { RouteRef } from "@/composables/apiRoutes";
 import { serviceControlMainInstance } from "../mocks/service-control-instance-template";
 import { serviceControlVersionSupportingAllMessages } from "./platformCapabilities";
@@ -93,4 +93,64 @@ export const hasTimeouts =
       );
       return Promise.resolve({ body: matching.slice((page - 1) * perPage, page * perPage), headers: { "Total-Count": String(matching.length) } });
     });
+  };
+
+export interface TimeoutDetailsState {
+  details: TimeoutDetails;
+  history: TimeoutHistoryEntry[];
+}
+
+// Serves one timeout's details and history from mutable state, so a test can change what the next reload returns.
+export const hasTimeoutDetails =
+  (details: TimeoutDetails, history: TimeoutHistoryEntry[] = []) =>
+  ({ driver }: SetupFactoryOptions) => {
+    const url = serviceControlUrl();
+    const state: TimeoutDetailsState = { details, history };
+    driver.mockEndpoint(`${url}timeouts/protocol`, { body: { protocols: [{ name: "saga-timeouts", versions: ["1.0"] }] } });
+    driver.mockEndpointDynamic(`${url}timeouts/${details.timeoutId}`, "get", () => Promise.resolve({ body: state.details }));
+    driver.mockEndpointDynamic(`${url}timeouts/${details.timeoutId}/history`, "get", () => Promise.resolve({ body: state.history }));
+    return state;
+  };
+
+export const hasNoTimeoutDetails =
+  (timeoutId: string) =>
+  ({ driver }: SetupFactoryOptions) => {
+    const url = serviceControlUrl();
+    driver.mockEndpoint(`${url}timeouts/protocol`, { body: { protocols: [{ name: "saga-timeouts", versions: ["1.0"] }] } });
+    driver.mockEndpoint(`${url}timeouts/${timeoutId}`, { status: 404, body: { title: "Not Found" } });
+    driver.mockEndpoint(`${url}timeouts/${timeoutId}/history`, { status: 404, body: { title: "Not Found" } });
+  };
+
+export interface TimeoutCommand {
+  action: string;
+  body: Record<string, unknown>;
+}
+
+// Records every command posted for the timeout and answers with the given status (202 with an operationId by default).
+export const acceptsTimeoutCommands =
+  (timeoutId: string, answer: { status: number; body?: Record<string, unknown> } = { status: 202, body: { operationId: "op-1" } }) =>
+  ({ driver }: SetupFactoryOptions) => {
+    const url = serviceControlUrl();
+    const commands: TimeoutCommand[] = [];
+    for (const action of ["reschedule", "trigger", "cancel", "forget"]) {
+      driver.mockEndpointDynamic(`${url}timeouts/${timeoutId}/${action}`, "post", async (_u, _p, request) => {
+        commands.push({ action, body: (await request.json()) as Record<string, unknown> });
+        return { status: answer.status, body: answer.body ?? {} };
+      });
+    }
+    return commands;
+  };
+
+export interface TimeoutOperationState {
+  status: "pending" | "succeeded" | "rejected";
+  reason?: string;
+}
+
+// Answers operation lookups from mutable state, so a test decides when the endpoint reports the outcome.
+export const hasTimeoutOperation =
+  (operationId: string, initial: TimeoutOperationState = { status: "pending" }) =>
+  ({ driver }: SetupFactoryOptions) => {
+    const state: TimeoutOperationState = { ...initial };
+    driver.mockEndpointDynamic(`${serviceControlUrl()}timeouts/operations/${operationId}`, "get", () => Promise.resolve({ body: { ...state } }));
+    return state;
   };

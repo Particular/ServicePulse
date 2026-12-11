@@ -147,6 +147,11 @@ const config: RouteItem[] = [
     title: "Timeouts",
   },
   {
+    path: routeLinks.timeouts.details.template,
+    component: () => import("@/views/TimeoutDetailsView.vue"),
+    title: "Timeout details",
+  },
+  {
     path: routeLinks.customChecks,
     title: "Custom checks",
     component: CustomChecksView,

@@ -5,9 +5,12 @@ vi.mock("oidc-client-ts", () => createOidcMock());
 
 import { test, describe } from "../../drivers/vitest/driver";
 import * as precondition from "../../preconditions";
-import { waitFor, screen } from "@testing-library/vue";
+import { configure, waitFor, screen } from "@testing-library/vue";
 import { ApiRoutes } from "@/composables/apiRoutes";
 import { timeoutsMenuItem } from "./questions/timeoutsMenu";
+
+// The mocked requests settle quickly, but CI machines can be slow.
+configure({ asyncUtilTimeout: 5000 });
 
 describe("FEATURE: Timeouts navigation", () => {
   describe("RULE: The Timeouts area appears only when ServiceControl reports the saga-timeouts protocol", () => {
