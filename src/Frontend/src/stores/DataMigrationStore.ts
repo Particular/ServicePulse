@@ -20,7 +20,6 @@ import {
   type MigrationPhaseKind,
   type MigrationCopiesFromResponse,
   type MigrationSeverity,
-  type MigrationStartRequest,
   type NormalizedMigrationCategory,
   type NormalizedMigrationStatus,
 } from "@/resources/DataMigration";
@@ -41,8 +40,6 @@ export const copiesFromUnknownOutcomeText = "ServiceControl did not confirm the 
 export const copiesFromForbiddenText = "You don't have permission to change migration dates.";
 const copiesFromNotAcceptedText = "ServiceControl did not accept the change. Try again.";
 const refusalStatuses = [400, 404, 409, 501];
-export const startUnknownOutcomeText = "ServiceControl did not confirm the start, so the category may or may not have started. The page now shows the current state.";
-export const startForbiddenText = "You don't have permission to start migration categories.";
 const actionNotAcceptedText = "ServiceControl did not accept the request. Try again.";
 
 export const categoryActionRoutes = {
@@ -321,21 +318,6 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     return runAction(action, categoryId, () => dataMigrationClient.categoryAction(categoryId, action));
   }
 
-  async function startFrom(categoryId: string, copiesFrom: string | null): Promise<MigrationActionResult> {
-    const request: MigrationStartRequest = { copies_from: copiesFrom };
-    const outcome = await postAction("start", categoryId, () => dataMigrationClient.categoryAction(categoryId, "start", request));
-    if (outcome.ok) {
-      return { ok: true };
-    }
-    if (outcome.status === null || (outcome.status >= 500 && outcome.status !== 501)) {
-      return { ok: false, status: outcome.status, reason: startUnknownOutcomeText };
-    }
-    if (outcome.status === 403) {
-      return { ok: false, status: 403, reason: startForbiddenText };
-    }
-    return { ok: false, status: outcome.status, reason: refusalStatuses.includes(outcome.status) ? (outcome.body?.reason ?? actionNotAcceptedText) : actionNotAcceptedText };
-  }
-
   const cancel = () => runAction("cancel", null, () => dataMigrationClient.cancel());
   const acknowledge = () => runAction("acknowledge", null, () => dataMigrationClient.acknowledge());
   const start = (categoryId: string) => runCategoryAction(categoryId, "start");
@@ -418,7 +400,6 @@ export const useDataMigrationStore = defineStore("DataMigrationStore", () => {
     namesIn,
     refresh,
     start,
-    startFrom,
     pause,
     resume,
     retry,

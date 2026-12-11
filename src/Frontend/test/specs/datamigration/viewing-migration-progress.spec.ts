@@ -258,17 +258,14 @@ describe("FEATURE: Viewing migration progress", () => {
       expect(eventLog.progress).toBe(`Copied back to ${utc("2026-11-04T00:00:20Z")}.`);
     });
 
-    test.for([
-      ["Event log", "2026-11-04T00:00:00Z"],
-      ["Archived and resolved failed messages", "2026-11-08T00:00:00Z"],
-    ] as const)("EXAMPLE: %s before it starts shows the day it starts from by default and no Change date", async ([name, earliest], { driver }) => {
+    test.for(["Event log", "Archived and resolved failed messages"])("EXAMPLE: %s before it starts shows no date range and no Change date", async (name, { driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(precondition.hasDataMigrationNotStarted());
 
       await driver.goTo("data-migration");
 
       const category = await queryCategoryCopiesFrom(name);
-      expect(category.copiesFrom).toBe(`Chosen when it starts (default ${utc(earliest)})`);
+      expect(category.copiesFrom).toBeNull();
       expect(category.progress).toBeNull();
       expect(category.notes).toEqual([]);
       expect(category.canChange).toBe(false);

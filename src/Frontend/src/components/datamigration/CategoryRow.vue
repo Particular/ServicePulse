@@ -11,7 +11,6 @@ import PermissionGate from "@/components/PermissionGate.vue";
 import FAIcon from "@/components/FAIcon.vue";
 import CollapsePanel from "@/components/CollapsePanel.vue";
 import CategoryCopiesFrom from "@/components/datamigration/CategoryCopiesFrom.vue";
-import StartCategoryDialog from "@/components/datamigration/StartCategoryDialog.vue";
 import { faChevronDown, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { TYPE } from "vue-toastification";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
@@ -30,7 +29,6 @@ const { zone } = useTimestampZone();
 const heading = useTemplateRef<HTMLHeadingElement>("heading");
 const actionButtons = new Map<MigrationCategoryAction, InstanceType<typeof ActionButton>>();
 const showDetails = ref(false);
-const showStartDialog = ref(false);
 const confirmingAbandon = ref(false);
 const abandonConfirm = useTemplateRef<InstanceType<typeof InlineConfirm>>("abandonConfirm");
 const changeCount = ref(0);
@@ -137,13 +135,6 @@ function setActionButton(action: MigrationCategoryAction, instance: Element | Co
 
 async function run(action: MigrationCategoryAction) {
   switch (action) {
-    case "start":
-      if (withRange.value) {
-        showStartDialog.value = true;
-        return;
-      }
-      await settleFocus(await perform(action), action);
-      return;
     case "abandon":
       confirmingAbandon.value = true;
       return;
@@ -158,11 +149,6 @@ async function perform(action: MigrationCategoryAction) {
     showActionFailure(`Could not ${action} ${label.value}`, result);
   }
   return result.ok;
-}
-
-async function closeStartDialog(started: boolean) {
-  showStartDialog.value = false;
-  await settleFocus(started, "start");
 }
 
 async function confirmAbandon() {
@@ -278,12 +264,6 @@ async function keepCategory() {
         </div>
       </div>
     </CollapsePanel>
-
-    <template v-if="!required">
-      <Teleport to="#modalDisplay">
-        <StartCategoryDialog v-if="showStartDialog" :category-id="category.category_id" :label="label" @close="closeStartDialog(false)" @started="closeStartDialog(true)" />
-      </Teleport>
-    </template>
   </article>
 </template>
 

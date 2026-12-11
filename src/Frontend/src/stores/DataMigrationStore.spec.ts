@@ -6,7 +6,7 @@ import * as precondition from "../../test/preconditions";
 import { mockServer } from "../../test/mock-server";
 import { migrationActionOutcomeTemplate, migrationCopiesFromOutcomeTemplate, migrationStatusTemplate } from "../../test/mocks/data-migration-template";
 import type { Driver } from "../../test/driver";
-import { copiesFromForbiddenText, copiesFromUnknownOutcomeText, startForbiddenText, startUnknownOutcomeText, useDataMigrationStore } from "@/stores/DataMigrationStore";
+import { copiesFromForbiddenText, copiesFromUnknownOutcomeText, useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useAllowedRoutesStore, type ManifestEntry } from "@/stores/AllowedRoutesStore";
 import { useAuthStore } from "@/stores/AuthStore";
 import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
@@ -796,79 +796,16 @@ describe("DataMigrationStore", () => {
       expect(store.response?.phase).toBe("copying");
     });
 
-    test("start from a date sends the date and returns ok", async () => {
-      const { driver, store } = await setup(precondition.hasDataMigrationNotStarted());
-      const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
-      await store.refresh();
-
-      const result = await store.startFrom("EventLog", "2026-11-10T00:00:00Z");
-
-      expect(result).toEqual({ ok: true });
-      expect(requests).toEqual([{ action: "start", categoryId: "EventLog", body: { copies_from: "2026-11-10T00:00:00Z" } }]);
-      expect(category(store, "EventLog").copy_range?.copies_from).toBe("2026-11-10T00:00:00Z");
-    });
-
-    test("start from the earliest date sends null", async () => {
-      const { driver, store } = await setup(precondition.hasDataMigrationNotStarted());
-      const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
-      await store.refresh();
-
-      await store.startFrom("EventLog", null);
-
-      expect(requests[0].body).toEqual({ copies_from: null });
-      expect(category(store, "EventLog").copy_range?.copies_from).toBe("2026-11-04T00:00:00Z");
-    });
-
-    test("a refused start date returns the reason without a refresh", async () => {
-      const { driver, store } = await setup(precondition.hasDataMigrationNotStarted());
-      await driver.setUp(precondition.hasDataMigrationActions());
-      await store.refresh();
-      const requestsBefore = statusRequests;
-
-      const result = await store.startFrom("EventLog", "2026-11-01T00:00:00Z");
-
-      expect(result).toEqual({ ok: false, status: 400, reason: "EventLog can copy from 2026-11-04T00:00:00Z at the earliest. Older rows are past its retention period, so SQL deletes them soon after they are copied." });
-      expect(statusRequests).toBe(requestsBefore);
-    });
-
     test("a start that is no longer available returns the reason and refreshes", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationActions());
       await store.refresh();
       const requestsBefore = statusRequests;
 
-      const result = await store.startFrom(archived, null);
+      const result = await store.start(archived);
 
       expect(result).toEqual({ ok: false, status: 409, reason: `${archived} is Copying, so start is not available.` });
       expect(statusRequests).toBe(requestsBefore + 1);
-    });
-
-    test("a forbidden start returns the permission text", async () => {
-      const { store } = await setup(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActionFailing("start", 403));
-      await store.refresh();
-
-      expect(await store.startFrom("EventLog", null)).toEqual({ ok: false, status: 403, reason: startForbiddenText });
-    });
-
-    test.each([
-      ["a 500", 500, 500],
-      ["a network error", undefined, null],
-    ])("%s on start refreshes and reports an unknown outcome", async (_name, status, expectedStatus) => {
-      const { store } = await setup(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActionUnconfirmed("start", { status }));
-      await store.refresh();
-      const requestsBefore = statusRequests;
-
-      const result = await store.startFrom("EventLog", null);
-
-      expect(result).toEqual({ ok: false, status: expectedStatus, reason: startUnknownOutcomeText });
-      expect(statusRequests).toBe(requestsBefore + 1);
-    });
-
-    test("an unexpected status on start asks to try again", async () => {
-      const { store } = await setup(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActionFailing("start", 418, { reason: "I'm a teapot" }));
-      await store.refresh();
-
-      expect(await store.startFrom("EventLog", null)).toEqual({ ok: false, status: 418, reason: "ServiceControl did not accept the request. Try again." });
     });
 
     test("a one-click start that is refused returns the reason", async () => {

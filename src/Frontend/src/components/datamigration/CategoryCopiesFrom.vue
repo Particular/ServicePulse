@@ -131,9 +131,9 @@ async function save() {
 </script>
 
 <template>
-  <div class="copies-from-section">
+  <div v-if="editing || copiesFrom.length > 0 || progress || sentence" class="copies-from-section">
     <dl class="copies-from">
-      <div class="copies-from-row">
+      <div v-if="editing || copiesFrom.length > 0" class="copies-from-row">
         <dt>Date range</dt>
         <dd :class="{ editing }" @keydown.esc="editing && stopEditing()">
           <template v-if="editing">

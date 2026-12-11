@@ -103,10 +103,10 @@ describe("CategoryCopiesFrom", () => {
       expect(value.querySelector(".visually-hidden")).toHaveTextContent(/^to$/);
     });
 
-    test("shows the default date of a category that has not started", () => {
+    test("shows no date range for a category that has not started", () => {
       renderSection(migrationStatusTemplate("notStarted"), "EventLog");
 
-      expect(rowText("Date range")).toBe(`Chosen when it starts (default ${utc("2026-11-04T00:00:00Z")})`);
+      expect(rowText("Date range")).toBeNull();
       expect(rowText("Progress")).toBeNull();
     });
 

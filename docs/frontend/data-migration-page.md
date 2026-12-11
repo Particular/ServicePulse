@@ -89,29 +89,26 @@ Two alternatives were rejected and should not return:
 ServiceControl lists the actions that each category and the whole migration accept in `available_actions`, and the page offers only those. The category actions are Start, Pause, Resume, Retry and Abandon. The migration actions are Cancel and acknowledge.
 
 - Pause, Resume and Retry run at once.
-- Start runs at once on a category without `copy_range`. On a category with `copy_range` it opens the start dialog, where the administrator picks the copy date.
+- Start runs at once. ServiceControl starts every copyable category on its own, so Start shows only while a copyable category has no checkpoint row yet.
 - Abandon, Cancel and acknowledge confirm in place with `InlineConfirm`, not in a modal, so the warning appears where the user acted. Acknowledge uses the neutral tone, because nothing is lost.
 - A confirmation closes when a poll removes its action, for example because another administrator cancelled the migration.
-- The start dialog holds a form, so it is a modal dialog. While its request runs, every way to close it is blocked, because the request can take up to 30 seconds and a refusal that arrives after the dialog closed would show nowhere. A refusal shows inside the dialog.
 - Change edits the date in place in the row. See "Copy dates".
 - After an action succeeds, the button that was used unmounts, so focus moves to the row heading, or to the phase line for Cancel. After a failure, focus returns to the button when it is still there.
 - The store shows no toast. A successful Abandon, Cancel or acknowledge shows a success toast. Start, Pause, Resume, Retry and a date change show none, because the row shows the new state. A 409 refreshes the status and shows an info toast with the server's reason. A 403 shows only the toast that `authFetch` raises.
 - A successful acknowledge refreshes the status, ServiceControl answers with phase `none`, and the page redirects to the root.
-- A 5xx other than 501, or a network error, on a start or a date change leaves the outcome unknown. The store refreshes the status, and the start dialog or the date editor says so.
+- A 5xx other than 501, or a network error, on a date change leaves the outcome unknown. The store refreshes the status, and the date editor says so.
 
 ## Copy dates
 
 A background category with a window has a copies-from date. ServiceControl sends `copy_range` only for those categories, and that field alone decides whether the date section renders. Other categories, and every category from a ServiceControl that predates the field, show no section and need no version check. ServiceControl also decides what a date change does: a later date stops the copy sooner, and an earlier date continues the copy and reopens a Done category. See "Optional data windows" in the migration overview.
 
-- The administrator picks the date when starting the category. The default and the earliest accepted date is one retention period before the current UTC day. The latest accepted date is when ServiceControl first opened on SQL. Both come from the response, never from the browser clock.
+- ServiceControl starts a category from `earliest`, one retention period before the current UTC day, so a category that has not started shows no date range and no Change. The latest accepted date is when ServiceControl first opened on SQL. Both come from the response, never from the browser clock.
 - After the start, an administrator can change the date until ServiceControl locks it. `copy_range.changeable` and `lock_reason` say whether and why. A lock sentence takes precedence over the sentence for users without the PUT route. Both are plain text, because a disabled button would leave the tab order.
 - A category abandoned before it started has `lower_bound: none` in the API, because abandoning creates its checkpoint without a start time. The row checks `started_at` first, so it does not claim that such a category copies everything.
 - The row shows the date as a range from today, "Today → 8 Nov 2026, 00:00", or "All data" when there is no lower bound. Screen readers hear "to" in place of the arrow.
 - Row texts, lock sentences and the date editor's validation come from `components/datamigration/copiesFrom.ts`.
 
-The administrator picks a day, not a time. ServicePulse uses the zone from `useTimestampZone`, which the All Messages page sets and `AdaptiveTimestamp` follows. It sends the start of the picked day in that zone as an ISO UTC string, raised to `earliest`: `max(startOfDay, earliest)`. `earliest` is a UTC midnight, so in a zone west of UTC the start of the earliest day falls before it, and the clamp applies. The start dialog hint shows the instant it will send in local time and in UTC. "All data" sends `null`.
-
-The start dialog sends `null` when the picked instant equals `earliest`, or when no day is picked. ServiceControl then starts from its earliest date at the time of the request, so the start stays valid when `earliest` moves to the next UTC day between the last poll and the request.
+The administrator picks a day, not a time, when changing the date. ServicePulse uses the zone from `useTimestampZone`, which the All Messages page sets and `AdaptiveTimestamp` follows. It sends the start of the picked day in that zone as an ISO UTC string, raised to `earliest`: `max(startOfDay, earliest)`. `earliest` is a UTC midnight, so in a zone west of UTC the start of the earliest day falls before it, and the clamp applies. "All data" sends `null`.
 
 Change replaces the row's value with a date field, Save and Cancel, and an "All data" checkbox when `accepts_no_lower_bound` is set. The field opens on the stored day and takes focus; with "All data" stored, the checkbox takes focus instead. Save stays disabled until the administrator picks a different day or changes the checkbox. Picking the stored bound's own day counts as no change. The stored date is not always the start of its day in the active zone, so sending the start of that day would send an earlier instant and could reopen a Done category. The editor therefore cannot move a date to the start of its own day, although the API accepts that change.
 

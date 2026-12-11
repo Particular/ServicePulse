@@ -399,30 +399,15 @@ describe("DataMigrationView", () => {
       expect(within(card("Group comments")).getByText("Copying")).toBeInTheDocument();
     });
 
-    test("starting a category with a date asks for the day first", async () => {
-      const { user } = await renderView(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActions());
+    test("starting a category with a date starts it at once and focuses the card heading", async () => {
+      const { driver } = await renderView(precondition.hasDataMigrationNotStarted());
+      const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
+      const user = userEvent.setup();
 
       await user.click(screen.getByRole("button", { name: "Start Event log" }));
-
-      expect(screen.getByRole("dialog", { name: "Event log: start copying" })).toBeInTheDocument();
-    });
-
-    test("closing the start dialog without starting focuses the Start button", async () => {
-      const { user } = await renderView(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActions());
-
-      await user.click(screen.getByRole("button", { name: "Start Event log" }));
-      await user.click(screen.getByRole("button", { name: "Don't start" }));
-
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Start Event log" })));
-    });
-
-    test("starting from the dialog focuses the card heading", async () => {
-      const { user } = await renderView(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActions());
-
-      await user.click(screen.getByRole("button", { name: "Start Event log" }));
-      await user.click(screen.getByRole("button", { name: "Start copying" }));
 
       await waitFor(() => expect(document.activeElement).toBe(heading("Event log")));
+      expect(requests).toEqual([{ action: "start", categoryId: "EventLog", body: null }]);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
