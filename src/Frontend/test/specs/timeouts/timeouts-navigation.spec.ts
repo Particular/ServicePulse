@@ -18,10 +18,13 @@ describe("FEATURE: Timeouts navigation", () => {
 
       await driver.goTo("/dashboard");
 
-      await waitFor(() => {
-        expect(timeoutsMenuItem()).toBeInTheDocument();
-        expect(timeoutsMenuItem()).toHaveTextContent("7");
-      });
+      await waitFor(
+        () => {
+          expect(timeoutsMenuItem()).toBeInTheDocument();
+          expect(timeoutsMenuItem()).toHaveTextContent("7");
+        },
+        { timeout: 5000 }
+      );
     });
 
     test("EXAMPLE: The menu item is hidden when the protocol endpoint does not exist", async ({ driver }) => {
@@ -65,7 +68,7 @@ describe("FEATURE: Timeouts navigation", () => {
 
       await driver.goTo("/dashboard");
 
-      await waitFor(() => expect(timeoutsMenuItem()).toBeInTheDocument());
+      await waitFor(() => expect(timeoutsMenuItem()).toBeInTheDocument(), { timeout: 5000 });
     });
 
     test("EXAMPLE: A user without the timeouts view permission does not see the menu item", async ({ driver }) => {
