@@ -186,14 +186,9 @@ async function keepCategory() {
     <header class="category-header">
       <div class="category-title">
         <h3 :id="headingId" ref="heading" class="category-name" tabindex="-1" :aria-describedby="badgeId">{{ label }}</h3>
-        <StateBadge :id="badgeId" :variant="badge.variant" :label="badge.label" />
         <span v-if="summary && !required" class="category-summary">{{ summary }}</span>
       </div>
       <div class="category-tools">
-        <button type="button" class="details-toggle" :aria-expanded="showDetails" :aria-controls="`${id}-details`" :aria-label="`Details for ${label}`" @click="showDetails = !showDetails">
-          <span>Details</span>
-          <FAIcon class="toggle-chevron" :class="{ expanded: showDetails }" :icon="faChevronDown" />
-        </button>
         <div v-if="!required && actions.length > 0 && !showAbandonConfirm" class="category-actions">
           <PermissionGate v-for="entry in actions" :key="entry.action" :allowed="entry.allowed" :reason="`You don't have permission to ${entry.action} migration categories.`">
             <ActionButton :id="entry.buttonId" :ref="(instance) => setActionButton(entry.action, instance)" size="sm" :aria-label="`${entry.text} ${label}`" :disabled="!entry.allowed" :loading="entry.loading" @click="run(entry.action)">{{
@@ -201,6 +196,11 @@ async function keepCategory() {
             }}</ActionButton>
           </PermissionGate>
         </div>
+        <StateBadge :id="badgeId" :variant="badge.variant" :label="badge.label" />
+        <button type="button" class="details-toggle" :aria-expanded="showDetails" :aria-controls="`${id}-details`" :aria-label="`Details for ${label}`" @click="showDetails = !showDetails">
+          <span>Details</span>
+          <FAIcon class="toggle-chevron" :class="{ expanded: showDetails }" :icon="faChevronDown" />
+        </button>
       </div>
     </header>
 
