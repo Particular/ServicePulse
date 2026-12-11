@@ -788,14 +788,14 @@ describe("DataMigrationView", () => {
       expect(within(row).queryByRole("progressbar")).not.toBeInTheDocument();
     });
 
-    test("reveals the counts and settled time of a required category in Details", async () => {
+    test("reveals the counts and completed time of a required category in Details", async () => {
       await renderView(precondition.hasDataMigrationCopying());
 
       await userEvent.click(screen.getByRole("button", { name: "Details for Endpoints" }));
 
       const row = card("Endpoints");
       expect(within(row).getByText("Copied")).toBeVisible();
-      expect(within(row).getByText("Settled")).toBeVisible();
+      expect(within(row).getByText("Completed")).toBeVisible();
     });
 
     test("shows a category without a kind the same way", async () => {

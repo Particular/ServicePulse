@@ -158,7 +158,7 @@ describe("FEATURE: Viewing migration progress", () => {
       expect(knownEndpoints.progress).toBeNull();
       expect(await summaryOf("Endpoints")).toBeNull();
       expect(screen.getByRole("button", { name: "Details for Endpoints" })).toBeInTheDocument();
-      expect(Object.keys(knownEndpoints.counts)).toEqual(expect.arrayContaining(["Copied", "Skipped", "Already present", "Settled"]));
+      expect(Object.keys(knownEndpoints.counts)).toEqual(expect.arrayContaining(["Copied", "Skipped", "Already present", "Completed"]));
       expect(screen.queryByRole("button", { name: /Offline copy/ })).not.toBeInTheDocument();
     });
   });

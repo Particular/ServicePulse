@@ -264,7 +264,7 @@ async function keepCategory() {
             <dd><TimeSince :date-utc="category.last_progress_at" /></dd>
           </div>
           <div v-if="category.settled_at">
-            <dt>Settled</dt>
+            <dt>Completed</dt>
             <dd><AdaptiveTimestamp :date-utc="category.settled_at" part="absolute" /></dd>
           </div>
         </dl>
