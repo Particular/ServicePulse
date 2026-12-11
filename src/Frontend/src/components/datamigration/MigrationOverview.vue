@@ -14,9 +14,7 @@ import { errorRecordedText, failedSentence, failedWhileCopyingSentence, joinName
 const store = useDataMigrationStore();
 const { response, phaseKind, failedCanRetry, optionalRecords, optionalCategories } = storeToRefs(store);
 
-const anyCopyRange = computed(() => (response.value?.categories ?? []).some((category) => category.copy_range !== null));
 const offersAcknowledge = computed(() => response.value?.available_actions.includes("acknowledge") ?? false);
-const datesLocked = computed(() => (anyCopyRange.value ? " Copy dates can no longer change." : ""));
 
 const phaseState = computed<{ icon: StatusType; title: string; detail: string }>(() => {
   switch (phaseKind.value) {
@@ -33,13 +31,13 @@ const phaseState = computed<{ icon: StatusType; title: string; detail: string }>
     case "paused":
       return { icon: "info", title: "Paused", detail: pausedSentence(store.namesIn("paused")) };
     case "cancelling":
-      return { icon: "info", title: "Being cancelled", detail: `The remaining categories are being abandoned.${datesLocked.value}` };
+      return { icon: "info", title: "Being cancelled", detail: "The remaining categories are being abandoned." };
     case "failed":
       return { icon: "warning", title: "Needs attention", detail: failedSentence(store.namesIn("failed"), failedCanRetry.value) };
     case "finished": {
       const names = store.namesIn("abandoned");
       const outcome = names.length === 0 ? "Every category was copied." : `${joinNames(names)} ${names.length === 1 ? "was" : "were"} abandoned.`;
-      return { icon: "success", title: "Migration finished", detail: `${outcome}${datesLocked.value}` };
+      return { icon: "success", title: "Migration finished", detail: outcome };
     }
     default:
       return { icon: "info", title: "Data migration", detail: "" };

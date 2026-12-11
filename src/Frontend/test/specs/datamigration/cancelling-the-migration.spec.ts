@@ -55,7 +55,7 @@ describe("FEATURE: Cancelling the data migration", () => {
       await waitFor(async () => {
         const overview = await queryMigrationOverview();
         expect(overview.phase).toBe("Migration finished");
-        expect(overview.details[0]).toBe("Archived and resolved failed messages was abandoned. Copy dates can no longer change.");
+        expect(overview.details[0]).toBe("Archived and resolved failed messages was abandoned.");
         expect(document.activeElement).toBe(overview.phaseLine);
       });
       const archived = await queryCategoryCard("Archived and resolved failed messages");

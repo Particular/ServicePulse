@@ -103,7 +103,7 @@ describe("FEATURE: Changing how far back a background category copies", () => {
       await driver.goTo("data-migration");
 
       await waitFor(async () => expect((await queryMigrationOverview()).phase).toBe("Migration finished"));
-      expect((await queryMigrationOverview()).details[0]).toBe("Every category was copied. Copy dates can no longer change.");
+      expect((await queryMigrationOverview()).details[0]).toBe("Every category was copied.");
       expect(queryChangeDateButtons()).toHaveLength(0);
     });
   });
@@ -153,15 +153,15 @@ describe("FEATURE: Changing how far back a background category copies", () => {
     test.for([
       ["finished", precondition.hasDataMigrationFinished()],
       ["being cancelled", precondition.hasDataMigrationCancelling()],
-    ] as const)("EXAMPLE: A migration that is %s offers no Change date and says so once", async ([, migration], { driver }) => {
+    ] as const)("EXAMPLE: A migration that is %s offers no Change date", async ([, migration], { driver }) => {
       await driver.setUp(precondition.serviceControlWithDataMigration);
       await driver.setUp(migration);
 
       await driver.goTo("data-migration");
 
-      await waitFor(async () => expect((await queryMigrationOverview()).details[0]).toMatch(/Copy dates can no longer change\.$/));
+      const eventLog = await queryCategoryCopiesFrom("Event log");
       expect(queryChangeDateButtons()).toHaveLength(0);
-      expect((await queryCategoryCopiesFrom("Event log")).notes).toEqual([]);
+      expect(eventLog.notes).toEqual([]);
     });
 
     test("EXAMPLE: An abandoned category says its date can no longer change", async ({ driver }) => {

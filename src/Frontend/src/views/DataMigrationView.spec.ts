@@ -184,7 +184,7 @@ describe("DataMigrationView", () => {
       await renderView(precondition.hasDataMigrationFinished());
 
       expect(screen.getByRole("heading", { name: "Migration finished" })).toBeInTheDocument();
-      expect(screen.getByText("Archived and resolved failed messages was abandoned. Copy dates can no longer change.")).toBeInTheDocument();
+      expect(screen.getByText("Archived and resolved failed messages was abandoned.")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^(Start|Pause|Resume|Retry|Abandon) |Cancel migration/ })).not.toBeInTheDocument();
     });
 
@@ -261,10 +261,10 @@ describe("DataMigrationView", () => {
       });
     });
 
-    test("says a cancelling migration can no longer change dates", async () => {
+    test("says the remaining categories are being abandoned while cancelling", async () => {
       await renderView(precondition.hasDataMigrationCancelling());
 
-      expect(screen.getByText("The remaining categories are being abandoned. Copy dates can no longer change.")).toBeInTheDocument();
+      expect(screen.getByText("The remaining categories are being abandoned.")).toBeInTheDocument();
     });
 
     test("swaps the phase icon when the phase changes", async () => {
