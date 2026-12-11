@@ -33,6 +33,7 @@ export interface CopiesFromDraft {
 
 export const unchangedDraftLine = "This is the date it copies from. Pick another day to change it.";
 export const readersSentence = "Only administrators can change this date.";
+export const rangeArrow = " → ";
 
 export function zoneLabel(zone: TimestampZone) {
   return zone === "utc" ? "UTC" : "local time";
@@ -102,9 +103,9 @@ export function copiesFromParts(range: NormalizedMigrationCopyRange, zone: Times
     case null:
       return range.earliest ? ["Chosen when it starts (default ", timePart(range.earliest, zone), ")"] : ["Chosen when it starts"];
     case "none":
-      return ["No limit"];
+      return ["All data"];
     default:
-      return range.copies_from ? [timePart(range.copies_from, zone), " onward"] : [];
+      return range.copies_from ? ["Today", rangeArrow, timePart(range.copies_from, zone)] : [];
   }
 }
 
