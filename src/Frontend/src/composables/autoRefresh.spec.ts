@@ -48,6 +48,23 @@ describe("useFetchWithAutoRefresh", () => {
     expect(isRefreshing.value).toBe(false);
   });
 
+  test("a poll tick still pending when the last user stops does not refresh after the fetch completes", async () => {
+    const slowFetch = deferred();
+    const fetchFn = vi
+      .fn<() => Promise<void>>()
+      .mockImplementationOnce(() => slowFetch.promise)
+      .mockImplementation(() => Promise.resolve());
+    const { start, stop } = useFetchWithAutoRefresh("test", fetchFn, 1000);
+
+    await start();
+    await vi.advanceTimersByTimeAsync(1100);
+    stop();
+    slowFetch.resolve();
+    await flushPromises();
+
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
   test("the next auto refresh time is exposed while polling and cleared when stopped", async () => {
     const fetchFn = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
     const { start, stop, nextRefreshAt } = useFetchWithAutoRefresh("test", fetchFn, 1000);

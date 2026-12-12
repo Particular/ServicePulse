@@ -40,6 +40,8 @@ const scenarios: Record<string, () => Promise<ScenarioModule>> = {
   "trial-license": () => import("./licensing/trial-license"),
   // Platform health scenarios
   "platform-health": () => import("./platform-health/platform-health"),
+  // Data migration scenarios
+  "data-migration": () => import("./data-migration/data-migration"),
   // Recoverability scenarios
   "recoverability-available": () => import("./recoverability/recoverability-available"),
   "recoverability-unavailable": () => import("./recoverability/recoverability-unavailable"),

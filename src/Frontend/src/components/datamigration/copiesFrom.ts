@@ -97,7 +97,7 @@ export function partsText(parts: TextPart[]) {
 export function copiesFromParts(range: NormalizedMigrationCopyRange, zone: TimestampZone): TextPart[] {
   switch (range.lower_bound) {
     case null:
-      return range.earliest ? ["Chosen when it starts (default ", timePart(range.earliest, zone), ")"] : ["Chosen when it starts"];
+      return [];
     case "none":
       return ["All data"];
     default:

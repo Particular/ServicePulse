@@ -338,6 +338,7 @@ export const scenarioAuditOldScVersion = async ({ driver }: SetupFactoryOptions)
   await driver.setUp(precondition.hasEndpointSettings([]));
   await driver.setUp(precondition.redirectsDefaultHandler);
   await driver.setUp(precondition.knownQueuesDefaultHandler);
+  await driver.setUp(precondition.hasNoDataMigration());
   // Audit instance with old version to show correct version in tooltip
   const oldVersionAuditInstance = createAuditInstance({ version: serviceControlVersionNotSupportingAllMessages });
   await driver.setUp(hasAvailableAuditInstance(oldVersionAuditInstance));
@@ -388,6 +389,7 @@ export const scenarioMonitoringUnavailable = async ({ driver }: SetupFactoryOpti
   await driver.setUp(precondition.knownQueuesDefaultHandler);
   await driver.setUp(precondition.hasRemoteInstances());
   await driver.setUp(precondition.hasMessages());
+  await driver.setUp(precondition.hasNoDataMigration());
 };
 
 /**
@@ -442,5 +444,6 @@ export const scenarioRecoverabilityUnavailable = async ({ driver }: SetupFactory
   await driver.setUp(precondition.knownQueuesDefaultHandler);
   await driver.setUp(precondition.hasRemoteInstances());
   await driver.setUp(precondition.hasMessages());
+  await driver.setUp(precondition.hasNoDataMigration());
   await driver.setUp(hasMonitoringWithEndpoints());
 };

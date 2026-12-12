@@ -14,6 +14,7 @@ export * from "./hasEndpointsWithHistoryPeriodData";
 export * from "./hasMonitoredEndpointDetails";
 export * from "../preconditions/hasHeartbeatEndpoints";
 export { serviceControlWithMonitoring } from "./serviceControlWithMonitoring";
+export { serviceControlWithDataMigration } from "./serviceControlWithDataMigration";
 export * from "./recoverability";
 export * from "./deletedMessages";
 export * from "./failedMessages";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
-import { computed } from "vue";
-import ExclamationMark from "@/components/ExclamationMark.vue";
+import { computed, useId } from "vue";
+import MenuItemWarning from "@/components/MenuItemWarning.vue";
 import { LicenseWarningLevel } from "@/composables/LicenseStatus";
 import { WarningLevel } from "@/components/WarningLevel";
 import routeLinks from "@/router/routeLinks";
@@ -16,22 +16,32 @@ const { store } = useThroughputStoreAutoRefresh();
 const { hasErrors } = storeToRefs(store);
 
 const { store: connectionStore } = useConnectionsAndStatsAutoRefresh();
-const licenseStore = useLicenseStore();
-const { licenseStatus } = licenseStore;
+const { displayConnectionsWarning } = storeToRefs(connectionStore);
+const { licenseStatus } = storeToRefs(useLicenseStore());
 
-const displayWarn = computed(() => {
-  return licenseStatus.warningLevel === LicenseWarningLevel.Warning;
+const issue = computed<{ level: WarningLevel; state: string }>(() => {
+  if (licenseStatus.value.warningLevel === LicenseWarningLevel.Danger) {
+    return { level: WarningLevel.Danger, state: "Action required. The license is no longer valid." };
+  }
+  if (displayConnectionsWarning.value) {
+    return { level: WarningLevel.Danger, state: "Action required. ServicePulse cannot connect to a ServiceControl instance." };
+  }
+  if (hasErrors.value) {
+    return { level: WarningLevel.Danger, state: "Action required. A usage data connection test failed." };
+  }
+  if (licenseStatus.value.warningLevel === LicenseWarningLevel.Warning) {
+    return { level: WarningLevel.Warning, state: "Attention needed. The license expires soon." };
+  }
+  return { level: WarningLevel.None, state: "No issues detected." };
 });
-const displayDanger = computed(() => {
-  return hasErrors.value || connectionStore.displayConnectionsWarning || licenseStatus.warningLevel === LicenseWarningLevel.Danger;
-});
+
+const stateId = useId();
 </script>
 
 <template>
-  <RouterLink :to="routeLinks.configuration.root" exact>
+  <RouterLink :aria-describedby="stateId" :to="routeLinks.configuration.root" exact>
     <FAIcon :icon="faGear" />
     <span class="side-bar-label">Configuration</span>
-    <exclamation-mark :type="WarningLevel.Danger" v-if="displayDanger" />
-    <exclamation-mark :type="WarningLevel.Warning" v-else-if="displayWarn" />
+    <MenuItemWarning :description-id="stateId" :level="issue.level" label="Configuration" :state="issue.state" />
   </RouterLink>
 </template>

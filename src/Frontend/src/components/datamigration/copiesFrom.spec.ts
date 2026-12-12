@@ -80,10 +80,7 @@ describe("days and instants", () => {
 describe("card text", () => {
   test("the copies-from row follows the lower bound", () => {
     expect(partsText(copiesFromParts(category({ copy_range: { lower_bound: "date", copies_from: "2026-10-01T00:00:00Z" } }).copy_range, "utc"))).toBe(`Today → ${utcDay("2026-10-01T00:00:00Z")}`);
-    expect(partsText(copiesFromParts(category({ stored_state: null, copy_range: { lower_bound: null, copies_from: null, earliest: "2026-11-04T00:00:00Z" } }).copy_range, "utc"))).toBe(
-      `Chosen when it starts (default ${utcDay("2026-11-04T00:00:00Z")})`
-    );
-    expect(partsText(copiesFromParts(category({ stored_state: null, copy_range: { lower_bound: null, copies_from: null, earliest: null } }).copy_range, "utc"))).toBe("Chosen when it starts");
+    expect(copiesFromParts(category({ stored_state: null, copy_range: { lower_bound: null, copies_from: null, earliest: "2026-11-04T00:00:00Z" } }).copy_range, "utc")).toEqual([]);
     expect(partsText(copiesFromParts(category({ copy_range: { lower_bound: "none", copies_from: null } }).copy_range, "utc"))).toBe("All data");
   });
 

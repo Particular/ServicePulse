@@ -104,10 +104,6 @@ export interface MigrationCopiesFromResponse {
   status?: MigrationStatusResponse | null;
 }
 
-export interface MigrationStartRequest {
-  copies_from: string | null;
-}
-
 export interface ChangeCopiesFromRequest {
   copies_from: string | null;
 }

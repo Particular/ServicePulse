@@ -1,5 +1,5 @@
 import serviceControlClient from "@/components/serviceControlClient";
-import type { ChangeCopiesFromRequest, MigrationCategoryAction, MigrationStartRequest, MigrationStatusResponse } from "@/resources/DataMigration";
+import type { ChangeCopiesFromRequest, MigrationCategoryAction, MigrationStatusResponse } from "@/resources/DataMigration";
 
 class DataMigrationClient {
   public async getStatus() {
@@ -7,8 +7,8 @@ class DataMigrationClient {
     return data;
   }
 
-  public categoryAction(categoryId: string, action: MigrationCategoryAction, request: MigrationStartRequest | null = null) {
-    return serviceControlClient.postToServiceControl(`${categoryRoute(categoryId)}/${action}`, request);
+  public categoryAction(categoryId: string, action: MigrationCategoryAction) {
+    return serviceControlClient.postToServiceControl(`${categoryRoute(categoryId)}/${action}`);
   }
 
   public cancel() {

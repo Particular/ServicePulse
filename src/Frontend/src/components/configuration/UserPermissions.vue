@@ -1,10 +1,35 @@
-<script lang="ts">
+<script setup lang="ts">
+import { computed } from "vue";
+import { storeToRefs } from "pinia";
+import { faCheck, faXmark } from "@fortawesome/free-solid-svg-icons";
+import FAIcon from "@/components/FAIcon.vue";
+import ConditionalRender from "@/components/ConditionalRender.vue";
+import ExternalLink from "@/components/ExternalLink.vue";
+import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
+import { useAuthStore } from "@/stores/AuthStore";
 import { ApiRoutes, type ApplicationCapabilityGroup } from "@/composables/apiRoutes";
+import { useIsDataMigrationSupported } from "@/components/datamigration/isDataMigrationSupported";
 
-// Static capability groupings: each area lists the API routes the user may or may not be able to call.
-// Permissions are derived at render time from canCall — no permission strings are involved.
-// Defined at module scope (outside setup) so it is shared across component instances.
-export const groups: ApplicationCapabilityGroup[] = [
+const { canCall, supported, roles } = useAllowedRoutes();
+const { authorizationEnabled } = storeToRefs(useAuthStore());
+const isDataMigrationSupported = useIsDataMigrationSupported();
+
+const dataMigrationGroup: ApplicationCapabilityGroup = {
+  area: "Data migration",
+  capabilities: [
+    { label: "View", ref: ApiRoutes.viewMigration },
+    { label: "Start", ref: ApiRoutes.startMigrationCategory },
+    { label: "Pause", ref: ApiRoutes.pauseMigrationCategory },
+    { label: "Resume", ref: ApiRoutes.resumeMigrationCategory },
+    { label: "Retry", ref: ApiRoutes.retryMigrationCategory },
+    { label: "Abandon", ref: ApiRoutes.abandonMigrationCategory },
+    { label: "Cancel", ref: ApiRoutes.cancelMigration },
+    { label: "Acknowledge", ref: ApiRoutes.acknowledgeMigration },
+    { label: "Change dates", ref: ApiRoutes.changeMigrationCopiesFrom },
+  ],
+};
+
+const groups = computed<ApplicationCapabilityGroup[]>(() => [
   {
     area: "Failed messages",
     capabilities: [
@@ -45,6 +70,7 @@ export const groups: ApplicationCapabilityGroup[] = [
     area: "Event log",
     capabilities: [{ label: "View", ref: ApiRoutes.viewEventLog }],
   },
+  ...(isDataMigrationSupported.value ? [dataMigrationGroup] : []),
   {
     area: "Configuration — License",
     capabilities: [{ label: "View", ref: ApiRoutes.viewLicense }],
@@ -84,24 +110,10 @@ export const groups: ApplicationCapabilityGroup[] = [
       { label: "Manage", ref: ApiRoutes.manageThroughput },
     ],
   },
-];
-</script>
-
-<script setup lang="ts">
-import { computed } from "vue";
-import { storeToRefs } from "pinia";
-import { faCheck, faXmark } from "@fortawesome/free-solid-svg-icons";
-import FAIcon from "@/components/FAIcon.vue";
-import ConditionalRender from "@/components/ConditionalRender.vue";
-import ExternalLink from "@/components/ExternalLink.vue";
-import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
-import { useAuthStore } from "@/stores/AuthStore";
-
-const { canCall, supported, roles } = useAllowedRoutes();
-const { authorizationEnabled } = storeToRefs(useAuthStore());
+]);
 
 const rows = computed(() =>
-  groups.map((g) => ({
+  groups.value.map((g) => ({
     area: g.area,
     capabilities: g.capabilities.map((c) => ({ label: c.label, granted: canCall(c.ref) })),
   }))

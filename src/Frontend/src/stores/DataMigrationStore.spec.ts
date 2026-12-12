@@ -6,7 +6,7 @@ import * as precondition from "../../test/preconditions";
 import { mockServer } from "../../test/mock-server";
 import { migrationActionOutcomeTemplate, migrationCopiesFromOutcomeTemplate, migrationStatusTemplate } from "../../test/mocks/data-migration-template";
 import type { Driver } from "../../test/driver";
-import { copiesFromForbiddenText, copiesFromUnknownOutcomeText, startForbiddenText, startUnknownOutcomeText, useDataMigrationStore } from "@/stores/DataMigrationStore";
+import { copiesFromForbiddenText, copiesFromUnknownOutcomeText, useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useAllowedRoutesStore, type ManifestEntry } from "@/stores/AllowedRoutesStore";
 import { useAuthStore } from "@/stores/AuthStore";
 import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
@@ -64,7 +64,6 @@ describe("DataMigrationStore", () => {
 
   afterEach(() => {
     mockServer.events.removeAllListeners();
-    mockServer.resetHandlers();
     useTimestampZone().zone.value = "local";
   });
 
@@ -512,20 +511,31 @@ describe("DataMigrationStore", () => {
         return store.orderedCategories.map((entry) => entry.category_id);
       }
 
-      test("puts Failed first, then Copying, Waiting, Paused, Not started, and settled rows last", async () => {
+      test("puts Failed first, then Copying, the other in-progress rows, and settled rows last", async () => {
         const order = await orderOf(
           row("Done", "done", { settled: "2026-11-18T02:00:00Z" }),
           row("NotStarted", "notStarted"),
           row("Paused", "paused", { started: "2026-11-18T01:00:00Z" }),
+          row("Failed", "failed", { started: "2026-11-18T01:00:00Z" }),
           row("Waiting", "waiting", { started: "2026-11-18T03:00:00Z" }),
-          row("Copying", "copying", { started: "2026-11-18T01:00:00Z" }),
-          row("Failed", "failed", { started: "2026-11-18T01:00:00Z" })
+          row("Copying", "copying", { started: "2026-11-18T01:00:00Z" })
         );
 
-        expect(order).toEqual(["Failed", "Copying", "Waiting", "Paused", "NotStarted", "Done"]);
+        expect(order).toEqual(["Failed", "Copying", "NotStarted", "Paused", "Waiting", "Done"]);
       });
 
-      test("ranks a state this version does not know with the active rows, before Done and Abandoned", async () => {
+      test("keeps the other in-progress rows in server order whatever their state or start time", async () => {
+        const order = await orderOf(
+          row("Waiting", "waiting", { started: "2026-11-18T01:00:00Z" }),
+          row("NoStart", "notStarted"),
+          row("Copying", "copying", { started: "2026-11-18T03:00:00Z" }),
+          row("Paused", "paused", { started: "2026-11-18T02:00:00Z" })
+        );
+
+        expect(order).toEqual(["Copying", "Waiting", "NoStart", "Paused"]);
+      });
+
+      test("ranks a state this version does not know with the in-progress rows, before Done and Abandoned", async () => {
         const order = await orderOf(
           row("Done", "done", { settled: "2026-11-18T02:00:00Z" }),
           row("Abandoned", "abandoned", { settled: "2026-11-18T01:00:00Z" }),
@@ -534,19 +544,6 @@ describe("DataMigrationStore", () => {
         );
 
         expect(order).toEqual(["Copying", "Unknown", "Done", "Abandoned"]);
-      });
-
-      test("orders a group by start time, newest first, with rows without one last and then by server order", async () => {
-        const order = await orderOf(
-          row("NoStartA", "copying"),
-          row("Old", "copying", { started: "2026-11-18T01:00:00Z" }),
-          row("New", "copying", { started: "2026-11-18T03:00:00Z" }),
-          row("NoStartB", "copying"),
-          row("SameA", "copying", { started: "2026-11-18T02:00:00Z" }),
-          row("SameB", "copying", { started: "2026-11-18T02:00:00Z" })
-        );
-
-        expect(order).toEqual(["New", "SameA", "SameB", "Old", "NoStartA", "NoStartB"]);
       });
 
       test("puts Done and Abandoned together by settled time, newest first", async () => {
@@ -799,79 +796,16 @@ describe("DataMigrationStore", () => {
       expect(store.response?.phase).toBe("copying");
     });
 
-    test("start from a date sends the date and returns ok", async () => {
-      const { driver, store } = await setup(precondition.hasDataMigrationNotStarted());
-      const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
-      await store.refresh();
-
-      const result = await store.startFrom("EventLog", "2026-11-10T00:00:00Z");
-
-      expect(result).toEqual({ ok: true });
-      expect(requests).toEqual([{ action: "start", categoryId: "EventLog", body: { copies_from: "2026-11-10T00:00:00Z" } }]);
-      expect(category(store, "EventLog").copy_range?.copies_from).toBe("2026-11-10T00:00:00Z");
-    });
-
-    test("start from the earliest date sends null", async () => {
-      const { driver, store } = await setup(precondition.hasDataMigrationNotStarted());
-      const { requests } = await driver.setUp(precondition.hasDataMigrationActions());
-      await store.refresh();
-
-      await store.startFrom("EventLog", null);
-
-      expect(requests[0].body).toEqual({ copies_from: null });
-      expect(category(store, "EventLog").copy_range?.copies_from).toBe("2026-11-04T00:00:00Z");
-    });
-
-    test("a refused start date returns the reason without a refresh", async () => {
-      const { driver, store } = await setup(precondition.hasDataMigrationNotStarted());
-      await driver.setUp(precondition.hasDataMigrationActions());
-      await store.refresh();
-      const requestsBefore = statusRequests;
-
-      const result = await store.startFrom("EventLog", "2026-11-01T00:00:00Z");
-
-      expect(result).toEqual({ ok: false, status: 400, reason: "EventLog can copy from 2026-11-04T00:00:00Z at the earliest. Older rows are past its retention period, so SQL deletes them soon after they are copied." });
-      expect(statusRequests).toBe(requestsBefore);
-    });
-
     test("a start that is no longer available returns the reason and refreshes", async () => {
       const { driver, store } = await setup(precondition.hasDataMigrationCopying());
       await driver.setUp(precondition.hasDataMigrationActions());
       await store.refresh();
       const requestsBefore = statusRequests;
 
-      const result = await store.startFrom(archived, null);
+      const result = await store.start(archived);
 
       expect(result).toEqual({ ok: false, status: 409, reason: `${archived} is Copying, so start is not available.` });
       expect(statusRequests).toBe(requestsBefore + 1);
-    });
-
-    test("a forbidden start returns the permission text", async () => {
-      const { store } = await setup(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActionFailing("start", 403));
-      await store.refresh();
-
-      expect(await store.startFrom("EventLog", null)).toEqual({ ok: false, status: 403, reason: startForbiddenText });
-    });
-
-    test.each([
-      ["a 500", 500, 500],
-      ["a network error", undefined, null],
-    ])("%s on start refreshes and reports an unknown outcome", async (_name, status, expectedStatus) => {
-      const { store } = await setup(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActionUnconfirmed("start", { status }));
-      await store.refresh();
-      const requestsBefore = statusRequests;
-
-      const result = await store.startFrom("EventLog", null);
-
-      expect(result).toEqual({ ok: false, status: expectedStatus, reason: startUnknownOutcomeText });
-      expect(statusRequests).toBe(requestsBefore + 1);
-    });
-
-    test("an unexpected status on start asks to try again", async () => {
-      const { store } = await setup(precondition.hasDataMigrationNotStarted(), precondition.hasDataMigrationActionFailing("start", 418, { reason: "I'm a teapot" }));
-      await store.refresh();
-
-      expect(await store.startFrom("EventLog", null)).toEqual({ ok: false, status: 418, reason: "ServiceControl did not accept the request. Try again." });
     });
 
     test("a one-click start that is refused returns the reason", async () => {

@@ -85,6 +85,7 @@ export default function useFetchWithAutoRefresh(_name: string, fetchFn: () => Pr
     dec();
     if (count.value <= 0) {
       pausePolling();
+      refreshPending.value = false;
       watchStop?.();
       watchStop = null;
       reset();

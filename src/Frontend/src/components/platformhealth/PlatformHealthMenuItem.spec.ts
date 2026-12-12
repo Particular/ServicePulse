@@ -1,12 +1,15 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@component-test-utils";
-import { RouterLinkStub } from "@vue/test-utils";
+import { defineComponent, h } from "vue";
 import PlatformHealthMenuItem from "@/components/platformhealth/PlatformHealthMenuItem.vue";
 
-const store = vi.hoisted(() => ({
-  severity: "none" as "danger" | "warning" | "none",
-  outdatedOnly: false,
-}));
+const store = await vi.hoisted(async () => {
+  const { ref } = await import("vue");
+  return {
+    severity: ref<"danger" | "warning" | "none">("none"),
+    outdatedOnly: ref(false),
+  };
+});
 
 vi.mock("@/composables/usePlatformHealthStoreAutoRefresh", () => ({
   default: () => ({
@@ -14,10 +17,17 @@ vi.mock("@/composables/usePlatformHealthStoreAutoRefresh", () => ({
   }),
 }));
 
+const RouterLinkAnchor = defineComponent({
+  props: { to: { type: String, required: true } },
+  setup(props, { slots }) {
+    return () => h("a", { href: props.to }, slots.default?.());
+  },
+});
+
 describe("PlatformHealthMenuItem", () => {
   test("shows a no-issues tooltip when there are no issues", () => {
-    store.severity = "none";
-    store.outdatedOnly = false;
+    store.severity.value = "none";
+    store.outdatedOnly.value = false;
 
     renderMenuItem();
 
@@ -28,8 +38,8 @@ describe("PlatformHealthMenuItem", () => {
   });
 
   test("shows a white info exclamation and outdated tooltip when instances are only outdated", () => {
-    store.severity = "none";
-    store.outdatedOnly = true;
+    store.severity.value = "none";
+    store.outdatedOnly.value = true;
 
     const { container } = renderMenuItem();
 
@@ -42,8 +52,8 @@ describe("PlatformHealthMenuItem", () => {
   });
 
   test("shows a warning tooltip when instances are degraded", () => {
-    store.severity = "warning";
-    store.outdatedOnly = false;
+    store.severity.value = "warning";
+    store.outdatedOnly.value = false;
 
     const { container } = renderMenuItem();
 
@@ -55,8 +65,8 @@ describe("PlatformHealthMenuItem", () => {
   });
 
   test("shows a danger tooltip when platform instances are unavailable", () => {
-    store.severity = "danger";
-    store.outdatedOnly = true;
+    store.severity.value = "danger";
+    store.outdatedOnly.value = true;
 
     const { container } = renderMenuItem();
 
@@ -65,6 +75,17 @@ describe("PlatformHealthMenuItem", () => {
     expect(tooltipTarget).toHaveAttribute("title", "");
     expect(tooltipTarget).toHaveAttribute("data-tooltip", "Platform health: Action required. One or more platform instances are unavailable.");
     expect(container.querySelector(".danger")).not.toBeNull();
+  });
+
+  test("describes the state in text so the mark has an accessible equivalent", () => {
+    store.severity.value = "warning";
+    store.outdatedOnly.value = false;
+
+    renderMenuItem();
+
+    const link = screen.getByRole("link", { name: "Platform health" });
+
+    expect(link).toHaveAccessibleDescription("Attention needed. One or more platform instances are degraded.");
   });
 });
 
@@ -82,7 +103,7 @@ function renderMenuItem() {
         },
       },
       stubs: {
-        RouterLink: RouterLinkStub,
+        RouterLink: RouterLinkAnchor,
       },
     },
   });

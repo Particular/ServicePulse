@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { HandlerState } from "@/resources/SequenceDiagram/Handler";
-import { computed, onActivated, ref, watch } from "vue";
+import { computed, nextTick, onActivated, ref, watch } from "vue";
 import { Direction } from "@/resources/SequenceDiagram/RoutedMessage";
 import { useSequenceDiagramStore } from "@/stores/SequenceDiagramStore";
 import { storeToRefs } from "pinia";
@@ -93,8 +93,7 @@ function scrollToIfSelected(el: SVGElement, handlerId: string | undefined) {
   if (!hasMadeVisible.value && el && handlerId === selectedId.value) {
     hasMadeVisible.value = true;
     selectedElement.value = el;
-    //can't be done immediately since the sequence diagram hasn't completed layout yet
-    setTimeout(() => selectedElement.value!.scrollIntoView(false), 30);
+    nextTick(() => selectedElement.value?.scrollIntoView(false));
   }
 }
 </script>
