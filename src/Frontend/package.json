@@ -72,7 +72,7 @@
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-vue": "10.13.0",
     "globals": "17.15.0",
-    "impeccable": "4.13.4",
+    "impeccable": "4.13.5",
     "jsdom": "31.0.1",
     "msw": "3.0.10",
     "prettier": "3.10.2",
@@ -86,10 +86,10 @@
   },
   "overrides": {
     "js-beautify": {
-      "glob": "15.0.2"
+      "glob": "15.0.3"
     },
     "editorconfig": {
-      "minimatch": "11.0.11"
+      "minimatch": "11.0.12"
     }
   }
 }
