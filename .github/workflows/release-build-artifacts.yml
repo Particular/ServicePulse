@@ -1,12 +1,10 @@
-name: Release
+name: Build Artifacts
 on:
   push:
     branches:
       - master
       - release-*
-    tags:
-      - "[0-9]+.[0-9]+.[0-9]+"
-      - "[0-9]+.[0-9]+.[0-9]+-*"
+  workflow_call:
   pull_request:
   workflow_dispatch:
 env:
@@ -38,16 +36,10 @@ jobs:
       - name: Build Frontend
         run: .\build.ps1
         working-directory: src/ServicePulse.Host
-      # .NET Build and sign
       - name: Build
         run: dotnet build src --configuration Release
-      - name: Validate build version
-        if: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
-        uses: ./.github/actions/validate-version
-        with:
-          version: ${{ env.MinVerVersion }}
       - name: Sign NuGet packages
-        uses: Particular/sign-nuget-packages-action@1.1.0
+        uses: Particular/sign-nuget-packages-action@v1.1.0
         with:
           client-id: ${{ secrets.AZURE_KEY_VAULT_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_KEY_VAULT_TENANT_ID }}
@@ -67,8 +59,7 @@ jobs:
         env:
           AZURE_KEY_VAULT_CLIENT_SECRET: ${{ secrets.AZURE_KEY_VAULT_CLIENT_SECRET }}
         run: dotnet build src/Setup --configuration Release
-      # Upload artifacts
-      - name: Publish artifacts
+      - name: Upload artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
           name: artifacts
@@ -76,6 +67,22 @@ jobs:
             assets/*
             nugets/*
           retention-days: 1
+      - name: Setup signtool environment variable
+        run: |
+          $sdkMajor = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\[0-9]*' | Select-Object -Property Name, @{Name = 'SortIndex'; Expression = {[int]$_.Name} } | Sort-Object -Descending -Property SortIndex | Select-Object -ExpandProperty Name -First 1
+          $sdkVersion = Get-ChildItem "C:\Program Files (x86)\Windows Kits\$sdkMajor\bin\[0-9]*" | Sort-Object -Descending $_.FullName | Select-Object -ExpandProperty Name -First 1
+          $signTool = "C:\Program Files (x86)\Windows Kits\{0}\bin\{1}\x64\signtool.exe" -f $sdkMajor,$sdkVersion
+
+          if (Test-Path -Path $signTool) {
+            echo "SIGNTOOL=$signTool" >> $Env:GITHUB_ENV
+          }
+          else {
+            echo "Sign tool not found"
+            exit 1
+          }
+        shell: pwsh
+      - name: Verify executable signatures
+        run:  Get-ChildItem -Recurse -File assets -Filter *.exe -ErrorAction:Ignore | foreach {& "$($Env:SIGNTOOL)" verify /pa $_.FullName}
       - name: Verify release artifact counts
         shell: pwsh
         run: |
@@ -99,13 +106,11 @@ jobs:
       - name: Push packages to testing feed
         if: ${{ github.event_name == 'workflow_dispatch' }}
         run: dotnet nuget push nugets\*.nupkg --api-key ${{ secrets.FEEDZIO_PUBLISH_API_KEY }} --source "${{ vars.PARTICULAR_TESTING_FEED_URL }}"
-      # Deploy to Octopus
-      - name: Deploy
+      - name: Attach artifacts to release
         if: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
-        # Does not follow standard practice of targeting explicit versions because configuration is tightly coupled to Octopus Deploy configuration
-        uses: Particular/push-octopus-package-action@main
+        uses: Particular/deployment-workflows/.github/actions/create-draft-release-with-assets@v1.0.0
         with:
-          octopus-deploy-api-key: ${{ secrets.OCTOPUS_DEPLOY_API_KEY }}
+          asset-paths: "nugets/, assets/"
   linux-container:
     runs-on: ubuntu-latest
     name: linux-container
@@ -140,11 +145,6 @@ jobs:
 
           # Execute MinVer
           echo "MinVerVersion=$(minver --minimum-major-minor $minMajorMinor --auto-increment $autoIncrement)" | Out-File -FilePath $Env:GITHUB_ENV -Encoding utf-8 -Append
-      - name: Validate build version
-        if: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
-        uses: ./.github/actions/validate-version
-        with:
-          version: ${{ env.MinVerVersion }}
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
       - name: Log in to GitHub container registry
@@ -189,4 +189,3 @@ jobs:
             index:org.opencontainers.image.base.name=mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-composite
           file: src/ServicePulse/Dockerfile
           tags: ghcr.io/particular/servicepulse:${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || env.MinVerVersion }}
-
