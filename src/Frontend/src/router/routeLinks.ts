@@ -114,6 +114,13 @@ const monitoringLinks = (root: string) => {
   };
 };
 
+const timeoutsLinks = (root: string) => {
+  return {
+    root,
+    details: { link: (timeoutId: string) => `${root}/${encodeURIComponent(timeoutId)}`, template: `${root}/:timeoutId` },
+  };
+};
+
 const routeLinks = {
   dashboard: "/dashboard",
   platformHealth: "/platform-health",
@@ -121,6 +128,7 @@ const routeLinks = {
   monitoring: monitoringLinks("/monitoring"),
   failedMessage: failedMessagesLinks("/failed-messages"),
   customChecks: "/custom-checks",
+  timeouts: timeoutsLinks("/timeouts"),
   events: "/events",
   messages: messagesLinks("/messages"),
   configuration: configurationLinks("/configuration"),

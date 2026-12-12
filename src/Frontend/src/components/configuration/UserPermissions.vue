@@ -42,6 +42,16 @@ export const groups: ApplicationCapabilityGroup[] = [
     ],
   },
   {
+    area: "Timeouts",
+    capabilities: [
+      { label: "View", ref: ApiRoutes.viewTimeouts },
+      { label: "Reschedule", ref: ApiRoutes.rescheduleTimeout },
+      { label: "Trigger now", ref: ApiRoutes.triggerTimeout },
+      { label: "Cancel", ref: ApiRoutes.cancelTimeout },
+      { label: "Forget", ref: ApiRoutes.forgetTimeout },
+    ],
+  },
+  {
     area: "Event log",
     capabilities: [{ label: "View", ref: ApiRoutes.viewEventLog }],
   },

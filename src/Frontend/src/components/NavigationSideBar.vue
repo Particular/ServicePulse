@@ -13,6 +13,8 @@ import DashboardMenuItem from "@/components/dashboard/DashboardMenuItem.vue";
 import FeedbackButton from "@/components/FeedbackButton.vue";
 import ThroughputMenuItem from "@/views/throughputreport/ThroughputMenuItem.vue";
 import AuditMenuItem from "./audit/AuditMenuItem.vue";
+import TimeoutsMenuItem from "@/components/timeouts/TimeoutsMenuItem.vue";
+import { useTimeoutsStore } from "@/stores/TimeoutsStore";
 import PlatformHealthMenuItem from "@/components/platformhealth/PlatformHealthMenuItem.vue";
 import PlatformVersionInfo from "@/components/PlatformVersionInfo.vue";
 import monitoringClient from "@/components/monitoring/monitoringClient";
@@ -33,6 +35,17 @@ const { authEnabled, isAuthenticated } = storeToRefs(authStore);
 const { canCall, ready } = useAllowedRoutes();
 const { collapsed, toggleCollapsed } = useSideBarCollapsed();
 
+// Timeouts appears only when the user may list timeouts and ServiceControl reports the saga-timeouts protocol.
+const timeoutsStore = useTimeoutsStore();
+const { protocolSupported: timeoutsSupported } = storeToRefs(timeoutsStore);
+watch(
+  () => ready.value && canCall(ApiRoutes.viewTimeouts),
+  (mayViewTimeouts) => {
+    if (mayViewTimeouts) void timeoutsStore.ensureProtocol();
+  },
+  { immediate: true }
+);
+
 // Each item gates on the specific route ServiceControl enforces for that area.
 // Gate-on-ready: render nothing until permissions are known, so items never appear and
 // then disappear. canCall() fails open, so auth-disabled / failed-load shows everything.
@@ -45,6 +58,7 @@ const menuItems = computed(() => {
     ...(isMonitoringEnabled && canCall(ApiRoutes.viewMonitoredEndpoints) ? [MonitoringMenuItem] : []),
     ...(canCall(ApiRoutes.viewAuditMessages) ? [AuditMenuItem] : []),
     ...(canCall(ApiRoutes.viewFailedMessages) ? [FailedMessagesMenuItem] : []),
+    ...(canCall(ApiRoutes.viewTimeouts) && timeoutsSupported.value ? [TimeoutsMenuItem] : []),
     ...(canCall(ApiRoutes.viewCustomChecks) ? [CustomChecksMenuItem] : []),
     ...(canCall(ApiRoutes.viewEventLog) ? [EventsMenuItem] : []),
     PlatformHealthMenuItem,

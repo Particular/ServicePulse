@@ -22,7 +22,11 @@ import MetadataItem from "@/components/MetadataItem.vue";
 import { hexToCSSFilter } from "hex-to-css-filter";
 import SagaDiagram from "./SagaDiagram.vue";
 import FAIcon from "@/components/FAIcon.vue";
-import { faChevronLeft, faTrash, faLaptop, faClockRotateLeft, faClock } from "@fortawesome/free-solid-svg-icons";
+import { faChevronLeft, faTrash, faLaptop, faClockRotateLeft, faClock, faHourglassHalf } from "@fortawesome/free-solid-svg-icons";
+import { NServiceBusHeaders } from "@/resources/Header";
+import { ApiRoutes } from "@/composables/apiRoutes";
+import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
+import { useTimeoutsStore } from "@/stores/TimeoutsStore";
 import { useConfigurationStore } from "@/stores/ConfigurationStore";
 
 const route = useRoute();
@@ -34,7 +38,21 @@ const backLink = ref<RouteLocationAsPathGeneric>({ path: routeLinks.failedMessag
 const configurationStore = useConfigurationStore();
 const { isMassTransitConnected } = storeToRefs(configurationStore);
 const store = useMessageStore();
-const { state } = storeToRefs(store);
+const { state, headers } = storeToRefs(store);
+
+// A failed saga timeout message links to its timeout when the user may view timeouts and the component is active.
+const { canCall } = useAllowedRoutes();
+const timeoutsStore = useTimeoutsStore();
+const { protocolSupported: timeoutsSupported } = storeToRefs(timeoutsStore);
+const timeoutId = computed(() => (isError.value ? headers.value.data.find((h) => h.key === NServiceBusHeaders.SagaTimeoutId)?.value : undefined));
+const showTimeoutLink = computed(() => !!timeoutId.value && canCall(ApiRoutes.viewTimeouts) && timeoutsSupported.value === true);
+watch(
+  () => !!timeoutId.value && canCall(ApiRoutes.viewTimeouts),
+  (needed) => {
+    if (needed) void timeoutsStore.ensureProtocol();
+  },
+  { immediate: true }
+);
 
 const hasParticipatedInSaga = computed(() => store.state.data.invoked_saga?.has_saga);
 
@@ -138,6 +156,9 @@ onMounted(() => {
                   <RouterLink :to="{ path: routeLinks.messages.failedMessage.link(state.data.failure_metadata.edit_of), query: route.query }">View previous version</RouterLink>
                 </MetadataItem>
               </template>
+              <MetadataItem v-if="showTimeoutLink" :icon="faHourglassHalf" class="metadata-link">
+                <RouterLink :to="routeLinks.timeouts.details.link(timeoutId!)">View timeout</RouterLink>
+              </MetadataItem>
               <MetadataItem v-if="state.data.failure_metadata.time_of_failure" :icon="faClock">Failed: <time-since :date-utc="state.data.failure_metadata.time_of_failure"></time-since></MetadataItem>
               <MetadataItem v-else :icon="faClock">Processed at: <time-since :date-utc="state.data.processed_at"></time-since></MetadataItem>
               <template v-if="state.data.receiving_endpoint">
