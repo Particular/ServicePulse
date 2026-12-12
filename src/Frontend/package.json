@@ -72,7 +72,7 @@
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-vue": "10.13.0",
     "globals": "17.15.0",
-    "impeccable": "4.13.3",
+    "impeccable": "4.13.4",
     "jsdom": "31.0.1",
     "msw": "3.0.10",
     "prettier": "3.10.2",
@@ -89,7 +89,7 @@
       "glob": "15.0.2"
     },
     "editorconfig": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.11"
     }
   }
 }
