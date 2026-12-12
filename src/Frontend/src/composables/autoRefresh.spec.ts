@@ -82,4 +82,66 @@ describe("useFetchWithAutoRefresh", () => {
     slowFetch.resolve();
     await Promise.all([first, second]);
   });
+
+  describe("an interval of 0", () => {
+    test("stops polling without a timer, and refreshNow still fetches", async () => {
+      const fetchFn = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+      const { start, updateInterval, refreshNow, isActive, nextRefreshAt } = useFetchWithAutoRefresh("test", fetchFn, 1000);
+      await start();
+      await flushPromises();
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+
+      updateInterval(0);
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(isActive.value).toBe(false);
+      expect(nextRefreshAt.value).toBeNull();
+      await refreshNow();
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
+
+    test("polls again when a positive interval is set while a user is started", async () => {
+      const fetchFn = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+      const { start, updateInterval, isActive } = useFetchWithAutoRefresh("test", fetchFn, 0);
+      await start();
+      await flushPromises();
+      expect(isActive.value).toBe(false);
+      expect(fetchFn).not.toHaveBeenCalled();
+
+      updateInterval(1000);
+      await flushPromises();
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1100);
+
+      expect(fetchFn.mock.calls.length).toBeGreaterThanOrEqual(2);
+      expect(isActive.value).toBe(true);
+    });
+
+    test("a positive interval does not start polling before any user has started", async () => {
+      const fetchFn = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+      const { updateInterval, isActive } = useFetchWithAutoRefresh("test", fetchFn, 0);
+
+      updateInterval(1000);
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(fetchFn).not.toHaveBeenCalled();
+      expect(isActive.value).toBe(false);
+    });
+
+    test("polling stays stopped after the last user stops and the next one starts", async () => {
+      const fetchFn = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+      const { start, stop, updateInterval } = useFetchWithAutoRefresh("test", fetchFn, 1000);
+      await start();
+      updateInterval(0);
+      stop();
+      fetchFn.mockClear();
+
+      await start();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(fetchFn).not.toHaveBeenCalled();
+    });
+  });
 });

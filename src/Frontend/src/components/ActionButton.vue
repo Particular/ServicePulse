@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FAIcon from "@/components/FAIcon.vue";
+import { useTemplateRef } from "vue";
 import { type IconDefinition, faRefresh } from "@fortawesome/free-solid-svg-icons";
 
 export type ButtonVariant = "primary" | "secondary" | "danger" | "link" | "default";
@@ -30,6 +31,14 @@ const props = withDefaults(defineProps<Props>(), {
   type: "button",
 });
 
+const button = useTemplateRef<HTMLButtonElement>("button");
+
+defineExpose({ focus });
+
+function focus() {
+  button.value?.focus();
+}
+
 const variantClasses = {
   primary: "btn-primary",
   secondary: "btn-secondary",
@@ -47,6 +56,7 @@ const sizeClasses = {
 
 <template>
   <button
+    ref="button"
     class="btn"
     :class="[variantClasses[props.variant], sizeClasses[props.size], { disabled: props.disabled || (props.loading && props.disableOnLoading) }]"
     :disabled="props.disabled || (props.loading && props.disableOnLoading)"
