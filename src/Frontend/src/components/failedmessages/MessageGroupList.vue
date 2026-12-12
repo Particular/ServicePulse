@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { useShowToast } from "../../composables/toast";
+import { toast } from "@/composables/toast";
 import createMessageGroupClient from "./messageGroupClient";
 import NoData from "../NoData.vue";
 import TimeSince from "../TimeSince.vue";
 import FailedMessageGroupNoteEdit from "./FailedMessageGroupNoteEdit.vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
 import routeLinks from "@/router/routeLinks";
-import { TYPE } from "vue-toastification";
 import type GroupOperation from "@/resources/GroupOperation";
 import FAIcon from "@/components/FAIcon.vue";
 import { faArrowRotateRight, faEnvelope, faEraser, faExclamationTriangle, faPencil, faStickyNote, faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -140,12 +139,12 @@ async function saveDeleteNote(group?: GroupOperation, hideToastMessage?: boolean
     if (messageGroupClient.isError(result)) {
       noteSaveSuccessful.value = false;
       if (!hideToastMessage) {
-        useShowToast(TYPE.ERROR, "Error", `Failed to delete a Note: ${result.message}`);
+        toast.error(`Failed to delete a Note: ${result.message}`);
       }
     } else {
       noteSaveSuccessful.value = true;
       if (!hideToastMessage) {
-        useShowToast(TYPE.INFO, "Info", "Note deleted successfully");
+        toast.info("Note deleted successfully");
       }
 
       loadFailedMessageGroups(); //reload the groups
@@ -163,10 +162,10 @@ async function saveNote(group: GroupOperation, comment: string) {
   const result = await messageGroupClient.editOrCreateNote(group.id, comment);
   if (messageGroupClient.isError(result)) {
     noteSaveSuccessful.value = false;
-    useShowToast(TYPE.ERROR, "Error", `Failed to update Note: ${result.message}`);
+    toast.error(`Failed to update Note: ${result.message}`);
   } else {
     noteSaveSuccessful.value = true;
-    useShowToast(TYPE.INFO, "Info", "Note updated successfully");
+    toast.info("Note updated successfully");
     loadFailedMessageGroups(); //reload the groups
   }
 }
@@ -205,10 +204,10 @@ async function saveDeleteGroup(group?: ExtendedGroupOperation) {
     const result = await messageGroupClient.archiveExceptionGroup(group.id);
     if (messageGroupClient.isError(result)) {
       groupDeleteSuccessful.value = false;
-      useShowToast(TYPE.ERROR, "Error", `Failed to delete the group: ${result.message}`);
+      toast.error(`Failed to delete the group: ${result.message}`);
     } else {
       groupDeleteSuccessful.value = true;
-      useShowToast(TYPE.INFO, "info", "Group delete started...");
+      toast.info("Group delete started...");
     }
   }
 }
@@ -260,7 +259,7 @@ async function saveRetryGroup(group?: ExtendedGroupOperation) {
     const result = await messageGroupClient.retryExceptionGroup(group.id);
     if (messageGroupClient.isError(result)) {
       groupRetrySuccessful.value = false;
-      useShowToast(TYPE.ERROR, "Error", `Failed to retry the group: ${result.message}`);
+      toast.error(`Failed to retry the group: ${result.message}`);
     } else groupRetrySuccessful.value = true;
   }
 }
@@ -275,12 +274,12 @@ function getClassesForRetryOperation(stepStatus: string, currentStatus: string) 
 
 const acknowledgeGroup = async function (group: GroupOperation) {
   const result = await messageGroupClient.acknowledgeArchiveGroup(group.id);
-  if (messageGroupClient.isError(result)) useShowToast(TYPE.ERROR, "Error", `Acknowledging Group Failed: ${result.message}`);
+  if (messageGroupClient.isError(result)) toast.error(`Acknowledging Group Failed: ${result.message}`);
   else {
     if (group.operation_status === "ArchiveCompleted") {
-      useShowToast(TYPE.INFO, "Info", "Group deleted successfully");
+      toast.info("Group deleted successfully");
     } else {
-      useShowToast(TYPE.INFO, "Info", "Group retried successfully");
+      toast.info("Group retried successfully");
     }
     loadFailedMessageGroups(); //reload the groups
   }

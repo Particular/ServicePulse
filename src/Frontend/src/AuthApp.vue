@@ -7,6 +7,7 @@ import routeLinks from "@/router/routeLinks";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import App from "./App.vue";
 import AuthErrorScreen from "@/components/AuthErrorScreen.vue";
+import ToastContainer from "@/components/toast/ToastContainer.vue";
 import logger from "@/logger";
 
 const { authenticate } = useAuth();
@@ -59,6 +60,7 @@ onMounted(async () => {
   </div>
   <AuthErrorScreen v-else-if="authError" :error="authError" />
   <App v-else />
+  <ToastContainer />
 </template>
 
 <style scoped>

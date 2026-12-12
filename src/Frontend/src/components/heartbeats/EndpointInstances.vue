@@ -8,8 +8,7 @@ import ColumnHeader from "@/components/ColumnHeader.vue";
 import DataView from "@/components/DataView.vue";
 import OnOffSwitch from "../OnOffSwitch.vue";
 import routeLinks from "@/router/routeLinks";
-import { useShowToast } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import { ColumnNames } from "@/stores/HeartbeatInstancesStore";
 import type { EndpointsView } from "@/resources/EndpointView";
 import type { EndpointSettings } from "@/resources/EndpointSettings";
@@ -79,28 +78,28 @@ async function proceedWarningDialog() {
     await store.toggleEndpointMonitor(
       filteredValidInstances.value.filter((instance) => (dialogWarningOperation.value === Operation.Unmute && !instance.monitor_heartbeat) || (dialogWarningOperation.value === Operation.Mute && instance.monitor_heartbeat))
     );
-    useShowToast(TYPE.SUCCESS, `All endpoint instances ${dialogWarningOperation.value === Operation.Mute ? "muted" : "unmuted"}`, "", false, { timeout: 1000 });
+    toast.success(`All endpoint instances ${dialogWarningOperation.value === Operation.Mute ? "muted" : "unmuted"}`);
   } catch {
-    useShowToast(TYPE.ERROR, "Save failed", "", false, { timeout: 3000 });
+    toast.error("Save failed");
   }
 }
 
 async function deleteInstance(instance: EndpointsView) {
   try {
     await store.deleteEndpointInstance(instance);
-    useShowToast(TYPE.SUCCESS, "Endpoint instance deleted", "", false, { timeout: 1000 });
+    toast.success("Endpoint instance deleted");
   } catch {
-    useShowToast(TYPE.ERROR, "Delete failed", "", false, { timeout: 3000 });
+    toast.error("Delete failed");
   }
 }
 
 async function deleteAllInstances() {
   try {
     await Promise.all(sortedInstances.value.filter((instance) => instance.name === endpointName).map((instance) => store.deleteEndpointInstance(instance)));
-    useShowToast(TYPE.SUCCESS, "Endpoint deleted", "", false, { timeout: 1000 });
+    toast.success("Endpoint deleted");
     await router.replace(backLink.value);
   } catch {
-    useShowToast(TYPE.ERROR, "Delete failed", "", false, { timeout: 3000 });
+    toast.error("Delete failed");
   }
 }
 
@@ -108,9 +107,9 @@ async function toggleAlerts(instance: EndpointsView) {
   const muting = instance.monitor_heartbeat;
   try {
     await store.toggleEndpointMonitor([instance]);
-    useShowToast(TYPE.SUCCESS, `Endpoint instance ${muting ? "muted" : "unmuted"}`, "", false, { timeout: 1000 });
+    toast.success(`Endpoint instance ${muting ? "muted" : "unmuted"}`);
   } catch {
-    useShowToast(TYPE.ERROR, "Save failed", "", false, { timeout: 3000 });
+    toast.error("Save failed");
   }
 }
 </script>

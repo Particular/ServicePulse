@@ -1,39 +1,40 @@
-import { describe, expect, test, vi } from "vitest";
-import { TYPE } from "vue-toastification";
-import ToastPopup from "@/components/ToastPopup.vue";
-import { useShowToast } from "./toast";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { useToastStore, type ToastStore } from "@/stores/ToastStore";
+import { toast } from "./toast";
 
-const toast = vi.hoisted(() => {
-  vi.resetModules();
-  return vi.fn();
-});
+describe("toast", () => {
+  let store: ToastStore;
 
-vi.mock("vue-toastification", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("vue-toastification")>()),
-  useToast: () => toast,
-}));
-
-describe("useShowToast", () => {
-  test("wraps string messages in the existing popup with the default timeout", () => {
-    useShowToast(TYPE.SUCCESS, "Success", "Operation completed");
-
-    expect(toast).toHaveBeenCalledWith({ component: ToastPopup, props: { type: TYPE.SUCCESS, title: "Success", message: "Operation completed" } }, { timeout: undefined, type: TYPE.SUCCESS });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setActivePinia(createPinia());
+    store = useToastStore();
   });
 
-  test("forwards component content and disables the timeout when requested", () => {
-    const content = { component: ToastPopup, props: { title: "Warning" }, listeners: { close: vi.fn() } };
-
-    useShowToast(TYPE.WARNING, "", content, true);
-
-    expect(toast).toHaveBeenCalledWith(content, { timeout: false, type: TYPE.WARNING });
-    expect(toast.mock.calls[0]?.[0]).toBe(content);
+  afterEach(() => {
+    store.clear();
+    vi.useRealTimers();
   });
 
-  test("preserves persistent string messages and explicit option overrides", () => {
-    useShowToast(TYPE.ERROR, "Error", "Failed", true);
-    expect(toast).toHaveBeenLastCalledWith(expect.anything(), { timeout: false, type: TYPE.ERROR });
+  test.each(["success", "info", "warning", "error"] as const)("raises a %s toast with only a message", (type) => {
+    toast[type]("Message");
 
-    useShowToast(TYPE.WARNING, "", { component: ToastPopup }, true, { timeout: 5000, type: TYPE.INFO, id: "notification" });
-    expect(toast).toHaveBeenLastCalledWith(expect.anything(), { timeout: 5000, type: TYPE.INFO, id: "notification" });
+    expect(store.toasts).toEqual([expect.objectContaining({ type, message: "Message", title: undefined })]);
+  });
+
+  test("passes the title through", () => {
+    toast.info("Please email the report", { title: "Report Downloaded" });
+
+    expect(store.toasts[0]).toMatchObject({ title: "Report Downloaded", message: "Please email the report" });
+  });
+
+  test("keeps a persistent toast open and closes a default one", () => {
+    toast.success("Persistent", { persistent: true });
+    toast.success("Default");
+
+    vi.advanceTimersByTime(60000);
+
+    expect(store.toasts.map((t) => t.message)).toEqual(["Persistent"]);
   });
 });

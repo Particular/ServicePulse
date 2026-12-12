@@ -2,8 +2,7 @@
 import ActionButton from "@/components/ActionButton.vue";
 import { useMessageStore } from "@/stores/MessageStore";
 import { computed, onMounted, ref } from "vue";
-import { useShowToast } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import EditRetryDialog from "@/components/failedmessages/EditRetryDialog.vue";
 import EditIgnoredDialog from "@/components/failedmessages/EditIgnoredDialog.vue";
 import { MessageStatus } from "@/resources/Message";
@@ -38,7 +37,7 @@ const handleConfirm = async () => {
     isEditIgnoredDialogVisible.value = true;
   } else {
     const message = `Retrying the edited message ${state.value.data.id} ...`;
-    useShowToast(TYPE.INFO, "Info", message);
+    toast.info(message);
     await store.pollForNextUpdate(FailedMessageStatus.Resolved);
   }
 };

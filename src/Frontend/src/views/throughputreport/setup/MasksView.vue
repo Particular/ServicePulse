@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import createThroughputClient from "@/views/throughputreport/throughputClient";
-import { useShowToast } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsStore";
 import useIsThroughputSupported from "../isThroughputSupported";
 
@@ -31,7 +30,7 @@ async function updateMasks() {
 
   await throughputClient.updateMasks(values);
 
-  useShowToast(TYPE.SUCCESS, "Masks Saved", "");
+  toast.success("Masks Saved");
 }
 </script>
 

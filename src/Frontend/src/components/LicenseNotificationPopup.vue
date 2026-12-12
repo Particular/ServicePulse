@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { TYPE } from "vue-toastification";
 import { LicenseStatus, upgradeProtectionUnsupportedMessage } from "@/resources/LicenseInfo";
 
 const props = defineProps<{
-  type: TYPE.WARNING | TYPE.ERROR;
+  type: "warning" | "error";
   licenseStatus: LicenseStatus;
   isMassTransitConnector: boolean;
-  configurationRootLink: string;
-  licenseExtensionUrl?: string;
 }>();
 
 const heading = computed(() => {
@@ -25,23 +22,16 @@ const heading = computed(() => {
 
 <template>
   <div>
-    <div class="toast-message" :class="props.type === TYPE.ERROR ? 'toast-error' : 'toast-warning'">
-      <p>
-        <strong>{{ props.type === TYPE.ERROR ? "Error" : "" }}</strong>
-      </p>
-      <span v-if="props.type === TYPE.ERROR">
-        {{ props.licenseStatus === LicenseStatus.InvalidDueToUpgradeProtectionNoLongerBeingSupported ? upgradeProtectionUnsupportedMessage : "Your license has expired." }}
-        Please contact Particular Software support at: <a href="https://particular.net/support">https://particular.net/support</a>
-      </span>
-      <div v-else>
-        <strong>{{ heading }}</strong>
-        <div v-if="props.licenseStatus === LicenseStatus.ValidWithExpiringTrial">
-          Your {{ props.isMassTransitConnector ? "Early Access" : "non-production development" }} license will expire soon. To continue using the Particular Service Platform you'll need to extend your license.
-        </div>
-        <div v-else-if="props.licenseStatus === LicenseStatus.ValidWithExpiringSubscription">Once the license expires you'll no longer be able to continue using the Particular Service Platform.</div>
-        <a v-if="props.licenseStatus === LicenseStatus.ValidWithExpiringTrial" :href="props.licenseExtensionUrl" class="btn btn-warning">Extend your license</a>
-        <a :href="props.configurationRootLink" class="btn" :class="props.licenseStatus === LicenseStatus.ValidWithExpiringTrial ? 'btn-light' : 'btn-warning'">View license details</a>
+    <span v-if="props.type === 'error'">
+      {{ props.licenseStatus === LicenseStatus.InvalidDueToUpgradeProtectionNoLongerBeingSupported ? upgradeProtectionUnsupportedMessage : "Your license has expired." }}
+      Please contact Particular Software support at: <a href="https://particular.net/support">https://particular.net/support</a>
+    </span>
+    <div v-else>
+      <strong>{{ heading }}</strong>
+      <div v-if="props.licenseStatus === LicenseStatus.ValidWithExpiringTrial">
+        Your {{ props.isMassTransitConnector ? "Early Access" : "non-production development" }} license will expire soon. To continue using the Particular Service Platform you'll need to extend your license.
       </div>
+      <div v-else-if="props.licenseStatus === LicenseStatus.ValidWithExpiringSubscription">Once the license expires you'll no longer be able to continue using the Particular Service Platform.</div>
     </div>
   </div>
 </template>

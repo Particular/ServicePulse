@@ -27,11 +27,12 @@ ServicePulse is the web operations console of the Particular Service Platform. I
 - [Platform topology](platform-topology.md) — how ServicePulse models ServiceControl instances and which ones it calls directly
 - [Platform health page](frontend/platform-health-page.md) — how Platform health derives its rows and severity
 - [Custom checks page](frontend/custom-checks-page.md) — how internal platform custom checks relate to other views
-- [Navigation shell](frontend/navigation-shell.md) — how the side bar and footer behave at each width, and why views keep a 930px content width
+- [Toasts](frontend/toasts.md) — how to raise a toast or notification, and how to open a modal dialog with `useModalDialog` so toasts stay usable over it
+- [Navigation shell](frontend/navigation-shell.md) — how the side bar and footer behave at each width, why views keep a 930px content width, and how dialogs and overlays stack above the shell
 
 ## Guidelines
 
-- [UI changes](guidelines/ui.md) — every change under `src/Frontend/**` that users can see or interact with: check the layout with mock data and state the check in the pull request, use the shared components instead of adding Bootstrap component classes, fix layout problems in the component that has them, and for a change to the navigation, the page structure, or the visual direction, list assumptions and constraints for confirmation before design work starts. Skill: `servicepulse-ui`.
+- [UI changes](guidelines/ui.md) — every change under `src/Frontend/**` that users can see or interact with: check the layout with mock data and state the check in the pull request, use the shared components instead of adding Bootstrap component classes, open modal dialogs only through `ModalDialog` or `useModalDialog`, raise toasts only through `@/composables/toast` or `ToastNotification`, fix layout problems in the component that has them, and for a change to the navigation, the page structure, or the visual direction, list assumptions and constraints for confirmation before design work starts. Skill: `servicepulse-ui`.
 
 ## Decisions and rationale
 

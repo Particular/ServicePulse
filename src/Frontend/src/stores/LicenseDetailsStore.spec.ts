@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   postToServiceControl: vi.fn(),
   postFileToServiceControl: vi.fn(),
   queues: vi.fn(),
-  showToast: vi.fn(),
+  toast: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
 }));
 
 vi.mock("@/views/throughputreport/licenseDetails/isLicenseDetailsSupported", async () => {
@@ -30,7 +30,7 @@ vi.mock("@/views/throughputreport/throughputClient", () => ({
 }));
 
 vi.mock("@/composables/toast", () => ({
-  useShowToast: mocks.showToast,
+  toast: mocks.toast,
 }));
 
 vi.mock("@/logger", () => ({
@@ -39,7 +39,6 @@ vi.mock("@/logger", () => ({
   },
 }));
 
-import { TYPE } from "vue-toastification";
 import { useLicenseDetailsStore } from "@/stores/LicenseDetailsStore";
 
 describe("LicenseDetailsStore", () => {
@@ -51,7 +50,10 @@ describe("LicenseDetailsStore", () => {
     mocks.postToServiceControl.mockReset();
     mocks.postFileToServiceControl.mockReset();
     mocks.queues.mockReset();
-    mocks.showToast.mockReset();
+    mocks.toast.success.mockReset();
+    mocks.toast.info.mockReset();
+    mocks.toast.warning.mockReset();
+    mocks.toast.error.mockReset();
 
     mocks.postToServiceControl.mockResolvedValue(new Response(null, { status: 200 }));
     mocks.postFileToServiceControl.mockResolvedValue(new Response(null, { status: 200 }));
@@ -291,7 +293,7 @@ describe("LicenseDetailsStore", () => {
       unassigned_queues: [],
       unmapped_queues: [],
     });
-    expect(mocks.showToast).toHaveBeenCalledWith(TYPE.SUCCESS, "Saved", "", false, { timeout: 1000 });
+    expect(mocks.toast.success).toHaveBeenCalledWith("Saved");
     expect(store.saving).toBe(false);
   });
 

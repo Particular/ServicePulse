@@ -8,6 +8,9 @@ colors:
   danger: "#ce4844"
   trial: "#b22222"
   healthy: "#00c468"
+  success: "#198754"
+  info: "#1b809e"
+  warning: "#b45309"
   chrome: "#1a1a1a"
   chrome-ink: "#b5b5b5"
   chrome-ink-active: "#ffffff"
@@ -62,6 +65,11 @@ components:
     backgroundColor: "{colors.trial}"
     textColor: "{colors.surface}"
     padding: "6px 16px"
+  toast:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.sm}"
+    width: "400px"
+    padding: "14px"
 ---
 
 # Design System: ServicePulse
@@ -103,6 +111,7 @@ A restrained palette: neutral chrome and canvas, the brand teal, and state colou
 - **Danger**: count badges for things that need action, such as failed messages, failing custom checks, and unhealthy heartbeats (white text at 4.5:1).
 - **Trial**: the trial license bar (white text at 6.7:1).
 - **Healthy**: the "platform up to date" icon in the version strip (8.4:1).
+- **Success**, **info**, **warning**, and **danger** on white: the accent bar, icon, and primary action of toasts (4.5:1 or more).
 
 **The Meaning Rule.** A colour other than the neutrals always means a state or the current location. Status is never shown by colour alone: a count, a word, or an icon carries it too.
 
@@ -110,7 +119,7 @@ A restrained palette: neutral chrome and canvas, the brand teal, and state colou
 
 ## Typography
 
-**Body font:** Helvetica Neue (with Helvetica, Arial, sans-serif).
+**Body font:** Helvetica Neue (with Helvetica, Arial, sans-serif), set by `--sp-font-family` with `--sp-line-height`.
 
 **Character:** neutral and compact; the content (endpoint names, exception types, counts) is the voice.
 
@@ -130,11 +139,11 @@ Desktop is the main target ([product](PRODUCT.md)), and desktop screens are wide
 
 ## Elevation & Depth
 
-Flat. Regions are separated by colour (dark chrome against a light canvas) and by 1px dividers. The one shadow is on the side bar while it overlays content on medium screens (`box-shadow: 4px 0 16px rgb(0 0 0 / 30%)`), so it reads as above the page.
+Flat. Regions are separated by colour (dark chrome against a light canvas) and by 1px dividers. Two things float above the page and carry a shadow: the side bar while it overlays content on medium screens (`box-shadow: 4px 0 16px rgb(0 0 0 / 30%)`), and toasts (`0 1px 3px rgb(0 0 0 / 8%), 0 8px 24px rgb(0 0 0 / 12%)`).
 
 ## Motion
 
-Only the side bar moves in the shell. When it resizes between the rail and full width, each part that changes place, such as the logo, the collapse button, the items, and the count badges, travels to its new position. On phones the side bar slides in as a drawer. Both take 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new shell animations use the same two tokens. When the user prefers reduced motion, the side bar changes at once.
+Only the side bar and toasts move in the shell. When it resizes between the rail and full width, each part that changes place, such as the logo, the collapse button, the items, and the count badges, travels to its new position. On phones the side bar slides in as a drawer. Both take 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new shell animations use the same two tokens. Toasts slide in from the right and out to the right, and the others in the stack move to their new place, using the same two tokens. When the user prefers reduced motion, the side bar and toasts change at once.
 
 ## Shapes
 
@@ -168,6 +177,16 @@ One line at the very bottom of the side bar: the ServicePulse version, the hosti
 
 Carries license information only: for a valid trial license, a trial bar reading "<license type> license, non-production use only" that links to the license page. With any other license there is no footer.
 
+### Toast
+
+A short message about something that just happened, such as a saved change or a failed request. Toasts stack in the bottom right corner, newest at the bottom, 400px wide; below 600px they span the full width at the bottom. A toast is a white surface with body text, a 4px bar on its left edge and an icon in its state colour (success, info, warning, danger), the type name as hidden text, an optional bold title, the message, and a close button. Actions in a toast, such as "View connection settings", sit on a row below the message as small outline buttons, and a primary action, such as "Extend your license", is filled with the state colour. A link inside a sentence stays an underlined link. The toasts sit in a region named "Notifications", and each toast is an alert for assistive technology. A new toast never takes focus.
+
+While a modal dialog is open, the toasts appear above it and stay usable. [Toasts](frontend/toasts.md) explains how.
+
+Success and info toasts close after 5 seconds, warning and error toasts after 10 seconds. A toast that needs action, such as an expiring license or a downloaded report to send on, stays until the user closes it. The time stops while the pointer is over a toast, while keyboard focus is in it, and while the browser window does not have focus, including when the page loads in a background tab. Focus from a mouse click does not stop it, so a toast still closes after its link is clicked. Clicking a toast does nothing except on its links and close button.
+
+A message is text. A toast that needs a link or a button, such as "View connection settings", is built in a Vue template with the slots of `ToastNotification`, never from an HTML string.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -188,4 +207,4 @@ Carries license information only: for a valid trial license, a trial bar reading
 
 - **Brand teal on light backgrounds.** Links, tabs, and primary buttons inside pages use brand teal on white or canvas, which fails AA for text. It needs a darker interactive teal.
 - **Page content on small screens.** Views keep a 930px minimum width, so phones and narrow tablets scroll horizontally. `docs/PRODUCT.md` requires every task to be usable there.
-- **Bootstrap theming.** Count badges, the user menu, and page-level buttons and tabs still get part of their look from Bootstrap classes, which the tokens do not reach. The user menu also relies on Bootstrap's dropdown behavior until Bootstrap is removed.
+- **Bootstrap theming.** Count badges, the user menu, toasts and their action buttons, and page-level buttons and tabs still get part of their look from Bootstrap classes, which the tokens do not reach. The user menu also relies on Bootstrap's dropdown behavior until Bootstrap is removed.
