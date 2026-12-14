@@ -117,6 +117,7 @@ const monitoringLinks = (root: string) => {
 const routeLinks = {
   dashboard: "/dashboard",
   platformHealth: "/platform-health",
+  dataMigration: "/data-migration",
   heartbeats: heartbeatLinks("/heartbeats"),
   monitoring: monitoringLinks("/monitoring"),
   failedMessage: failedMessagesLinks("/failed-messages"),

@@ -14,6 +14,8 @@ import FeedbackButton from "@/components/FeedbackButton.vue";
 import ThroughputMenuItem from "@/views/throughputreport/ThroughputMenuItem.vue";
 import AuditMenuItem from "./audit/AuditMenuItem.vue";
 import PlatformHealthMenuItem from "@/components/platformhealth/PlatformHealthMenuItem.vue";
+import DataMigrationMenuItem from "@/components/datamigration/DataMigrationMenuItem.vue";
+import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
 import PlatformVersionInfo from "@/components/PlatformVersionInfo.vue";
 import monitoringClient from "@/components/monitoring/monitoringClient";
 import UserProfileMenuItem from "@/components/UserProfileMenuItem.vue";
@@ -33,6 +35,9 @@ const { authEnabled, isAuthenticated } = storeToRefs(authStore);
 const { canCall, ready } = useAllowedRoutes();
 const { collapsed, toggleCollapsed } = useSideBarCollapsed();
 
+const { store: dataMigrationStore } = useDataMigrationStoreAutoRefresh();
+const { showNavItem } = storeToRefs(dataMigrationStore);
+
 // Each item gates on the specific route ServiceControl enforces for that area.
 // Gate-on-ready: render nothing until permissions are known, so items never appear and
 // then disappear. canCall() fails open, so auth-disabled / failed-load shows everything.
@@ -48,6 +53,7 @@ const menuItems = computed(() => {
     ...(canCall(ApiRoutes.viewCustomChecks) ? [CustomChecksMenuItem] : []),
     ...(canCall(ApiRoutes.viewEventLog) ? [EventsMenuItem] : []),
     PlatformHealthMenuItem,
+    ...(showNavItem.value && canCall(ApiRoutes.viewMigration) ? [DataMigrationMenuItem] : []),
     ...(canCall(ApiRoutes.viewThroughput) ? [ThroughputMenuItem] : []),
     ConfigurationMenuItem,
   ];

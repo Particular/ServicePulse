@@ -95,4 +95,7 @@ export const serviceControlWithMonitoring = async ({ driver }: SetupFactoryOptio
 
   //default handler for /api/license/details
   await driver.setUp(precondition.licenseDetailsDefaultHandler);
+
+  //default handler for /api/migration
+  await driver.setUp(precondition.hasNoDataMigration());
 };

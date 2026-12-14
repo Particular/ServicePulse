@@ -6,7 +6,6 @@ import { createTestingPinia } from "@pinia/testing";
 import { useHealthChecksStore, type HealthChecksStore } from "@/stores/HealthChecksStore";
 import type EmailNotifications from "@/resources/EmailNotifications";
 import type UpdateEmailNotificationsSettingsRequest from "@/resources/UpdateEmailNotificationsSettingsRequest";
-import { mockServer } from "../../../test/mock-server";
 
 // ─── DSL ─────────────────────────────────────────────────────────────────────
 
@@ -68,7 +67,6 @@ beforeEach(() => {
 afterEach(() => {
   const modalDisplay = document.getElementById("modalDisplay");
   if (modalDisplay) document.body.removeChild(modalDisplay);
-  mockServer.resetHandlers();
 });
 
 describe("FEATURE: Health check notifications", () => {

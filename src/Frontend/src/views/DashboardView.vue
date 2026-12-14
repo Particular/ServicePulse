@@ -7,6 +7,7 @@ import HeartbeatsDashboardItem from "@/components/heartbeats/HeartbeatsDashboard
 import FailedMessagesDashboardItem from "@/components/failedmessages/FailedMessagesDashboardItem.vue";
 import PlatformCapabilitiesDashboardItem from "@/components/platformcapabilities/PlatformCapabilitiesDashboardItem.vue";
 import StorageOptionsBanner from "@/components/dashboard/StorageOptionsBanner.vue";
+import DataMigrationBanner from "@/components/datamigration/DataMigrationBanner.vue";
 import { useConfigurationStore } from "@/stores/ConfigurationStore";
 import { storeToRefs } from "pinia";
 
@@ -20,6 +21,7 @@ const { isMassTransitConnected } = storeToRefs(configurationStore);
       <LicenseNotExpired>
         <StorageOptionsBanner />
         <div class="row">
+          <DataMigrationBanner class="col-12" />
           <div class="col-12">
             <h6>System status</h6>
             <p class="system-status-description">Monitor your system's health and performance.</p>

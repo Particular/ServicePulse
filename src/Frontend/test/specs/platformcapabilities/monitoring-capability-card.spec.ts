@@ -137,6 +137,7 @@ describe("FEATURE: Monitoring capability card", () => {
       await driver.setUp(precondition.knownQueuesDefaultHandler);
       await driver.setUp(precondition.hasRemoteInstances());
       await driver.setUp(precondition.hasMessages());
+      await driver.setUp(precondition.hasNoDataMigration());
       // Set up monitoring as unavailable LAST to override any earlier mocks
       await driver.setUp(precondition.hasMonitoringUnavailable);
 

@@ -157,6 +157,7 @@ describe("FEATURE: Audit capability card", () => {
       await driver.setUp(precondition.hasEndpointSettings([]));
       await driver.setUp(precondition.redirectsDefaultHandler);
       await driver.setUp(precondition.knownQueuesDefaultHandler);
+      await driver.setUp(precondition.hasNoDataMigration());
       await driver.setUp(precondition.hasAvailableAuditInstance());
       await driver.setUp(precondition.hasSuccessfulMessages());
 
@@ -288,6 +289,7 @@ describe("FEATURE: Audit capability card", () => {
       await driver.setUp(precondition.hasEndpointSettings([]));
       await driver.setUp(precondition.redirectsDefaultHandler);
       await driver.setUp(precondition.knownQueuesDefaultHandler);
+      await driver.setUp(precondition.hasNoDataMigration());
       // Audit instance is available and has successful messages
       await driver.setUp(precondition.hasAvailableAuditInstance());
       await driver.setUp(precondition.hasSuccessfulMessages());

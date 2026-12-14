@@ -19,6 +19,8 @@ Only the primary ServiceControl instance and Monitoring are treated as direct AP
 
 Audit remote rows are not assumed to be directly reachable even if they have an API URL.
 
+Only the primary ServiceControl instance serves the data migration API (`/api/migration`), so ServicePulse calls it there and nowhere else.
+
 ## Backend Remote Relay
 
 Primary ServiceControl does fan out to remotes when building `GET /api/configuration/remotes`.
@@ -37,6 +39,7 @@ If the primary ServiceControl root is unavailable, ServicePulse does not attempt
 ## Shared Uses
 
 - `docs/frontend/platform-health-page.md`
+- `docs/frontend/data-migration-page.md`
 - `docs/frontend/platform-health-expanded-settings-mock.html`
 - capability-card docs under `docs/frontend/`
 

@@ -40,6 +40,11 @@ const config: RouteItem[] = [
     title: "Platform health",
   },
   {
+    path: routeLinks.dataMigration,
+    component: () => import("@/views/DataMigrationView.vue"),
+    title: "Data migration",
+  },
+  {
     path: routeLinks.heartbeats.instances.template,
     component: () => import("@/components/heartbeats/EndpointInstances.vue"),
     title: "Endpoint Instances",

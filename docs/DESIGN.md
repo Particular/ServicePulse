@@ -15,6 +15,7 @@ colors:
   chrome-divider: "#333333"
   chrome-strip: "#0d0d0d"
   chrome-strip-ink: "#a6a6a6"
+  control-border: "#6c757d"
 typography:
   body:
     fontFamily: "Helvetica Neue, Helvetica, Arial, sans-serif"
@@ -97,6 +98,7 @@ A restrained palette: neutral chrome and canvas, the brand teal, and state colou
 - **Chrome divider**: separates the bottom section of the side bar.
 - **Chrome strip** and **chrome strip ink**: the version strip at the bottom of the side bar (8.0:1).
 - **Canvas**: page background behind content. **Surface**: panels and lists.
+- **Control border**: the edge of an unchecked radio button, checkbox, or switch, and the knob of an unchecked switch (4.7:1 on surface).
 
 ### State
 
@@ -106,7 +108,7 @@ A restrained palette: neutral chrome and canvas, the brand teal, and state colou
 
 **The Meaning Rule.** A colour other than the neutrals always means a state or the current location. Status is never shown by colour alone: a count, a word, or an icon carries it too.
 
-**The Contrast Rule.** Text meets WCAG 2.2 AA: 4.5:1 for normal text, 3:1 for large text and for icons that carry meaning.
+**The Contrast Rule.** Text meets WCAG 2.2 AA: 4.5:1 for normal text, 3:1 for large text and for icons that carry meaning. The edges of form controls, such as radio buttons, checkboxes, and switches, meet 3:1 against their background.
 
 ## Typography
 
@@ -134,7 +136,21 @@ Flat. Regions are separated by colour (dark chrome against a light canvas) and b
 
 ## Motion
 
-Only the side bar moves in the shell. When it resizes between the rail and full width, each part that changes place, such as the logo, the collapse button, the items, and the count badges, travels to its new position. On phones the side bar slides in as a drawer. Both take 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new shell animations use the same two tokens. When the user prefers reduced motion, the side bar changes at once.
+Two areas move: the side bar and the Data migration page.
+
+When the side bar resizes between the rail and full width, each part that changes place, such as the logo, the collapse button, the items, and the count badges, travels to its new position. On phones the side bar slides in as a drawer.
+
+On the Data migration page:
+
+- A category row that changes position in the list slides to its new place. Rows that appear or disappear do not animate.
+- A row whose state changed, between two polls or after the user's own action refreshed it, gets a soft tint of `--sp-blue` that fades out over 1.5s. The tint is a fade, not a movement, so it uses its own duration. It does not show on first render or when the user returns to the page.
+- The progress bar of a row eases its width over 1s with `--sp-motion-ease`. Polls arrive every 5s, so 300ms would read as a jump. This is the one duration other than `--sp-motion-duration`, besides the tint.
+- A state badge fades its label in over `--sp-motion-duration` when it first renders and when the label changes, while its colour changes over the same duration. The old label is removed at once so the badge never holds two labels.
+- The Details panel of a row opens and closes by animating its height and opacity, and its chevron rotates. The Acknowledge section slides in the same way when it appears and is removed at once.
+- The icon, title and detail text of the status box fade in when they first render and when the phase changes. The old text is removed at once.
+- An in-place confirmation panel (`InlineConfirm`) fades in and slides down 4px over `--sp-motion-duration` when it appears.
+
+Every other transition in these two areas takes 300ms on a standard ease-in-out curve, set by `--sp-motion-duration` and `--sp-motion-ease` in `main.css`, and new transitions use the same two tokens. The spinner inside a loading `ActionButton` is the exception: it rotates continuously on its own timing. Every animation is CSS. The shared `CollapsePanel` component opens and closes a panel by transitioning `grid-template-rows` between `0fr` and `1fr` and its opacity, and it uses `display: none` when closed. It needs nothing from its parent, so a gap that the parent puts before it appears at the start of opening and goes at the end of closing. A panel that opens or closes again mid-transition continues from its current size. Fades are keyframe animations on the element that a `:key` replaces. When the user prefers reduced motion, every one of these changes at once and the tint does not show.
 
 ## Shapes
 
@@ -147,7 +163,7 @@ Square side bar items. Small 4px rounding on icon buttons in the side bar, such 
 The single place for navigation. From top to bottom:
 
 1. The ServicePulse logo, linking to the dashboard, and the collapse button.
-2. The areas: Dashboard, Heartbeats, Monitoring, All Messages, Failed Messages, Custom Checks, Events, Platform health, Usage, and Configuration.
+2. The areas: Dashboard, Heartbeats, Monitoring, All Messages, Failed Messages, Custom Checks, Events, Platform health, Data migration, Usage, and Configuration. Data migration shows only while the primary instance reports a data migration.
 3. A bottom section, separated by a divider: the signed-in user when authentication is enabled, Feedback, and the version strip.
 
 Areas the user may not use, or capabilities that are not configured, are not shown.
@@ -158,7 +174,7 @@ Icon (16px) and label in one row, at least 40px high. States: default (chrome in
 
 ### Count badge and warning mark
 
-A danger pill with a number sits at the end of an item when that area has something needing action. A warning triangle marks degraded or misconfigured areas, such as Platform health, Configuration, and Usage. In the rail both move to the icon's top right corner.
+A danger pill with a number sits at the end of an item when that area has something needing action. A warning triangle marks degraded or misconfigured areas, such as Platform health, Configuration, and Usage. Data migration has an info mark until the user marks the finished migration complete, or a warning mark when it needs attention. In the rail both move to the icon's top right corner.
 
 ### Version strip
 
@@ -167,6 +183,12 @@ One line at the very bottom of the side bar: the ServicePulse version, the hosti
 ### Footer
 
 Carries license information only: for a valid trial license, a trial bar reading "<license type> license, non-production use only" that links to the license page. With any other license there is no footer.
+
+### In-place confirmation
+
+A final action, one that cannot be undone, such as cancelling the data migration or abandoning a migration category, confirms in place. The control that starts it gives way to a panel in the same spot. The panel names what will happen and offers the action and a way back. Focus moves to the panel's heading, and the way back, or Escape, returns focus to the control. The rest of the page stays visible, so the user decides with its context in front of them. A confirmation that needs input, such as picking a date, uses a dialog. The component is `InlineConfirm`. It has a danger tone for loss and a neutral tone, with a primary confirm button, for a step that loses nothing, such as acknowledging the migration.
+
+A final action with danger tone that affects a whole page, such as cancelling the data migration, sits at the end of that page, after the content it affects, so the user reaches it only after reading that content. A neutral confirmation for a page-level step that loses nothing, such as acknowledging the migration, sits in the status box at the top of the page, because once the work is finished it is the only step left.
 
 ## Do's and Don'ts
 
@@ -177,6 +199,7 @@ Carries license information only: for a valid trial license, a trial bar reading
 - **Do** use the `--sp-*` tokens in `main.css` for colours, sizes, rounding, and motion in new shell styles.
 - **Do** name components by role, such as "side bar item" or "count badge", not by a library's class names.
 - **Do** build views from the shared components in `src/Frontend/src/components`, as the [UI guideline](guidelines/ui.md) requires.
+- **Do** confirm a final action in place, where the user acted, as described in "In-place confirmation".
 
 ### Don't:
 

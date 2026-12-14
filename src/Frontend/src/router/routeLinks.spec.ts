@@ -6,6 +6,10 @@ describe("routeLinks", () => {
     expect(routeLinks.platformHealth).toBe("/platform-health");
   });
 
+  test("data migration link is stable", () => {
+    expect(routeLinks.dataMigration).toBe("/data-migration");
+  });
+
   test.each([
     ["id\\with\\backslash", "id%5Cwith%5Cbackslash"],
     ["id/with/slash", "id%2Fwith%2Fslash"],

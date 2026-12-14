@@ -9,6 +9,7 @@ Use the page-specific docs for feature behavior and scenario meaning:
 - `docs/frontend/monitoring-capability-card.md`
 - `docs/frontend/error-capability-card.md`
 - `docs/frontend/platform-health-page.md`
+- `docs/frontend/data-migration-page.md`
 
 ## Prerequisites
 

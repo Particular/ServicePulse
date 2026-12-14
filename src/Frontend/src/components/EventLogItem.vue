@@ -6,7 +6,7 @@ import type EventLogItem from "@/resources/EventLogItem";
 import { Severity } from "@/resources/EventLogItem";
 import routeLinks from "@/router/routeLinks";
 import FAIcon from "@/components/FAIcon.vue";
-import { faCheck, faEnvelope, faExclamation, faHeartbeat, faPencil, faPlus, faTimes, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faDatabase, faEnvelope, faExclamation, faHeartbeat, faPencil, faPlus, faTimes, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { computed } from "vue";
 
 const props = defineProps<{ eventLogItem: EventLogItem }>();
@@ -40,6 +40,9 @@ function navigateToEvent() {
     case "MessageRedirects":
       router.push(routeLinks.configuration.retryRedirects.link);
       break;
+    case "Migration":
+      router.push(routeLinks.dataMigration);
+      break;
     default:
   }
 }
@@ -57,6 +60,8 @@ const icon = computed(() => {
       return faEnvelope;
     case "ExternalIntegrations":
       return faExclamation;
+    case "Migration":
+      return faDatabase;
     default:
       return null;
   }

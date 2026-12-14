@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { config } from "@vue/test-utils";
+import { cleanup } from "@testing-library/vue";
 import { mockServer } from "../../mock-server";
 import "@testing-library/jest-dom/vitest";
 import monitoringClient from "@/components/monitoring/monitoringClient";
@@ -81,8 +82,11 @@ beforeAll(() => {
   });
 });
 
+// Vitest runs a spec's afterEach before this one, so handlers are reset here, after unmount and settle, or a teardown request escapes to the network
 afterEach(async () => {
+  cleanup();
   await settleRequestsAfterTest();
+  mockServer.resetHandlers();
 });
 
 afterAll(() => {
