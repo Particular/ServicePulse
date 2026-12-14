@@ -2,7 +2,7 @@
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { storeToRefs } from "pinia";
 import StatusIcon, { type StatusType } from "@/components/StatusIcon.vue";
-import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
+import MigrationTimestamp from "@/components/datamigration/MigrationTimestamp.vue";
 import TimeSince from "@/components/TimeSince.vue";
 import FAIcon from "@/components/FAIcon.vue";
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
@@ -95,7 +95,7 @@ function latest(values: (string | null)[]) {
     <p v-if="phaseState.detail" :key="phaseState.detail" class="phase-detail phase-fade">{{ phaseState.detail }}</p>
     <p v-if="recordsText" class="phase-records">{{ recordsText }}</p>
     <p v-if="startedAt || lastProgressAt" class="phase-meta">
-      <span v-if="startedAt">Started <AdaptiveTimestamp :date-utc="startedAt" part="absolute" /></span>
+      <span v-if="startedAt">Started <MigrationTimestamp :date-utc="startedAt" /></span>
       <span v-if="lastProgressAt">Last progress <TimeSince :date-utc="lastProgressAt" /></span>
     </p>
 

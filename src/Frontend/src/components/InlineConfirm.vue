@@ -22,7 +22,11 @@ const panel = useTemplateRef<HTMLElement>("panel");
 
 defineExpose({ hasFocus: () => panel.value?.contains(document.activeElement) ?? false });
 
-onMounted(() => headingElement.value?.focus());
+onMounted(() => {
+  headingElement.value?.focus();
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  panel.value?.scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
+});
 </script>
 
 <template>
@@ -47,6 +51,7 @@ onMounted(() => headingElement.value?.focus());
   border-left: 4px solid var(--bs-danger);
   border-radius: 6px;
   background: #fdf3f2;
+  scroll-margin-block: 0.5rem;
 }
 
 .inline-confirm.neutral {

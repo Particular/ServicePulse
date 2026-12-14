@@ -5,7 +5,7 @@ import { waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
 import DataMigrationView from "@/views/DataMigrationView.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
-import { useDateFormatter } from "@/composables/dateFormatter";
+import { formatCopiesFrom } from "@/composables/migrationDateFormat";
 import { useAllowedRoutesStore, type ManifestEntry } from "@/stores/AllowedRoutesStore";
 import { useAuthStore } from "@/stores/AuthStore";
 import { useTimestampZone } from "@/composables/timestampZone";
@@ -139,7 +139,7 @@ describe("DataMigrationView", () => {
         vi.setSystemTime(new Date("2026-11-18T10:05:00Z"));
         await store.refresh();
 
-        await waitFor(() => expect(staleLine).toHaveTextContent(`ServiceControl did not answer. Showing the last known state, loaded ${useDateFormatter().formatDate("2026-11-18T10:00:00Z", { showLocalTime: false, showUtcTime: true })}.`));
+        await waitFor(() => expect(staleLine).toHaveTextContent(`ServiceControl did not answer. Showing the last known state, loaded ${formatCopiesFrom("2026-11-18T10:00:00Z", "utc")}.`));
         expect(screen.getByRole("heading", { name: "Copying in the background" })).toBeInTheDocument();
       } finally {
         vi.useRealTimers();
