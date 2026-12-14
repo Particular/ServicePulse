@@ -13,7 +13,7 @@ import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import useDataMigrationStoreAutoRefresh from "@/composables/useDataMigrationStoreAutoRefresh";
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/composables/migrationDateFormat";
+import { formatMigrationDateTime } from "@/composables/migrationDateFormat";
 
 const { store } = useDataMigrationStoreAutoRefresh();
 const { availability, response, allCounts, isStale, lastLoadedAt, lastLoadError, orderedCategories } = storeToRefs(store);
@@ -57,7 +57,7 @@ const categoriesSummary = computed(() => {
     .filter(Boolean)
     .join(", ");
 });
-const staleText = computed(() => (isStale.value && lastLoadedAt.value ? `ServiceControl did not answer. Showing the last known state, loaded ${formatCopiesFrom(lastLoadedAt.value, zone.value)}.` : ""));
+const staleText = computed(() => (isStale.value && lastLoadedAt.value ? `ServiceControl did not answer. Showing the last known state, loaded ${formatMigrationDateTime(lastLoadedAt.value, zone.value)}.` : ""));
 </script>
 
 <template>

@@ -7,7 +7,7 @@ import PermissionGate from "@/components/PermissionGate.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { categoryLabel } from "@/resources/DataMigration";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/composables/migrationDateFormat";
+import { formatMigrationDateTime } from "@/composables/migrationDateFormat";
 import { joinNames } from "@/components/datamigration/migrationText";
 import { toast } from "@/composables/toast";
 import { showActionFailure } from "@/components/datamigration/migrationToasts";
@@ -18,7 +18,7 @@ const { zone } = useTimestampZone();
 const confirming = ref(false);
 const cancelButton = useTemplateRef<InstanceType<typeof ActionButton>>("cancelButton");
 
-const openedOnSqlText = computed(() => (response.value?.host_opened_at ? `ServiceControl opened on SQL on ${formatCopiesFrom(response.value.host_opened_at, zone.value)}: from here the migration can only finish or be cancelled.` : ""));
+const openedOnSqlText = computed(() => (response.value?.host_opened_at ? `ServiceControl opened on SQL on ${formatMigrationDateTime(response.value.host_opened_at, zone.value)}: from here the migration can only finish or be cancelled.` : ""));
 const outstandingNames = computed(() => joinNames(outstanding.value.map((category) => categoryLabel(category.category_id))));
 
 async function backOut() {

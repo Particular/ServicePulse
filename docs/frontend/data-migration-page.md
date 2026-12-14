@@ -119,7 +119,7 @@ The editor reads the category from the store, so the poll updates the row while 
 
 ## Dates and times
 
-Every absolute date and time on the page uses one format: a medium date and a short time without seconds, such as "Nov 18, 2026, 8:03 AM". This covers the overview's Started time, the Started and Completed times in a row's Details, the date range, the time ServiceControl opened on SQL, and the time the stale-data line says the state was loaded. `formatCopiesFrom` in `composables/migrationDateFormat.ts` formats them in the zone from `useTimestampZone`, and `MigrationTimestamp` renders the row and overview times with the dual-zone tooltip. Relative times, such as "Last progress a month ago", stay relative.
+Every absolute date and time on the page uses one format: a medium date and a short time without seconds, such as "Nov 18, 2026, 8:03 AM". This covers the overview's Started time, the Started and Completed times in a row's Details, the date range, the time ServiceControl opened on SQL, and the time the stale-data line says the state was loaded. `formatMigrationDateTime` in `composables/migrationDateFormat.ts` formats them in the zone from `useTimestampZone`, and `MigrationTimestamp` renders the row and overview times with the dual-zone tooltip. Relative times, such as "Last progress a month ago", stay relative.
 
 ## Permissions
 

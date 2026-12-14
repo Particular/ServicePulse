@@ -3,7 +3,7 @@ import { waitFor } from "@testing-library/vue";
 import { test, describe } from "../../drivers/vitest/driver";
 import * as precondition from "../../preconditions";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/composables/migrationDateFormat";
+import { formatMigrationDateTime } from "@/composables/migrationDateFormat";
 import { copiesFromUnknownOutcomeText } from "@/stores/DataMigrationStore";
 import { queryCategoryCopiesFrom, queryChangeDateButtons } from "./questions/queryCategoryCopiesFrom";
 import { queryCategoryCard } from "./questions/queryCategoryCard";
@@ -16,7 +16,7 @@ import { pickAllData, pickCopiesFromDay } from "./actions/pickCopiesFromDay";
 import { saveDateRange } from "./actions/saveDateRange";
 
 const archived = "Archived and resolved failed messages";
-const utc = (iso: string) => formatCopiesFrom(iso, "utc");
+const utc = (iso: string) => formatMigrationDateTime(iso, "utc");
 const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
 describe("FEATURE: Changing how far back a background category copies", () => {

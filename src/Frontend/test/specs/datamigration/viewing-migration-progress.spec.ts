@@ -5,12 +5,12 @@ import * as precondition from "../../preconditions";
 import { migrationStatusTemplate } from "../../mocks/data-migration-template";
 import { categoryLabel } from "@/resources/DataMigration";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/composables/migrationDateFormat";
+import { formatMigrationDateTime } from "@/composables/migrationDateFormat";
 import { queryCategoriesSummary, queryCancelSection, queryMigrationOverview } from "./questions/queryMigrationOverview";
 import { queryCategoryCard, queryCategoryCardNames } from "./questions/queryCategoryCard";
 import { queryCategoryCopiesFrom } from "./questions/queryCategoryCopiesFrom";
 
-const utc = (iso: string) => formatCopiesFrom(iso, "utc");
+const utc = (iso: string) => formatMigrationDateTime(iso, "utc");
 
 async function summaryOf(name: string) {
   const row = await screen.findByRole("article", { name });
