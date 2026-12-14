@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
-import { TYPE } from "vue-toastification";
 import ActionButton from "@/components/ActionButton.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
-import { useShowToast } from "@/composables/toast";
+import { toast } from "@/composables/toast";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { useDateFormatter } from "@/composables/dateFormatter";
 import { boundKey, copiesFromParts, dayOf, evaluateCopiesFromDraft, lockSentence, lockStatedElsewhere, progressParts, rangeArrow, readersSentence, storedDay, storedMode, zoneLabel, type CopiesFromMode } from "@/components/datamigration/copiesFrom";
@@ -121,7 +120,7 @@ async function save() {
     return;
   }
   if (!canChange.value) {
-    useShowToast(TYPE.ERROR, "Could not change the date", result.reason);
+    toast.error(result.reason, { title: "Could not change the date" });
     return;
   }
   refusal.value = result.reason;

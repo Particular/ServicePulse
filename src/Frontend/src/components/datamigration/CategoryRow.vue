@@ -12,9 +12,8 @@ import FAIcon from "@/components/FAIcon.vue";
 import CollapsePanel from "@/components/CollapsePanel.vue";
 import CategoryCopiesFrom from "@/components/datamigration/CategoryCopiesFrom.vue";
 import { faChevronDown, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
-import { TYPE } from "vue-toastification";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
-import { useShowToast } from "@/composables/toast";
+import { toast } from "@/composables/toast";
 import { showActionFailure } from "@/components/datamigration/migrationToasts";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { partsText, progressParts } from "@/components/datamigration/copiesFrom";
@@ -154,7 +153,7 @@ async function perform(action: MigrationCategoryAction) {
 async function confirmAbandon() {
   const succeeded = await perform("abandon");
   if (succeeded) {
-    useShowToast(TYPE.SUCCESS, "Category abandoned", `${label.value} is abandoned. The records that were copied have not been removed.`);
+    toast.success(`${label.value} is abandoned. The records that were copied have not been removed.`, { title: "Category abandoned" });
   }
   confirmingAbandon.value = false;
   await settleFocus(succeeded, "abandon");

@@ -1,5 +1,4 @@
-import { TYPE } from "vue-toastification";
-import { useShowToast } from "@/composables/toast";
+import { toast } from "@/composables/toast";
 import type { MigrationActionResult } from "@/resources/DataMigration";
 
 export function showActionFailure(title: string, result: Exclude<MigrationActionResult, { ok: true }>) {
@@ -7,5 +6,6 @@ export function showActionFailure(title: string, result: Exclude<MigrationAction
   if (result.reason === null) {
     return;
   }
-  useShowToast(result.status === 409 ? TYPE.INFO : TYPE.ERROR, title, result.reason);
+  const show = result.status === 409 ? toast.info : toast.error;
+  show(result.reason, { title });
 }
