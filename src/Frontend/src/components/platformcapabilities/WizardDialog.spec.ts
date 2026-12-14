@@ -3,6 +3,7 @@ import { defineComponent, h } from "vue";
 import { render, screen, userEvent } from "@component-test-utils";
 import WizardDialog from "@/components/platformcapabilities/WizardDialog.vue";
 import type { WizardPage } from "@/components/platformcapabilities/types";
+import { createPinia, setActivePinia } from "pinia";
 
 const pages: WizardPage[] = [
   { title: "Install the audit instance", content: defineComponent(() => () => h("p", "Install it")), image: { src: "/install.png", caption: "Installer" } },
@@ -13,6 +14,7 @@ describe("WizardDialog", () => {
   let showModal: Mock<() => void>;
 
   beforeEach(() => {
+    setActivePinia(createPinia());
     showModal = vi.fn<() => void>();
     HTMLDialogElement.prototype.showModal = showModal;
     HTMLDialogElement.prototype.close = vi.fn<() => void>();

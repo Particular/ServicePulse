@@ -3,8 +3,7 @@ import { onMounted, ref } from "vue";
 import LicenseNotExpired from "../LicenseNotExpired.vue";
 import ServiceControlAvailable from "../ServiceControlAvailable.vue";
 import HealthCheckNotifications_EmailConfiguration from "./HealthCheckNotifications_ConfigureEmail.vue";
-import { useShowToast } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import OnOffSwitch from "../OnOffSwitch.vue";
 import FAIcon from "@/components/FAIcon.vue";
 import ActionButton from "@/components/ActionButton.vue";
@@ -42,10 +41,10 @@ function emailNotificationsSaved(saveSuccessful: boolean) {
   showEmailConfiguration.value = false;
   if (saveSuccessful) {
     emailUpdateSuccessful.value = true;
-    useShowToast(TYPE.INFO, "Info", "Email settings updated.");
+    toast.info("Email settings updated.");
   } else {
     emailUpdateSuccessful.value = false;
-    useShowToast(TYPE.ERROR, "Error", "Failed to update the email settings.");
+    toast.error("Failed to update the email settings.");
   }
 }
 

@@ -3,11 +3,11 @@ import MasksView from "@/views/throughputreport/setup/MasksView.vue";
 import { describe, expect, test } from "vitest";
 import * as precondition from "../../../../test/preconditions";
 import { minimumSCVersionForThroughput } from "@/views/throughputreport/isThroughputSupported";
-import Toast from "vue-toastification";
 import { disableMonitoring } from "../../../../test/drivers/vitest/setup";
 import { requestsSettled } from "../../../../test/drivers/vitest/requestsInFlight";
 import { createTestingPinia } from "@pinia/testing";
 import { setActivePinia } from "pinia";
+import ToastContainer from "@/components/toast/ToastContainer.vue";
 
 describe("MaskView tests", () => {
   async function setup() {
@@ -28,7 +28,8 @@ describe("MaskView tests", () => {
     driver.mockEndpoint(`${window.defaultConfig.service_control_url}licensing/settings/masks`, { body });
     setActivePinia(createTestingPinia({ stubActions: false }));
 
-    const { debug } = render(MasksView, { global: { plugins: [Toast] } });
+    render(ToastContainer);
+    const { debug } = render(MasksView);
     await requestsSettled();
 
     return { debug, driver };

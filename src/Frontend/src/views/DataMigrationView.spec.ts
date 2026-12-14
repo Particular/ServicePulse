@@ -19,7 +19,7 @@ import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsS
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 
 vi.mock("@/composables/toast", () => ({
-  useShowToast: vi.fn(),
+  toast: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
 }));
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));

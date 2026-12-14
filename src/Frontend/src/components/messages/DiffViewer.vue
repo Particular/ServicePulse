@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, useId, useTemplateRef, watch } from "vue";
+import { useModalDialog } from "@/composables/modalDialog";
 import DiffContent from "./DiffContent.vue";
 import DiffMaximizeIcon from "@/assets/diff-maximize.svg";
 import DiffCloseIcon from "@/assets/diff-close.svg";
@@ -34,7 +35,10 @@ const showMaximizeButton = ref(false);
 const maximizeDialog = useTemplateRef<HTMLDialogElement>("maximizeDialog");
 const maximizeTitleId = useId();
 
-watch(maximizeDialog, (dialog) => dialog?.showModal());
+const { showModal } = useModalDialog();
+watch(maximizeDialog, (dialog) => {
+  if (dialog) showModal(dialog);
+});
 
 const openMaximizeModal = () => {
   showMaximizeModal.value = true;

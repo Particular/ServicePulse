@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useShowToast } from "../../composables/toast";
+import { toast } from "@/composables/toast";
 import NoData from "../NoData.vue";
 import TimeSince from "../TimeSince.vue";
 import LicenseNotExpired from "../../components/LicenseNotExpired.vue";
 import ServiceControlAvailable from "../ServiceControlAvailable.vue";
 import ConfirmDialog from "../ConfirmDialog.vue";
 import routeLinks from "@/router/routeLinks";
-import { TYPE } from "vue-toastification";
 import MetadataItem from "@/components/MetadataItem.vue";
 import ActionButton from "@/components/ActionButton.vue";
 import PermissionGate from "@/components/PermissionGate.vue";
@@ -56,11 +55,11 @@ async function restoreGroup() {
   if (group) {
     const { result, errorMessage } = await store.restoreGroup(group);
     if (!result) {
-      useShowToast(TYPE.ERROR, "Error", `Failed to restore the group: ${errorMessage}`);
+      toast.error(`Failed to restore the group: ${errorMessage}`);
     } else {
       // We're starting a restore, poll more frequently
       updateInterval(POLLING_INTERVAL_FAST);
-      useShowToast(TYPE.INFO, "Info", "Group restore started...");
+      toast.info("Group restore started...");
     }
   }
 }

@@ -2,8 +2,7 @@
 import { ColumnNames } from "@/stores/HeartbeatsStore";
 import { storeToRefs } from "pinia";
 import NoData from "../NoData.vue";
-import { useShowToast } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import EndpointSettingsSupported from "@/components/heartbeats/EndpointSettingsSupported.vue";
 import OnOffSwitch from "../OnOffSwitch.vue";
 import HeartbeatsList from "./HeartbeatsList.vue";
@@ -43,18 +42,18 @@ async function proceedWarningDialog() {
     await store.updateEndpointSettings(
       filteredEndpoints.value.filter((endpoint) => (dialogWarningOperation.value === Operation.Track && !endpoint.track_instances) || (dialogWarningOperation.value === Operation.DoNotTrack && endpoint.track_instances))
     );
-    useShowToast(TYPE.SUCCESS, `All endpoints set to '${dialogWarningOperation.value}'`, "", false, { timeout: 1000 });
+    toast.success(`All endpoints set to '${dialogWarningOperation.value}'`);
   } catch {
-    useShowToast(TYPE.ERROR, "Save failed", "", false, { timeout: 3000 });
+    toast.error("Save failed");
   }
 }
 
 async function toggleDefaultSetting() {
   try {
     await store.updateEndpointSettings([{ name: "", track_instances: defaultTrackingInstancesValue.value }]);
-    useShowToast(TYPE.SUCCESS, "Default setting updated", "", false, { timeout: 3000 });
+    toast.success("Default setting updated");
   } catch {
-    useShowToast(TYPE.ERROR, "Failed to update default setting", "", false, { timeout: 3000 });
+    toast.error("Failed to update default setting");
   }
 }
 </script>

@@ -7,8 +7,7 @@ import routeLinks from "@/router/routeLinks";
 import { useRoute } from "vue-router";
 import { Tippy } from "vue-tippy";
 import type { LogicalEndpoint } from "@/resources/Heartbeat";
-import { useShowToast } from "@/composables/toast";
-import { TYPE } from "vue-toastification";
+import { toast } from "@/composables/toast";
 import LastHeartbeat from "@/components/heartbeats/LastHeartbeat.vue";
 import ColumnHeader from "../ColumnHeader.vue";
 import FAIcon from "@/components/FAIcon.vue";
@@ -30,9 +29,9 @@ const route = useRoute();
 async function changeEndpointSettings(endpoint: LogicalEndpoint) {
   try {
     await store.updateEndpointSettings([endpoint]);
-    useShowToast(TYPE.SUCCESS, "Saved", "", false, { timeout: 3000 });
+    toast.success("Saved");
   } catch {
-    useShowToast(TYPE.ERROR, "Save failed", "", false, { timeout: 3000 });
+    toast.error("Save failed");
   }
 }
 

@@ -5,11 +5,10 @@ import DropDown, { type Item } from "@/components/DropDown.vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import createThroughputClient from "@/views/throughputreport/throughputClient";
 import type UpdateUserIndicator from "@/resources/UpdateUserIndicator";
-import { TYPE } from "vue-toastification";
 import { DataSource } from "@/views/throughputreport/queues/dataSource.ts";
 import { userIndicatorMapper } from "./userIndicatorMapper.ts";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
-import { useShowToast } from "@/composables/toast";
+import { toast } from "@/composables/toast";
 import ResultsCount from "@/components/ResultsCount.vue";
 import { useHiddenFeature } from "./useHiddenFeature.ts";
 import FAIcon from "@/components/FAIcon.vue";
@@ -170,7 +169,7 @@ async function save() {
 
   await throughputClient.updateIndicators(updateData);
 
-  useShowToast(TYPE.SUCCESS, "Saved", "", false, { timeout: 1000 });
+  toast.success("Saved");
 
   await loadData();
 }
