@@ -5,12 +5,12 @@ import * as precondition from "../../preconditions";
 import { migrationStatusTemplate } from "../../mocks/data-migration-template";
 import { categoryLabel } from "@/resources/DataMigration";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom } from "@/composables/migrationDateFormat";
+import { formatMigrationDateTime } from "@/composables/migrationDateFormat";
 import { queryCategoriesSummary, queryCancelSection, queryMigrationOverview } from "./questions/queryMigrationOverview";
 import { queryCategoryCard, queryCategoryCardNames } from "./questions/queryCategoryCard";
 import { queryCategoryCopiesFrom } from "./questions/queryCategoryCopiesFrom";
 
-const utc = (iso: string) => formatCopiesFrom(iso, "utc");
+const utc = (iso: string) => formatMigrationDateTime(iso, "utc");
 
 async function summaryOf(name: string) {
   const row = await screen.findByRole("article", { name });
@@ -49,13 +49,14 @@ describe("FEATURE: Viewing migration progress", () => {
       expect(overview.phase).toBe("Copying in the background");
       expect(overview.details[0]).toBe("ServiceControl keeps working as usual while it copies the remaining categories from RavenDB.");
       expect(overview.meta).toHaveLength(2);
-      expect(overview.meta[0]).toMatch(/^Started /);
+      const started = [...migrationStatusTemplate("copying").categories.map((category) => category.started_at)].filter(Boolean).sort()[0]!;
+      expect(overview.meta[0]).toBe(`Started ${utc(started)}`);
       expect(overview.meta[1]).toMatch(/^Last progress /);
       const { categories } = migrationStatusTemplate("copying");
       expect(await queryCategoriesSummary()).toBe(`${categories.length - 1} of ${categories.length} Done, 1 Copying`);
       expect(overview.records).toBe("187,710 of 2,023,815 records");
       const cancel = await queryCancelSection();
-      expect(cancel.texts[0]).toMatch(/^ServiceControl opened on SQL on .*: from here the migration can only finish or be cancelled\.$/);
+      expect(cancel.texts[0]).toBe(`ServiceControl opened on SQL on ${utc(migrationStatusTemplate("copying").host_opened_at!)}: from here the migration can only finish or be cancelled.`);
       expect(cancel.texts[1]).toBe("Cancel abandons every category that is still outstanding.");
       expect(cancel.button).toEqual({ name: "Cancel migration", disabled: false });
       expect(overview.actions).toEqual([]);
@@ -160,6 +161,21 @@ describe("FEATURE: Viewing migration progress", () => {
       expect(screen.getByRole("button", { name: "Details for Endpoints" })).toBeInTheDocument();
       expect(Object.keys(knownEndpoints.counts)).toEqual(expect.arrayContaining(["Copied", "Skipped", "Already present", "Completed"]));
       expect(screen.queryByRole("button", { name: /Offline copy/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("RULE: Every absolute date and time uses the medium date and short time format", () => {
+    test("EXAMPLE: The Started and Completed dates of a row include the date and no seconds", async ({ driver }) => {
+      await driver.setUp(precondition.serviceControlWithDataMigration);
+      await driver.setUp(precondition.hasDataMigrationCopying());
+
+      await driver.goTo("data-migration");
+
+      const knownEndpoints = migrationStatusTemplate("copying").categories.find((category) => category.category_id === "KnownEndpoints")!;
+      const card = await queryCategoryCard("Endpoints");
+      expect(card.counts.Started).toBe(utc(knownEndpoints.started_at!));
+      expect(card.counts.Completed).toBe(utc(knownEndpoints.settled_at!));
+      expect(card.counts.Completed).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M$/);
     });
   });
 
