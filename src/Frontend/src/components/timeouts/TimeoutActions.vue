@@ -8,7 +8,7 @@ import CodeEditor from "@/components/CodeEditor.vue";
 import { ApiRoutes } from "@/composables/apiRoutes";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
 import { useTimeoutDetailsStore, type TimeoutAction } from "@/stores/TimeoutDetailsStore";
-import { describePayload, encodeBase64Utf8, isoToUtcInput, payloadLanguage, utcInputToIso, validatePayloadText } from "./timeoutPayload";
+import { describePayload, encodeBase64Utf8, isoToUtcInput, isPayloadTextChanged, payloadLanguage, utcInputToIso, validatePayloadText } from "./timeoutPayload";
 import { timeoutName } from "./timeoutFormat";
 
 const emit = defineEmits<{ forgotten: [] }>();
@@ -61,8 +61,9 @@ const formError = computed(() => (dueIso.value ? payloadError.value : "Enter a v
 async function reschedule() {
   if (!details.value || !dueIso.value || formError.value) return;
   const body: { dueUtc: string; payload?: { contentType: string; bytes: string } } = { dueUtc: dueIso.value };
-  if (editPayload.value && details.value.payload) {
-    body.payload = { contentType: details.value.payload.contentType, bytes: encodeBase64Utf8(payloadText.value) };
+  const original = payloadView.value;
+  if (editPayload.value && original.kind === "text" && isPayloadTextChanged(original.text, payloadText.value)) {
+    body.payload = { contentType: original.contentType, bytes: encodeBase64Utf8(payloadText.value) };
   }
   await store.runAction("reschedule", body);
 }

@@ -23,26 +23,21 @@ export function encodeBase64Utf8(text: string): string {
   return btoa(binary);
 }
 
-function prettyPrint(language: "json" | "xml", text: string): string {
-  if (language === "json") {
-    try {
-      return JSON.stringify(JSON.parse(text), null, 2);
-    } catch {
-      return text;
-    }
-  }
-  return text;
-}
-
 export function describePayload(payload: TimeoutPayload | null | undefined): PayloadView {
   if (!payload) return { kind: "none" };
   const language = payloadLanguage(payload.contentType);
   if (!language) return { kind: "unsupported", contentType: payload.contentType, reason: "contentType" };
   try {
-    return { kind: "text", language, contentType: payload.contentType, text: prettyPrint(language, decodeBase64Utf8(payload.bytes)) };
+    return { kind: "text", language, contentType: payload.contentType, text: decodeBase64Utf8(payload.bytes) };
   } catch {
     return { kind: "unsupported", contentType: payload.contentType, reason: "encoding" };
   }
+}
+
+// CodeMirror stores line breaks as "\n", so text it returns after an edit may differ from the stored text only in line breaks.
+export function isPayloadTextChanged(storedText: string, editedText: string): boolean {
+  const normalize = (text: string) => text.replace(/\r\n?/g, "\n");
+  return normalize(storedText) !== normalize(editedText);
 }
 
 // Returns an error message when the edited text is not well-formed for its content type.

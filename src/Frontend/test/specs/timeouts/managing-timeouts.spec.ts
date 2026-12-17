@@ -11,7 +11,8 @@ import userEvent from "@testing-library/user-event";
 import { ApiRoutes } from "@/composables/apiRoutes";
 import { actionButton, detailsPanel, dueInput, historyEntries, noticeText, payloadRegion, restrictions } from "./questions/timeoutDetails";
 import { operationPolling } from "@/stores/TimeoutDetailsStore";
-import { encodeBase64Utf8 } from "@/components/timeouts/timeoutPayload";
+import { EditorView } from "@codemirror/view";
+import { decodeBase64Utf8, encodeBase64Utf8 } from "@/components/timeouts/timeoutPayload";
 
 // The mocked requests settle quickly, but CI machines can be slow.
 configure({ asyncUtilTimeout: 5000 });
@@ -140,7 +141,29 @@ describe("FEATURE: Timeout details", () => {
       expect(actionButton("Trigger now")).toBeEnabled();
     });
 
-    test("EXAMPLE: An edited JSON payload is sent as base64", async ({ driver }) => {
+    test("EXAMPLE: An edited JSON payload is sent as the edited text, keeping integers beyond double precision", async ({ driver }) => {
+      const storedText = '{"orderId":9007199254740993,"note":"before"}';
+      const editedText = '{"orderId":9007199254740993,"note":"after é"}';
+      const precise = precondition.createTimeoutDetails({ version: 3, payload: { contentType: "application/json", bytes: encodeBase64Utf8(storedText) } });
+      await openDetails(driver, precise);
+      const commands = await driver.setUp(precondition.acceptsTimeoutCommands(precise.timeoutId));
+      await driver.setUp(precondition.hasTimeoutOperation("op-1"));
+
+      await userEvent.click(screen.getByRole("checkbox", { name: /Edit the payload/ }));
+      const editor = EditorView.findFromDOM(within(await screen.findByLabelText("Edit timeout payload")).getByRole("textbox"))!;
+      expect(editor.state.doc.toString()).toBe(storedText);
+      const note = storedText.indexOf("before");
+      editor.dispatch({ changes: { from: note, to: note + "before".length, insert: "after é" } });
+      await userEvent.click(actionButton("Reschedule"));
+
+      await waitFor(() => expect(commands).toHaveLength(1));
+      const body = commands[0].body as { expectedVersion: number; payload: { contentType: string; bytes: string } };
+      expect(body.expectedVersion).toBe(3);
+      expect(body.payload.contentType).toBe("application/json");
+      expect(decodeBase64Utf8(body.payload.bytes)).toBe(editedText);
+    });
+
+    test("EXAMPLE: Reschedule omits the payload when edit is enabled but the text is unchanged", async ({ driver }) => {
       await openDetails(driver);
       const commands = await driver.setUp(precondition.acceptsTimeoutCommands(timeout.timeoutId));
       await driver.setUp(precondition.hasTimeoutOperation("op-1"));
@@ -150,11 +173,7 @@ describe("FEATURE: Timeout details", () => {
       await userEvent.click(actionButton("Reschedule"));
 
       await waitFor(() => expect(commands).toHaveLength(1));
-      const body = commands[0].body as { expectedVersion: number; payload: { contentType: string; bytes: string } };
-      expect(body.expectedVersion).toBe(3);
-      expect(body.payload.contentType).toBe("application/json");
-      expect(JSON.parse(atob(body.payload.bytes))).toEqual({ orderId: "order-48213", remorseWindowMinutes: 30 });
-      expect(encodeBase64Utf8("é")).toBe("w6k=");
+      expect(commands[0].body).toEqual({ expectedVersion: 3, dueUtc: "2099-01-01T09:42:00.000Z" });
     });
 
     test("EXAMPLE: Trigger now asks for confirmation, then sends expectedVersion", async ({ driver }) => {
