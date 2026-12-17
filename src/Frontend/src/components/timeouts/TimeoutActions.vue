@@ -9,7 +9,7 @@ import { ApiRoutes } from "@/composables/apiRoutes";
 import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
 import { useTimeoutDetailsStore, type TimeoutAction } from "@/stores/TimeoutDetailsStore";
 import { describePayload, encodeBase64Utf8, isoToUtcInput, payloadLanguage, utcInputToIso, validatePayloadText } from "./timeoutPayload";
-import { shortTypeName } from "./timeoutFormat";
+import { timeoutName } from "./timeoutFormat";
 
 const emit = defineEmits<{ forgotten: [] }>();
 
@@ -25,7 +25,7 @@ function denial(action: TimeoutAction): string {
   if (!canCall(routes[action])) return "You need the timeouts:manage permission to change timeouts.";
   // Forget only edits ServiceControl's records, so it does not depend on the endpoint.
   if (action !== "forget") {
-    if (details.value && !details.value.canManage) return "ServiceControl reports that this timeout cannot be managed. The endpoint may need an upgrade, or it did not report how to reach it.";
+    if (details.value && !details.value.canManage) return details.value.cannotManageReason ?? "ServiceControl reports that this timeout cannot be managed.";
     if (unsupportedActions.value.includes(action)) return "The endpoint's saga timeouts protocol version does not support this action. Upgrade the endpoint.";
     if (operationPending.value) return "Another change is waiting for the endpoint to confirm it.";
   }
@@ -47,7 +47,7 @@ const canEditPayload = computed(() => payloadView.value.kind === "text");
 watch(
   () => [details.value?.timeoutId, details.value?.version] as const,
   () => {
-    dueInput.value = details.value ? isoToUtcInput(details.value.dueUtc) : "";
+    dueInput.value = isoToUtcInput(details.value?.dueUtc);
     editPayload.value = false;
     payloadText.value = payloadView.value.kind === "text" ? payloadView.value.text : "";
   },
@@ -70,7 +70,7 @@ async function reschedule() {
 const confirming = ref<"trigger" | "cancel" | "forget">();
 
 const confirmTexts = computed(() => {
-  const name = details.value ? `${details.value.timeoutType} of ${shortTypeName(details.value.sagaType)}` : "this timeout";
+  const name = details.value ? timeoutName(details.value) : "this timeout";
   return {
     trigger: { heading: "Trigger the timeout now", body: `The endpoint will receive ${name} as soon as it processes the command, and the saga handles it as if it were due.` },
     cancel: { heading: "Cancel the timeout", body: `The endpoint will discard ${name}. The saga does not receive it. This cannot be undone.` },

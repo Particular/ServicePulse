@@ -23,10 +23,12 @@ The side bar badge shows the overdue count, read from the `Total-Count` header o
 - Group by: None, Endpoint, or Saga type. A group shows its name and count, and selecting it applies the matching filter.
 - Paging: 20 items per page with the shared pagination strip. The list refreshes every ten seconds.
 - Status labels carry text, not only colour. A timeout with an operation in flight also shows "Operation pending".
+- The tabs filter on `pending`, `overdue`, `failed`, and `all`. A row can also carry `canceled`, `triggered`, or `sagaCompleted`, which only the All tab lists. The details page can also show `forgotten`.
+- ServiceControl omits fields it does not have. For example, a cancellation can arrive before the request that carries the timeout type and due time. The overview and details pages show "Unknown saga type", "Unknown saga instance", "Unknown timeout type", or "Not reported" in their place.
 
 ## Details
 
-`TimeoutDetailsView.vue` loads `GET /api/timeouts/{id}` and its `/history`. The page shows the fields the API returns, the payload, the history, and the actions.
+`TimeoutDetailsView.vue` loads `GET /api/timeouts/{id}` and its `/history`. The page shows the fields the API returns, the payload, the history, and the actions. The history titles are the event names that ServiceControl returns: `requested`, `rescheduled`, `canceled`, `triggered`, `changeRejected`, `sagaCompleted`, and `endpointStarted`. Any other name is titled "Unknown event".
 
 ### Payload
 
@@ -38,6 +40,7 @@ The side bar badge shows the overdue count, read from the `Total-Count` header o
 
 | Response | Behavior |
 |---|---|
+| 204 | Forget only. The page returns to the overview. |
 | 202 | The body carries `operationId`. The page polls `GET /api/timeouts/operations/{id}` every two seconds and disables the actions until the status is `succeeded` or `rejected`, then reloads the timeout. A rejection shows its reason. |
 | 409 | The page reloads, shows the current version, and explains that the timeout changed. |
 | 422 | The endpoint's protocol version cannot do the action. The page disables that action and asks for an endpoint upgrade. |
@@ -47,13 +50,13 @@ The side bar badge shows the overdue count, read from the `Total-Count` header o
 An action is disabled, with the reason shown beside the buttons and as a tooltip (`PermissionGate`), when:
 
 - permissions are not yet known, or the user may not call the action's route (`timeouts:manage`);
-- the API reports `canManage: false` (not for Forget);
+- the API reports `canManage: false` (not for Forget). The page shows `cannotManageReason` from the API, or "ServiceControl reports that this timeout cannot be managed." when the API sends none;
 - an operation is pending (not for Forget);
 - the endpoint answered 422 for that action.
 
 Forget changes only ServiceControl's records, so it does not depend on the endpoint. It returns to the overview when it succeeds.
 
-Reschedule reads the date and time as UTC. Editing the payload is offered only for JSON and XML. The page checks that the edited text is well formed and sends it with the stored content type as base64. Ill-formed text blocks the request.
+Reschedule reads the date and time as UTC. The due input is empty when the timeout has no due time, and Reschedule stays disabled until the user enters one. Editing the payload is offered only for JSON and XML. The page checks that the edited text is well formed and sends it with the stored content type as base64. Ill-formed text blocks the request.
 
 ## Failed messages
 
@@ -79,6 +82,6 @@ Run the area with mock data:
 VITE_MOCK_SCENARIO=timeouts-available npm run dev:mocks
 ```
 
-The scenario serves five timeouts across three tabs. The timeout of endpoint `Legacy` has `canManage: false` and a payload that cannot be shown. Commands succeed after one pending poll.
+The scenario serves six timeouts. Five fall on the three tabs. The sixth was canceled before ServiceControl saw the request, so it omits the timeout type and dates and appears on the All tab. The timeout of endpoint `Legacy` has `canManage: false`, a `cannotManageReason`, and a payload that cannot be shown. Commands succeed after one pending poll.
 
 The specs are in `src/Frontend/test/specs/timeouts/`, the store and helper specs sit next to their sources, and the preconditions are in `src/Frontend/test/preconditions/timeouts.ts`. For the shared workflow, see [Frontend testing and mocking basics](testing-basics.md). For the layout, check the overview and a details page at 375px, 768px, 1279px, and 1280px, as listed in [Navigation shell](navigation-shell.md).

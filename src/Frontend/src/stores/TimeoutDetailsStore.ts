@@ -2,7 +2,7 @@ import { acceptHMRUpdate, defineStore } from "pinia";
 import { computed, ref } from "vue";
 import serviceControlClient from "@/components/serviceControlClient";
 import { HttpError } from "@/utils/HttpError";
-import { pendingOperationId, type TimeoutDetails, type TimeoutHistoryEntry, type TimeoutOperation, type TimeoutPayload } from "@/resources/Timeout";
+import type { TimeoutDetails, TimeoutHistoryEntry, TimeoutOperation, TimeoutPayload } from "@/resources/Timeout";
 
 export type TimeoutAction = "reschedule" | "trigger" | "cancel" | "forget";
 
@@ -88,7 +88,7 @@ export const useTimeoutDetailsStore = defineStore("TimeoutDetailsStore", () => {
     } finally {
       loading.value = false;
     }
-    const pending = details.value ? pendingOperationId(details.value) : undefined;
+    const pending = details.value?.pendingOperation?.operationId;
     if (pending && operationId.value !== pending) {
       watchOperation(pending);
     }

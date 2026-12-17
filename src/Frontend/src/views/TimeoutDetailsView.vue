@@ -15,7 +15,7 @@ import { faChevronLeft } from "@fortawesome/free-solid-svg-icons";
 import TimeoutPayload from "@/components/timeouts/TimeoutPayload.vue";
 import TimeoutHistory from "@/components/timeouts/TimeoutHistory.vue";
 import TimeoutActions from "@/components/timeouts/TimeoutActions.vue";
-import { shortTypeName, statusLabelType, statusText, statusTooltip } from "@/components/timeouts/timeoutFormat";
+import { placeholders, sagaName, statusLabelType, statusText, statusTooltip } from "@/components/timeouts/timeoutFormat";
 import { useTimeoutDetailsStore } from "@/stores/TimeoutDetailsStore";
 import { useTimeoutsStore } from "@/stores/TimeoutsStore";
 
@@ -66,12 +66,12 @@ function onForgotten() {
             <div class="row">
               <div class="col-sm-12">
                 <h1 class="title">
-                  {{ details.timeoutType }}
+                  {{ details.timeoutType ?? placeholders.timeoutType }}
                   <MetadataLabel :tooltip="statusTooltip[details.status]" :type="statusLabelType[details.status]" :text="statusText[details.status]" />
                   <MetadataLabel v-if="operationPending" tooltip="A change is waiting for the endpoint to confirm it" type="info" text="Operation pending" />
                 </h1>
                 <div class="crumbs">
-                  {{ details.endpointName }} / {{ shortTypeName(details.sagaType) }}<template v-if="details.correlationValue"> / {{ details.correlationValue }}</template>
+                  {{ details.endpointName }} / {{ sagaName(details.sagaType) }}<template v-if="details.correlationValue"> / {{ details.correlationValue }}</template>
                 </div>
               </div>
             </div>
@@ -86,17 +86,23 @@ function onForgotten() {
                     <dt>Endpoint</dt>
                     <dd>{{ details.endpointName }}</dd>
                     <dt>Saga type</dt>
-                    <dd class="mono">{{ details.sagaType }}</dd>
+                    <dd class="mono">{{ details.sagaType ?? placeholders.sagaType }}</dd>
                     <dt>Saga instance ID</dt>
-                    <dd class="mono">{{ details.sagaId }}</dd>
+                    <dd class="mono">{{ details.sagaId ?? placeholders.sagaId }}</dd>
                     <template v-if="details.correlationValue">
                       <dt>Correlation value</dt>
                       <dd class="mono">{{ details.correlationValue }}</dd>
                     </template>
                     <dt>Due</dt>
-                    <dd><AdaptiveTimestamp :date-utc="details.dueUtc" /></dd>
+                    <dd>
+                      <AdaptiveTimestamp v-if="details.dueUtc" :date-utc="details.dueUtc" />
+                      <template v-else>{{ placeholders.date }}</template>
+                    </dd>
                     <dt>Requested</dt>
-                    <dd><AdaptiveTimestamp :date-utc="details.requestedUtc" /></dd>
+                    <dd>
+                      <AdaptiveTimestamp v-if="details.requestedUtc" :date-utc="details.requestedUtc" />
+                      <template v-else>{{ placeholders.date }}</template>
+                    </dd>
                     <dt>Last change</dt>
                     <dd><AdaptiveTimestamp :date-utc="details.lastChangedUtc" /></dd>
                     <dt>Version</dt>

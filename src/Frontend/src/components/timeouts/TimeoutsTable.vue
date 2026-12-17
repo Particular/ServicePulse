@@ -3,8 +3,8 @@ import { RouterLink } from "vue-router";
 import routeLinks from "@/router/routeLinks";
 import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
 import MetadataLabel from "@/components/messages/MetadataLabel.vue";
-import { pendingOperationId, type TimeoutItem } from "@/resources/Timeout";
-import { shortTypeName, statusLabelType, statusText, statusTooltip } from "./timeoutFormat";
+import type { TimeoutItem } from "@/resources/Timeout";
+import { placeholders, sagaName, statusLabelType, statusText, statusTooltip } from "./timeoutFormat";
 
 defineProps<{ items: TimeoutItem[] }>();
 </script>
@@ -23,22 +23,25 @@ defineProps<{ items: TimeoutItem[] }>();
     </thead>
     <tbody>
       <tr v-for="item in items" :key="item.timeoutId" aria-label="timeout-row">
-        <td class="due"><AdaptiveTimestamp :date-utc="item.dueUtc" /></td>
+        <td class="due">
+          <AdaptiveTimestamp v-if="item.dueUtc" :date-utc="item.dueUtc" />
+          <template v-else>{{ placeholders.date }}</template>
+        </td>
         <td>
-          <div class="primary">{{ item.timeoutType }}</div>
+          <div class="primary">{{ item.timeoutType ?? placeholders.timeoutType }}</div>
           <div class="secondary">{{ item.endpointName }}</div>
         </td>
         <td>
-          <div>{{ shortTypeName(item.sagaType) }}</div>
-          <div class="secondary mono" :title="item.sagaType">{{ item.sagaType }}</div>
+          <div>{{ sagaName(item.sagaType) }}</div>
+          <div v-if="item.sagaType" class="secondary mono" :title="item.sagaType">{{ item.sagaType }}</div>
         </td>
         <td><AdaptiveTimestamp :date-utc="item.lastChangedUtc" /></td>
         <td class="status">
           <MetadataLabel :tooltip="statusTooltip[item.status]" :type="statusLabelType[item.status]" :text="statusText[item.status]" />
-          <MetadataLabel v-if="pendingOperationId(item)" tooltip="An operator change is waiting for the endpoint to confirm it" type="info" text="Operation pending" />
+          <MetadataLabel v-if="item.pendingOperation" tooltip="An operator change is waiting for the endpoint to confirm it" type="info" text="Operation pending" />
         </td>
         <td class="details">
-          <RouterLink :to="routeLinks.timeouts.details.link(item.timeoutId)" :aria-label="`Details of ${item.timeoutType} for ${shortTypeName(item.sagaType)}`">Details</RouterLink>
+          <RouterLink :to="routeLinks.timeouts.details.link(item.timeoutId)" :aria-label="`Details of ${item.timeoutType ?? placeholders.timeoutType} for ${sagaName(item.sagaType)}`">Details</RouterLink>
         </td>
       </tr>
     </tbody>

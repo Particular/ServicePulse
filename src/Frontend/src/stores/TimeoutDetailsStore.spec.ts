@@ -106,7 +106,7 @@ describe("TimeoutDetailsStore", () => {
   });
 
   test("a pending operation reported by the API is watched after load", async () => {
-    serve({ details: details({ pendingOperation: { operationId: "op-9" } }), operations: [{ status: "pending" }] });
+    serve({ details: details({ pendingOperation: { operationId: "op-9", kind: "reschedule", requestedUtc: "2026-10-13T09:20:00Z" } }), operations: [{ status: "pending" }] });
     const store = useTimeoutDetailsStore();
 
     await store.load("t1");

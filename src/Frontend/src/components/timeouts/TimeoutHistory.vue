@@ -6,18 +6,16 @@ import { describeRejection } from "@/stores/TimeoutDetailsStore";
 defineProps<{ entries: TimeoutHistoryEntry[] }>();
 
 const titles: Record<string, string> = {
-  timeoutrequested: "Requested",
-  timeoutrescheduled: "Rescheduled",
-  timeoutcanceled: "Canceled",
-  timeouttriggered: "Triggered",
-  timeoutchangerejected: "Change rejected",
-  sagacompleted: "Saga completed",
+  requested: "Requested",
+  rescheduled: "Rescheduled",
+  canceled: "Canceled",
+  triggered: "Triggered",
+  changeRejected: "Change rejected",
+  sagaCompleted: "Saga completed",
+  endpointStarted: "Endpoint started",
 };
 
-function title(eventType: string) {
-  const name = eventType.substring(eventType.lastIndexOf(".") + 1);
-  return titles[name.toLowerCase()] ?? name;
-}
+const title = (eventType: string) => titles[eventType] ?? "Unknown event";
 </script>
 
 <template>

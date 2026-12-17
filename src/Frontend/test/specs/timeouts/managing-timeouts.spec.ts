@@ -54,8 +54,8 @@ describe("FEATURE: Timeout details", () => {
 
     test("EXAMPLE: History entries are listed in order", async ({ driver }) => {
       await openDetails(driver, timeout, [
-        { eventType: "NServiceBus.SagaTimeouts.TimeoutRequested", version: 1, sentUtc: "2026-10-13T09:12:03Z", dueUtc: "2026-10-13T09:42:00Z" },
-        { eventType: "NServiceBus.SagaTimeouts.TimeoutChangeRejected", version: 2, sentUtc: "2026-10-13T09:15:00Z", operationId: "op-9", reason: "versionMismatch" },
+        { eventType: "requested", version: 1, sentUtc: "2026-10-13T09:12:03Z", dueUtc: "2026-10-13T09:42:00Z" },
+        { eventType: "changeRejected", version: 2, sentUtc: "2026-10-13T09:15:00Z", operationId: "op-9", reason: "versionMismatch" },
       ]);
 
       const entries = historyEntries();
@@ -63,6 +63,52 @@ describe("FEATURE: Timeout details", () => {
       expect(entries[0]).toHaveTextContent("Requested");
       expect(entries[1]).toHaveTextContent("Change rejected");
       expect(entries[1]).toHaveTextContent("The timeout changed before the endpoint processed the command.");
+    });
+
+    test("EXAMPLE: Every wire event name has a title and an unknown name is labelled unknown", async ({ driver }) => {
+      await openDetails(driver, timeout, [
+        { eventType: "requested", version: 1, sentUtc: "2026-10-13T09:12:03Z" },
+        { eventType: "rescheduled", version: 2, sentUtc: "2026-10-13T09:13:00Z" },
+        { eventType: "canceled", version: 3, sentUtc: "2026-10-13T09:14:00Z" },
+        { eventType: "triggered", version: 4, sentUtc: "2026-10-13T09:15:00Z" },
+        { eventType: "sagaCompleted", version: 5, sentUtc: "2026-10-13T09:16:00Z" },
+        { eventType: "endpointStarted", version: 6, sentUtc: "2026-10-13T09:17:00Z" },
+        { eventType: "somethingNew", version: 7, sentUtc: "2026-10-13T09:18:00Z" },
+      ]);
+
+      const titles = historyEntries().map((entry) => entry.querySelector(".title")?.textContent?.replace(/\s+/g, " ").trim());
+      expect(titles).toEqual(["Requested version 1", "Rescheduled version 2", "Canceled version 3", "Triggered version 4", "Saga completed version 5", "Endpoint started version 6", "Unknown event version 7"]);
+    });
+
+    test("EXAMPLE: A timeout canceled before its request is seen shows placeholders and can still be forgotten", async ({ driver }) => {
+      const finished = precondition.createTimeoutDetails({
+        version: 5,
+        status: "canceled",
+        canManage: false,
+        cannotManageReason: "The timeout is not pending",
+        timeoutType: undefined,
+        dueUtc: undefined,
+        requestedUtc: undefined,
+        payload: undefined,
+        correlationValue: undefined,
+      });
+      await openDetails(driver, finished);
+      await driver.setUp(precondition.hasTimeouts([]));
+      const commands = await driver.setUp(precondition.acceptsTimeoutCommands(finished.timeoutId, { status: 204 }));
+
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Unknown timeout type");
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Canceled");
+      const panel = within(detailsPanel());
+      expect(panel.getAllByText("Not reported")).toHaveLength(2);
+      expect(dueInput().value).toBe("");
+      expect(actionButton("Reschedule")).toBeDisabled();
+      expect(restrictions()).toHaveTextContent("The timeout is not pending");
+
+      await userEvent.click(actionButton("Forget"));
+      expect(await screen.findByText(/ServiceControl will stop showing this timeout\./)).toBeInTheDocument();
+      await confirm();
+
+      await waitFor(() => expect(commands).toEqual([{ action: "forget", body: { expectedVersion: 5 } }]));
     });
 
     test("EXAMPLE: An unknown timeout is explained", async ({ driver }) => {
@@ -137,7 +183,7 @@ describe("FEATURE: Timeout details", () => {
     test("EXAMPLE: Forget sends expectedVersion and returns to the list", async ({ driver }) => {
       await openDetails(driver);
       await driver.setUp(precondition.hasTimeouts([]));
-      const commands = await driver.setUp(precondition.acceptsTimeoutCommands(timeout.timeoutId, { status: 200 }));
+      const commands = await driver.setUp(precondition.acceptsTimeoutCommands(timeout.timeoutId, { status: 204 }));
 
       await userEvent.click(actionButton("Forget"));
       await confirm();
@@ -162,7 +208,7 @@ describe("FEATURE: Timeout details", () => {
       operationPolling.intervalMs = 20;
       await driver.setUp(precondition.serviceControlWithMonitoring);
       const operation = await driver.setUp(precondition.hasTimeoutOperation("op-7"));
-      await driver.setUp(precondition.hasTimeoutDetails({ ...timeout, pendingOperation: "op-7" }));
+      await driver.setUp(precondition.hasTimeoutDetails({ ...timeout, pendingOperation: precondition.createPendingOperation("op-7") }));
 
       await driver.goTo(`/timeouts/${timeout.timeoutId}`);
 
@@ -206,7 +252,17 @@ describe("FEATURE: Timeout details", () => {
       expect(actionButton("Trigger now")).toBeDisabled();
       expect(actionButton("Cancel timeout")).toBeDisabled();
       expect(actionButton("Forget")).toBeEnabled();
-      expect(restrictions()).toHaveTextContent("ServiceControl reports that this timeout cannot be managed");
+      expect(restrictions()).toHaveTextContent("ServiceControl reports that this timeout cannot be managed.");
+      expect(restrictions()).not.toHaveTextContent("upgrade");
+    });
+
+    test("EXAMPLE: cannotManageReason from ServiceControl is shown instead of an upgrade hint", async ({ driver }) => {
+      await openDetails(driver, { ...timeout, canManage: false, cannotManageReason: "Another change to this timeout is waiting for the endpoint", pendingOperation: precondition.createPendingOperation("op-1") });
+
+      expect(actionButton("Reschedule")).toBeDisabled();
+      expect(actionButton("Forget")).toBeEnabled();
+      expect(restrictions()).toHaveTextContent("Another change to this timeout is waiting for the endpoint");
+      expect(restrictions()).not.toHaveTextContent("upgrade");
     });
 
     test("EXAMPLE: A viewer without timeouts:manage sees every action disabled", async ({ driver }) => {
