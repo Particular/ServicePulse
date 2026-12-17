@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { decodeBase64Utf8, describePayload, encodeBase64Utf8, isoToUtcInput, payloadLanguage, utcInputToIso, validatePayloadText } from "./timeoutPayload";
+import { decodeBase64Utf8, describePayload, encodeBase64Utf8, isoToUtcInput, isPayloadTextChanged, payloadLanguage, utcInputToIso, validatePayloadText } from "./timeoutPayload";
 import { shortTypeName } from "./timeoutFormat";
 
 describe("timeout payload", () => {
@@ -17,9 +17,15 @@ describe("timeout payload", () => {
     expect(payloadLanguage(contentType)).toBe(language);
   });
 
-  test("decodes and pretty prints JSON", () => {
-    const view = describePayload({ contentType: "application/json", bytes: encodeBase64Utf8('{"a":1,"name":"é"}') });
-    expect(view).toEqual({ kind: "text", language: "json", contentType: "application/json", text: '{\n  "a": 1,\n  "name": "é"\n}' });
+  test("decodes JSON without reformatting it", () => {
+    const text = '{"a":9007199254740993,"name":"é"}';
+    const view = describePayload({ contentType: "application/json", bytes: encodeBase64Utf8(text) });
+    expect(view).toEqual({ kind: "text", language: "json", contentType: "application/json", text });
+  });
+
+  test("ignores line break style when comparing edited text", () => {
+    expect(isPayloadTextChanged('{\r\n"a":1\r\n}', '{\n"a":1\n}')).toBe(false);
+    expect(isPayloadTextChanged('{"a":1}', '{"a":2}')).toBe(true);
   });
 
   test("keeps XML text unchanged", () => {

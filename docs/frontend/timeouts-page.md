@@ -32,7 +32,7 @@ The side bar badge shows the overdue count, read from the `Total-Count` header o
 
 ### Payload
 
-`TimeoutPayload.vue` decodes the base64 bytes as UTF-8 and shows them read-only for content types that `contentTypeParser` identifies as JSON or XML. JSON is pretty-printed. Every other content type, and bytes that are not valid UTF-8, show "The payload cannot be shown". In that case the page offers no payload edit, and a reschedule leaves the stored payload unchanged.
+`TimeoutPayload.vue` decodes the base64 bytes as UTF-8 and shows the decoded text read-only for content types that `contentTypeParser` identifies as JSON or XML. The text is not reformatted, so numbers keep every digit. Every other content type, and bytes that are not valid UTF-8, show "The payload cannot be shown". In that case the page offers no payload edit, and a reschedule leaves the stored payload unchanged.
 
 ### Actions
 
@@ -56,7 +56,7 @@ An action is disabled, with the reason shown beside the buttons and as a tooltip
 
 Forget changes only ServiceControl's records, so it does not depend on the endpoint. It returns to the overview when it succeeds.
 
-Reschedule reads the date and time as UTC. The due input is empty when the timeout has no due time, and Reschedule stays disabled until the user enters one. Editing the payload is offered only for JSON and XML. The page checks that the edited text is well formed and sends it with the stored content type as base64. Ill-formed text blocks the request.
+Reschedule reads the date and time as UTC. The due input is empty when the timeout has no due time, and Reschedule stays disabled until the user enters one. Editing the payload is offered only for JSON and XML. The page checks that the edited text is well formed and sends it with the stored content type as base64. Ill-formed text blocks the request. The edit starts from the stored text, and a reschedule omits the payload when the text is unchanged.
 
 ## Failed messages
 
