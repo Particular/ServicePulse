@@ -1,6 +1,7 @@
 // Types for the saga timeout management API (GET /api/timeouts and related routes).
-export type TimeoutStatus = "pending" | "overdue" | "failed";
-export type TimeoutListStatus = TimeoutStatus | "all";
+// ServiceControl omits null fields, so the saga and timing fields can be missing. "forgotten" is excluded from the All list and can appear on the details page.
+export type TimeoutStatus = "pending" | "overdue" | "failed" | "canceled" | "triggered" | "sagaCompleted" | "forgotten";
+export type TimeoutListStatus = "pending" | "overdue" | "failed" | "all";
 
 export interface TimeoutPayload {
   contentType: string;
@@ -10,6 +11,8 @@ export interface TimeoutPayload {
 
 export interface TimeoutPendingOperation {
   operationId: string;
+  kind: "reschedule" | "cancel" | "trigger";
+  requestedUtc: string;
 }
 
 export interface TimeoutItem {
@@ -17,15 +20,15 @@ export interface TimeoutItem {
   version: number;
   status: TimeoutStatus;
   endpointName: string;
-  sagaType: string;
-  sagaId: string;
-  timeoutType: string;
-  dueUtc: string;
-  requestedUtc: string;
+  sagaType?: string;
+  sagaId?: string;
+  timeoutType?: string;
+  dueUtc?: string;
+  requestedUtc?: string;
   lastChangedUtc: string;
   canManage: boolean;
-  // The wire shape is an operation ID string or an object that carries it; the store normalizes it.
-  pendingOperation?: string | TimeoutPendingOperation | null;
+  cannotManageReason?: string;
+  pendingOperation?: TimeoutPendingOperation;
 }
 
 export interface TimeoutDetails extends TimeoutItem {
@@ -66,10 +69,4 @@ export interface TimeoutFilters {
   endpoint: string;
   sagaType: string;
   timeoutType: string;
-}
-
-export function pendingOperationId(item: { pendingOperation?: string | TimeoutPendingOperation | null }): string | undefined {
-  const op = item.pendingOperation;
-  if (!op) return undefined;
-  return typeof op === "string" ? op : op.operationId;
 }

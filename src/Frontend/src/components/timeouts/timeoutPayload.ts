@@ -67,7 +67,8 @@ export function utcInputToIso(value: string): string | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
-export function isoToUtcInput(iso: string): string {
+export function isoToUtcInput(iso: string | undefined): string {
+  if (!iso) return "";
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? "" : date.toISOString().substring(0, 16);
 }

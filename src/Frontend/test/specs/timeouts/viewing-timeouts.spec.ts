@@ -12,7 +12,7 @@ const sample = () => [
   precondition.createTimeout({ status: "pending", endpointName: "Sales", sagaType: "Sales.Sagas.OrderPolicy, Sales", timeoutType: "BuyersRemorseTimeout" }),
   precondition.createTimeout({ status: "pending", endpointName: "Billing", sagaType: "Billing.Sagas.InvoicePolicy, Billing", timeoutType: "PaymentReminderTimeout" }),
   precondition.createTimeout({ status: "overdue", endpointName: "Billing", sagaType: "Billing.Sagas.InvoicePolicy, Billing", timeoutType: "PaymentReminderTimeout" }),
-  precondition.createTimeout({ status: "failed", endpointName: "Shipping", sagaType: "Shipping.Sagas.ShipmentPolicy, Shipping", timeoutType: "ShipmentDelayedTimeout", pendingOperation: "op-1" }),
+  precondition.createTimeout({ status: "failed", endpointName: "Shipping", sagaType: "Shipping.Sagas.ShipmentPolicy, Shipping", timeoutType: "ShipmentDelayedTimeout", pendingOperation: precondition.createPendingOperation("op-1") }),
 ];
 
 describe("FEATURE: Timeouts overview", () => {
@@ -43,6 +43,23 @@ describe("FEATURE: Timeouts overview", () => {
       await waitFor(() => expect(timeoutRows()).toHaveLength(1));
       expect(within(timeoutRows()[0]).getByText("ShipmentDelayedTimeout")).toBeInTheDocument();
       expect(within(timeoutRows()[0]).getByText("Operation pending")).toBeInTheDocument();
+    });
+
+    test("EXAMPLE: The all tab labels finished timeouts and shows placeholders for omitted fields", async ({ driver }) => {
+      const finished = (status: "canceled" | "triggered" | "sagaCompleted", timeoutType?: string) =>
+        precondition.createTimeout({ status, canManage: false, cannotManageReason: "The timeout is not pending", timeoutType, ...(timeoutType ? {} : { dueUtc: undefined, requestedUtc: undefined }) });
+      await driver.setUp(precondition.serviceControlWithMonitoring);
+      await driver.setUp(precondition.hasTimeouts([finished("sagaCompleted", "CompletedTimeout"), finished("triggered", "TriggeredTimeout"), finished("canceled")]));
+
+      await driver.goTo("/timeouts?status=all");
+
+      await waitFor(() => expect(timeoutRows()).toHaveLength(3));
+      expect(within(timeoutRows()[0]).getByText("Saga completed")).toBeInTheDocument();
+      expect(within(timeoutRows()[1]).getByText("Triggered")).toBeInTheDocument();
+      const canceled = within(timeoutRows()[2]);
+      expect(canceled.getByText("Canceled")).toBeInTheDocument();
+      expect(canceled.getByText("Unknown timeout type")).toBeInTheDocument();
+      expect(canceled.getByText("Not reported")).toBeInTheDocument();
     });
 
     test("EXAMPLE: The all tab lists every timeout", async ({ driver }) => {

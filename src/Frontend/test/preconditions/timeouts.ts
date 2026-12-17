@@ -48,12 +48,13 @@ const timeoutTemplate: TimeoutItem = {
   requestedUtc: "2026-10-13T09:12:00Z",
   lastChangedUtc: "2026-10-13T09:12:00Z",
   canManage: true,
-  pendingOperation: null,
 };
 
 export function createTimeout(overrides: Partial<TimeoutItem> = {}): TimeoutItem {
   return { ...timeoutTemplate, timeoutId: crypto.randomUUID(), ...overrides };
 }
+
+export const createPendingOperation = (operationId: string, kind: "reschedule" | "cancel" | "trigger" = "reschedule") => ({ operationId, kind, requestedUtc: "2026-10-13T09:20:00Z" });
 
 export function createTimeoutDetails(overrides: Partial<TimeoutDetails> = {}): TimeoutDetails {
   return {
@@ -68,7 +69,7 @@ export function createTimeoutDetails(overrides: Partial<TimeoutDetails> = {}): T
 
 const countBy = (items: TimeoutItem[], pick: (t: TimeoutItem) => string) => {
   const counts = new Map<string, number>();
-  items.forEach((t) => counts.set(pick(t), (counts.get(pick(t)) ?? 0) + 1));
+  items.filter((t) => pick(t)).forEach((t) => counts.set(pick(t), (counts.get(pick(t)) ?? 0) + 1));
   return [...counts].map(([name, count]) => ({ name, count }));
 };
 
@@ -80,7 +81,7 @@ export const hasTimeouts =
     driver.mockEndpoint(`${url}timeouts/protocol`, { body: { protocols: [{ name: "saga-timeouts", versions: ["1.0"] }] } });
     driver.mockEndpointDynamic(`${url}timeouts/groups`, "get", (u) => {
       const by = u.searchParams.get("by");
-      return Promise.resolve({ body: countBy(timeouts, (t) => (by === "endpoint" ? t.endpointName : t.sagaType)) });
+      return Promise.resolve({ body: countBy(timeouts, (t) => (by === "endpoint" ? t.endpointName : (t.sagaType ?? ""))) });
     });
     driver.mockEndpointDynamic(`${url}timeouts`, "get", (u) => {
       const status = u.searchParams.get("status") ?? "all";
@@ -90,7 +91,7 @@ export const hasTimeouts =
       const page = parseInt(u.searchParams.get("page") ?? "1");
       const perPage = parseInt(u.searchParams.get("perPage") ?? "50");
       const matching = timeouts.filter(
-        (t) => (status === "all" || t.status === status) && (!endpoint || t.endpointName === endpoint) && (!sagaType || t.sagaType === sagaType) && (!timeoutType || t.timeoutType.toLowerCase().includes(timeoutType.toLowerCase()))
+        (t) => (status === "all" || t.status === status) && (!endpoint || t.endpointName === endpoint) && (!sagaType || t.sagaType === sagaType) && (!timeoutType || t.timeoutType?.toLowerCase().includes(timeoutType.toLowerCase()))
       );
       return Promise.resolve({ body: matching.slice((page - 1) * perPage, page * perPage), headers: { "Total-Count": String(matching.length) } });
     });
@@ -136,7 +137,7 @@ export const acceptsTimeoutCommands =
     for (const action of ["reschedule", "trigger", "cancel", "forget"]) {
       driver.mockEndpointDynamic(`${url}timeouts/${timeoutId}/${action}`, "post", async (_u, _p, request) => {
         commands.push({ action, body: (await request.json()) as Record<string, unknown> });
-        return { status: answer.status, body: answer.body ?? {} };
+        return { status: answer.status, body: answer.status === 204 ? undefined : (answer.body ?? {}) };
       });
     }
     return commands;
@@ -166,24 +167,35 @@ export const scenarioTimeouts = async ({ driver }: SetupFactoryOptions) => {
     createTimeout({ status: "pending", endpointName: "Billing", sagaType: "Billing.Sagas.InvoicePolicy, Billing", timeoutType: "PaymentReminderTimeout", dueUtc: new Date(now + 3 * 3_600_000).toISOString() }),
     createTimeout({ status: "overdue", endpointName: "Billing", sagaType: "Billing.Sagas.InvoicePolicy, Billing", timeoutType: "PaymentReminderTimeout", dueUtc: new Date(now - 2 * 3_600_000).toISOString() }),
     createTimeout({ status: "failed", endpointName: "Shipping", sagaType: "Shipping.Sagas.ShipmentPolicy, Shipping", timeoutType: "ShipmentDelayedTimeout", dueUtc: new Date(now - 3_600_000).toISOString() }),
-    createTimeout({ status: "pending", canManage: false, endpointName: "Legacy", sagaType: "Legacy.Sagas.OldSaga, Legacy", timeoutType: "OldTimeout" }),
+    createTimeout({
+      status: "pending",
+      canManage: false,
+      cannotManageReason: "The endpoint's protocol version does not support remote changes. Upgrade the endpoint",
+      endpointName: "Legacy",
+      sagaType: "Legacy.Sagas.OldSaga, Legacy",
+      timeoutType: "OldTimeout",
+    }),
+    // ServiceControl saw the cancellation but not the request.
+    createTimeout({ status: "canceled", canManage: false, cannotManageReason: "The timeout is not pending", timeoutType: undefined, dueUtc: undefined, requestedUtc: undefined }),
   ];
   const byId = (id: string) => timeouts.find((t) => t.timeoutId === id);
 
   driver.mockEndpointDynamic(`${url}timeouts/:id`, "get", (_u, params) => {
     const item = byId(String(params.id));
     if (!item) return Promise.resolve({ body: { title: "Not Found" }, status: 404 });
+    if (item.status === "canceled") return Promise.resolve({ body: { ...item, controlQueue: "Sales.control", endpointProtocol: "1.0" } });
     const payload = item.timeoutType === "OldTimeout" ? { contentType: "application/x-protobuf", bytes: "AAEC" } : createTimeoutDetails().payload;
     return Promise.resolve({ body: createTimeoutDetails({ ...item, payload }) });
   });
   driver.mockEndpointDynamic(`${url}timeouts/:id/history`, "get", (_u, params) => {
     const item = byId(String(params.id));
-    return Promise.resolve({ body: [{ eventType: "NServiceBus.SagaTimeouts.TimeoutRequested", version: item?.version ?? 1, sentUtc: item?.requestedUtc, dueUtc: item?.dueUtc }] });
+    if (item?.status === "canceled") return Promise.resolve({ body: [{ eventType: "canceled", version: item.version, sentUtc: item.lastChangedUtc }] });
+    return Promise.resolve({ body: [{ eventType: "requested", version: item?.version ?? 1, sentUtc: item?.requestedUtc, dueUtc: item?.dueUtc }] });
   });
   for (const action of ["reschedule", "trigger", "cancel"]) {
     driver.mockEndpoint(`${url}timeouts/:id/${action}`, { method: "post", status: 202, body: { operationId: "op-1" } });
   }
-  driver.mockEndpoint(`${url}timeouts/:id/forget`, { method: "post", status: 200, body: {} });
+  driver.mockEndpoint(`${url}timeouts/:id/forget`, { method: "post", status: 204, body: undefined });
   let polls = 0;
   driver.mockEndpointDynamic(`${url}timeouts/operations/:operationId`, "get", () => Promise.resolve({ body: { status: polls++ % 2 === 0 ? "pending" : "succeeded" } }));
   await driver.setUp(hasTimeouts(timeouts));
