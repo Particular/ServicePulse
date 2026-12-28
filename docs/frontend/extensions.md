@@ -33,6 +33,12 @@ An extension renders inside the ServicePulse Vue app. It does not bundle Vue. It
 
 An extension runs with the same access as ServicePulse, including the signed-in user's token. Install only extensions you trust.
 
+## Extension backends
+
+An extension can have its own backend. It is a separate service; ServiceControl is not changed. As with the Monitoring instance, the browser sends it the token and the backend validates it.
+
+`useBackend()` in the kit (`src/extensions/backend.ts`) reads `backendUrl` from `config.json` in the folder the extension was loaded from, and sends the token only below that address. The person who installs the extension writes the file. The [SDK README](../../src/Frontend/extension-sdk/README.md) describes what the backend must do.
+
 ## The SDK
 
 `src/Frontend/extension-sdk` is the package that extension authors install. Its [README](../../src/Frontend/extension-sdk/README.md) is their guide. `build.mjs` generates the types, the kit's export names and the API version from the ServicePulse sources, so build the package from the ServicePulse version that the extension targets:

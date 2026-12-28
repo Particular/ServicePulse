@@ -30,7 +30,7 @@ export async function loadExtensions(router: Router, load: ImportModule = import
       logger.error(`Extension ${entries[index]?.script} was not loaded`, result.reason);
       return;
     }
-    register(router, result.value);
+    register(router, result.value.extension, result.value.folder);
   });
 }
 
@@ -54,9 +54,10 @@ function sameOriginUrl(path: string) {
   return url.href;
 }
 
-async function loadExtension(entry: ManifestEntry, load: ImportModule): Promise<Extension> {
+async function loadExtension(entry: ManifestEntry, load: ImportModule): Promise<{ extension: Extension; folder: string }> {
+  const script = sameOriginUrl(entry.script);
   const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timed out")), LOAD_TIMEOUT_MS));
-  const { default: extension } = await Promise.race([load(sameOriginUrl(entry.script)), timeout]);
+  const { default: extension } = await Promise.race([load(script), timeout]);
 
   if (!isExtension(extension)) throw new Error("The default export is not an extension");
   if (extension.apiVersion !== EXTENSION_API_VERSION) throw new Error(`Built for extension API ${extension.apiVersion}, ServicePulse provides ${EXTENSION_API_VERSION}`);
@@ -68,7 +69,7 @@ async function loadExtension(entry: ManifestEntry, load: ImportModule): Promise<
     document.head.appendChild(link);
   }
 
-  return extension;
+  return { extension, folder: new URL(".", script).href };
 }
 
 function isExtension(value: unknown): value is Extension {
@@ -76,7 +77,7 @@ function isExtension(value: unknown): value is Extension {
   return !!candidate && /^[a-z0-9-]+$/.test(candidate.id ?? "") && !!candidate.title && !!candidate.icon && !!candidate.component;
 }
 
-function register(router: Router, extension: Extension) {
+function register(router: Router, extension: Extension, folder: string) {
   if (extensions.some(({ id }) => id === extension.id)) {
     logger.error(`Extension id ${extension.id} is used twice`);
     return;
@@ -85,7 +86,7 @@ function register(router: Router, extension: Extension) {
     path: `${extensionPath(extension.id)}/:subPath(.*)*`,
     name: `extension-${extension.id}`,
     component: ExtensionView,
-    props: { extension },
+    props: { extension, folder },
     meta: { title: `${extension.title} • ServicePulse` },
   });
   extensions.push(extension);

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { faRefresh, faEnvelope } from "@fortawesome/free-solid-svg-icons";
-import { ActionButton, ColumnHeader, DataView, FilterInput, LoadingSpinner, ModalDialog, NoData, fetchFromServiceControl, toast } from "servicepulse-extension-sdk/kit";
+import { ActionButton, ColumnHeader, DataView, FilterInput, LoadingSpinner, ModalDialog, NoData, fetchFromServiceControl, toast, useBackend } from "servicepulse-extension-sdk/kit";
 
 interface Endpoint {
   id: string;
@@ -14,6 +14,43 @@ const loading = ref(true);
 const filter = ref("");
 const sort = ref({ property: "name", isAscending: true });
 const selected = ref<Endpoint>();
+
+// Notes are stored by the sample backend in ../backend. Without a backend the page works without them.
+interface Note {
+  endpoint: string;
+  text: string;
+  author: string;
+}
+
+const backend = useBackend();
+const hasBackend = ref(false);
+const notes = ref<Note[]>([]);
+const newNote = ref("");
+
+async function loadNotes() {
+  hasBackend.value = await backend.isConfigured();
+  if (!hasBackend.value) return;
+  try {
+    const response = await backend.fetch("notes");
+    if (!response.ok) throw new Error(response.statusText);
+    notes.value = await response.json();
+  } catch {
+    toast.error("Notes could not be loaded from the backend");
+  }
+}
+
+async function addNote(endpoint: string) {
+  try {
+    const response = await backend.fetch("notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint, text: newNote.value }) });
+    // ServicePulse already shows a message when a request is forbidden.
+    if (response.status === 403) return;
+    if (!response.ok) throw new Error(response.statusText);
+    newNote.value = "";
+    await loadNotes();
+  } catch {
+    toast.error("The note could not be saved");
+  }
+}
 
 const rows = computed(() => {
   const direction = sort.value.isAscending ? 1 : -1;
@@ -34,7 +71,7 @@ async function refresh() {
   }
 }
 
-onMounted(refresh);
+onMounted(() => Promise.all([refresh(), loadNotes()]));
 </script>
 
 <template>
@@ -71,9 +108,14 @@ onMounted(refresh);
   <ModalDialog v-if="selected" id="sample-details" :title="selected.name" @close="selected = undefined">
     <template #modalBody>
       <p>Host: {{ selected.host_display_name }}</p>
+      <template v-if="hasBackend">
+        <p v-for="(note, index) in notes.filter((n) => n.endpoint === selected?.name)" :key="index">{{ note.text }} ({{ note.author }})</p>
+        <input v-model="newNote" class="form-control" aria-label="New note" placeholder="Add a note" />
+      </template>
     </template>
     <template #modalFooter="{ close }">
       <ActionButton @click="close">Close</ActionButton>
+      <ActionButton v-if="hasBackend" variant="primary" :disabled="!newNote" @click="addNote(selected.name)">Save note</ActionButton>
     </template>
   </ModalDialog>
 </template>

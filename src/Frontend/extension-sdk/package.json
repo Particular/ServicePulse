@@ -4,10 +4,23 @@
   "description": "Build setup, types and starter project for ServicePulse extensions.",
   "private": true,
   "type": "module",
-  "files": ["dist", "vite.js", "host-modules.mjs", "template", "README.md"],
+  "files": [
+    "dist",
+    "vite.js",
+    "host-modules.mjs",
+    "template",
+    "!template/backend/bin",
+    "!template/backend/obj",
+    "README.md"
+  ],
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./kit": { "types": "./dist/types/extensions/kit.d.ts" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./kit": {
+      "types": "./dist/types/extensions/kit.d.ts"
+    },
     "./vite": "./vite.js"
   },
   "dependencies": {

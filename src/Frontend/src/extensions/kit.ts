@@ -11,7 +11,8 @@ import NoData from "@/components/NoData.vue";
 import PaginationStrip from "@/components/PaginationStrip.vue";
 import { toast } from "@/composables/toast";
 import serviceControlClient from "@/components/serviceControlClient";
+import { useBackend } from "./backend";
 
 export const fetchFromServiceControl = (suffix: string) => serviceControlClient.fetchFromServiceControl(suffix);
 
-export { ActionButton, ColumnHeader, ConfirmDialog, DataView, FAIcon, FilterInput, LoadingSpinner, ModalDialog, NoData, PaginationStrip, toast };
+export { ActionButton, ColumnHeader, ConfirmDialog, DataView, FAIcon, FilterInput, LoadingSpinner, ModalDialog, NoData, PaginationStrip, toast, useBackend };

@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { onErrorCaptured, ref, watch } from "vue";
+import { onErrorCaptured, provide, ref, watch } from "vue";
 import NoData from "@/components/NoData.vue";
 import logger from "@/logger";
+import { extensionFolderKey } from "./backend";
 import type { Extension } from "./types";
 
-const props = defineProps<{ extension: Extension }>();
+const props = defineProps<{ extension: Extension; folder: string }>();
+
+// A getter, because the router reuses this view when navigating between extensions.
+provide(extensionFolderKey, () => props.folder);
 
 const failed = ref(false);
 
