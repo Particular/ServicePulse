@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { faRefresh, faEnvelope } from "@fortawesome/free-solid-svg-icons";
-import { ActionButton, ColumnHeader, DataView, FilterInput, LoadingSpinner, ModalDialog, NoData, fetchFromServiceControl, toast } from "@servicepulse/kit";
+import { ActionButton, ColumnHeader, DataView, FilterInput, LoadingSpinner, ModalDialog, NoData, fetchFromServiceControl, toast } from "servicepulse-extension-sdk/kit";
 
 interface Endpoint {
   id: string;

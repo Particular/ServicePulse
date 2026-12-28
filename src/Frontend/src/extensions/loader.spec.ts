@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { kitNames } from "../../sample-extension/kit-names.mjs";
-import * as kit from "./kit";
 import { loadExtensions } from "./loader";
 import { extensions } from "./registry";
 
@@ -39,9 +37,5 @@ describe("loadExtensions", () => {
     await loadExtensions(makeRouter(), vi.fn());
 
     expect(extensions).toHaveLength(0);
-  });
-
-  test("the sample build knows every kit export", () => {
-    expect([...kitNames].sort()).toEqual(Object.keys(kit).sort());
   });
 });

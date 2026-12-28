@@ -1,1 +1,0 @@
-export const kitNames = ["ActionButton", "ColumnHeader", "ConfirmDialog", "DataView", "FAIcon", "FilterInput", "LoadingSpinner", "ModalDialog", "NoData", "PaginationStrip", "toast", "fetchFromServiceControl"];

@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.app.json",
+  "include": ["../env.d.ts", "../src/extensions/kit.ts", "../src/extensions/types.ts", "../src/**/*.d.ts", "../test/**/*.d.ts"],
+  "exclude": [],
+  "compilerOptions": {
+    "composite": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "rootDir": "../src",
+    "outDir": "dist/emitted",
+    "paths": { "@/*": ["../src/*"] }
+  }
+}

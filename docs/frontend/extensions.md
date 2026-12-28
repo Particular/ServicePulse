@@ -27,11 +27,20 @@ Each script is an ES module whose default export is an `Extension` (`src/extensi
 
 ## What an extension shares with ServicePulse
 
-An extension renders inside the ServicePulse Vue app. It does not bundle Vue. Its build replaces imports of `vue` and `@servicepulse/kit` with the objects ServicePulse puts on `window.ServicePulse` (`sample-extension/host-modules.mjs`).
+An extension renders inside the ServicePulse Vue app. It does not bundle Vue. Its build replaces imports of `vue` and `servicepulse-extension-sdk/kit` with the objects ServicePulse puts on `window.ServicePulse` (`extension-sdk/host-modules.mjs`).
 
-`src/extensions/kit.ts` and the Vue version are public API. Increase `EXTENSION_API_VERSION` for a breaking change.
+`src/extensions/kit.ts`, the types it exposes, and the Vue version are public API. Increase `EXTENSION_API_VERSION` for a breaking change.
 
 An extension runs with the same access as ServicePulse, including the signed-in user's token. Install only extensions you trust.
+
+## The SDK
+
+`src/Frontend/extension-sdk` is the package that extension authors install. Its [README](../../src/Frontend/extension-sdk/README.md) is their guide. `build.mjs` generates the types, the kit's export names and the API version from the ServicePulse sources, so build the package from the ServicePulse version that the extension targets:
+
+1. Run `node extension-sdk/build.mjs` from `src/Frontend`.
+2. Run `npm pack` from `src/Frontend/extension-sdk`.
+
+The package is not published to a registry.
 
 ## Try the sample
 
@@ -40,4 +49,4 @@ From `src/Frontend`:
 1. Run `npm run build:sample-extension`.
 2. Run `VITE_MOCK_SCENARIO=extensions npm run dev:mocks`.
 
-The build writes to `public/`, which Git ignores. A later `npm run build` of ServicePulse on the same machine copies the sample into `dist/`.
+The first command builds the SDK's starter project against the packed SDK and needs access to the npm registry. It writes to `public/`, which Git ignores. A later `npm run build` of ServicePulse on the same machine copies the sample into `dist/`.
