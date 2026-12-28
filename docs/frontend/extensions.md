@@ -1,6 +1,19 @@
 # Extensions
 
-An extension adds a menu item and a page to ServicePulse. It is built and installed separately from ServicePulse. This is a first prototype: only the frontend part exists, and no host has support for installing extensions.
+An extension adds a menu item and a page to ServicePulse. It is built and installed separately from ServicePulse. This is a prototype: extensions can be installed in the container and in integrated ServicePulse, not in the Windows service.
+
+## Installing
+
+Copy a folder that holds `index.js`, and optionally `index.css`, into the extensions folder, then reload the browser.
+
+| Host | Default extensions folder |
+|---|---|
+| Container | `/app/extensions` |
+| Integrated in ServiceControl | `extensions` next to the ServiceControl binaries |
+
+`SERVICEPULSE_EXTENSIONS_PATH` overrides the folder. The folder must exist when the host starts. `Particular.ServicePulse.Core` serves it and generates `extensions.json` from its subfolders, so both hosts behave the same. Integrated ServicePulse needs a ServiceControl build that references a `Particular.ServicePulse.Core` version with this support.
+
+For static hosting, such as IIS, copy the folders to `extensions/` next to `index.html` and write `extensions.json` by hand.
 
 ## Loading
 
