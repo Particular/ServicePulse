@@ -17,7 +17,7 @@ const consoleRuleSeverity = process.env.CI === "true" ? "error" : "off";
 
 export default tseslint.config(
   {
-    ignores: ["node_modules/**", "dist/**", "public/js/app.constants.js"],
+    ignores: ["node_modules/**", "dist/**", "public/js/app.constants.js", "public/extensions/**"],
   },
   {
     files: ["**/*.{js,mjs,ts,vue}"],
