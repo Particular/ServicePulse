@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.app.json",
-  "include": ["../env.d.ts", "src/**/*", "../src/**/*.ts", "../src/**/*.vue", "../src/**/*.d.ts"],
+  "include": ["../env.d.ts", "../test/**/*.ts", "src/**/*", "../src/**/*.ts", "../src/**/*.vue", "../src/**/*.d.ts"],
   "exclude": ["../src/main.ts", "../src/**/*.spec.ts"],
   "compilerOptions": {
     "composite": false,
