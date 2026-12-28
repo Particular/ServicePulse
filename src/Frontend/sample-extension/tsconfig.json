@@ -3,6 +3,8 @@
   "include": ["../env.d.ts", "src/**/*", "../src/**/*.ts", "../src/**/*.vue", "../src/**/*.d.ts"],
   "exclude": ["../src/main.ts", "../src/**/*.spec.ts"],
   "compilerOptions": {
+    "composite": false,
+    "noEmit": true,
     "paths": {
       "@/*": ["../src/*"],
       "@servicepulse/kit": ["../src/extensions/kit.ts"]
