@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { faRefresh, faEnvelope } from "@fortawesome/free-solid-svg-icons";
-import { ActionButton, ColumnHeader, DataView, FilterInput, LoadingSpinner, ModalDialog, NoData, fetchFromServiceControl, toast, useBackend } from "servicepulse-extension-sdk/kit";
+import { ActionButton, ColumnHeader, DataView, FilterInput, LoadingSpinner, ModalDialog, NoData, TextInput, fetchFromServiceControl, toast, useBackend } from "servicepulse-extension-sdk/kit";
 
 interface Endpoint {
   id: string;
@@ -110,7 +110,7 @@ onMounted(() => Promise.all([refresh(), loadNotes()]));
       <p>Host: {{ selected.host_display_name }}</p>
       <template v-if="hasBackend">
         <p v-for="(note, index) in notes.filter((n) => n.endpoint === selected?.name)" :key="index">{{ note.text }} ({{ note.author }})</p>
-        <input v-model="newNote" class="form-control" aria-label="New note" placeholder="Add a note" />
+        <TextInput v-model="newNote" aria-label="New note" placeholder="Add a note" />
       </template>
     </template>
     <template #modalFooter="{ close }">

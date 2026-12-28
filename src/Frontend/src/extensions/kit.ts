@@ -9,10 +9,11 @@ import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import ModalDialog from "@/components/ModalDialog.vue";
 import NoData from "@/components/NoData.vue";
 import PaginationStrip from "@/components/PaginationStrip.vue";
+import TextInput from "@/components/TextInput.vue";
 import { toast } from "@/composables/toast";
 import serviceControlClient from "@/components/serviceControlClient";
 import { useBackend } from "./backend";
 
 export const fetchFromServiceControl = (suffix: string) => serviceControlClient.fetchFromServiceControl(suffix);
 
-export { ActionButton, ColumnHeader, ConfirmDialog, DataView, FAIcon, FilterInput, LoadingSpinner, ModalDialog, NoData, PaginationStrip, toast, useBackend };
+export { ActionButton, ColumnHeader, ConfirmDialog, DataView, FAIcon, FilterInput, LoadingSpinner, ModalDialog, NoData, PaginationStrip, TextInput, toast, useBackend };

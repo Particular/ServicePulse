@@ -1,7 +1,7 @@
 // Builds the SDK from the ServicePulse sources, so that its types match what ServicePulse provides.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
@@ -25,9 +25,10 @@ while (pending.length) {
   if (!file) throw new Error(`No declarations for ${module}`);
 
   const text = readFileSync(join(emitted, file), "utf8").replace(/(from |import\()(["'])((?:@\/|\.\.?\/)[^"']+)\2/g, (_, keyword, quote, specifier) => {
-    const target = specifier.startsWith("@/") ? specifier.slice(2) : join(dirname(file), specifier);
+    const target = specifier.startsWith("@/") ? specifier.slice(2) : posix.join(posix.dirname(file), specifier);
     pending.push(target);
-    const path = relative(dirname(file), target);
+    // Module specifiers use forward slashes, also when the SDK is built on Windows.
+    const path = posix.relative(posix.dirname(file), target);
     return `${keyword}${quote}${path.startsWith(".") ? path : `./${path}`}${quote}`;
   });
 

@@ -22,6 +22,7 @@ Import from `servicepulse-extension-sdk/kit`:
 | `DataView`, `PaginationStrip`  | Paged lists                                                              |
 | `ColumnHeader`                 | Sortable column headers                                                  |
 | `FilterInput`                  | Text filter                                                              |
+| `TextInput`                    | Single-line text field                                                   |
 | `NoData`, `LoadingSpinner`     | Empty and loading states                                                 |
 | `FAIcon`                       | Font Awesome icons                                                       |
 | `toast`                        | Notifications                                                            |
