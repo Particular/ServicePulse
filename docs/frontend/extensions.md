@@ -27,9 +27,9 @@ Each script is an ES module whose default export is an `Extension` (`src/extensi
 
 ## What an extension shares with ServicePulse
 
-An extension renders inside the ServicePulse Vue app. It does not bundle Vue. Its build replaces imports of `vue` and `servicepulse-extension-sdk/kit` with the objects ServicePulse puts on `window.ServicePulse` (`extension-sdk/host-modules.mjs`).
+An extension renders inside the ServicePulse Vue app. It does not bundle Vue or Vue Router. Its build leaves imports of `vue`, `vue-router` and `servicepulse-extension-sdk/kit` as they are, and the browser resolves them with the import map in `index.html`. `vite.config.import-map.ts` builds each shared module in `src/extensions/shared/` as an entry point and writes the map with the hashed file names.
 
-`src/extensions/kit.ts`, the types it exposes, and the Vue version are public API. Increase `EXTENSION_API_VERSION` for a breaking change.
+`src/extensions/kit.ts`, the types it exposes, and the Vue and Vue Router versions are public API. Increase `EXTENSION_API_VERSION` for a breaking change.
 
 An extension runs with the same access as ServicePulse, including the signed-in user's token. Install only extensions you trust.
 
@@ -38,6 +38,13 @@ An extension runs with the same access as ServicePulse, including the signed-in 
 An extension can have its own backend. It is a separate service; ServiceControl is not changed. As with the Monitoring instance, the browser sends it the token and the backend validates it.
 
 `useBackend()` in the kit (`src/extensions/backend.ts`) reads `backendUrl` from `config.json` in the folder the extension was loaded from, and sends the token only below that address. The person who installs the extension writes the file. The [SDK README](../../src/Frontend/extension-sdk/README.md) describes what the backend must do.
+
+`useBackend()` sends the backend the token that ServiceControl accepts. Use it only for backends that meet these conditions:
+
+- They are hosted alongside ServiceControl and secured about as well.
+- They do not log the `Authorization` header or store the token.
+
+The design assumes a limited number of extensions that the operator chooses, with no public marketplace. A backend outside these conditions needs a token with its own audience, which ServicePulse does not provide.
 
 ## The SDK
 

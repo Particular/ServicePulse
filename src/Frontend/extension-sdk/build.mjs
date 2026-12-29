@@ -40,13 +40,6 @@ rmSync(emitted, { recursive: true });
 
 const parse = (path) => ts.createSourceFile(path, readFileSync(join(frontend, path), "utf8"), ts.ScriptTarget.Latest);
 
-const kitNames = parse("src/extensions/kit.ts").statements.flatMap((statement) => {
-  if (ts.isExportDeclaration(statement)) return statement.exportClause.elements.map((element) => element.name.text);
-  const exported = ts.isVariableStatement(statement) && statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
-  return exported ? statement.declarationList.declarations.map((declaration) => declaration.name.text) : [];
-});
-writeFileSync(join(dist, "kit-names.json"), JSON.stringify(kitNames));
-
 const apiVersion = /EXTENSION_API_VERSION = (\d+)/.exec(parse("src/extensions/types.ts").text)[1];
 writeFileSync(join(dist, "index.js"), `export const defineExtension = (extension) => ({ apiVersion: ${apiVersion}, ...extension });\n`);
 writeFileSync(join(dist, "index.d.ts"), `import type { Extension } from "./types/extensions/types";\nexport type { Extension };\nexport declare function defineExtension(extension: Omit<Extension, "apiVersion">): Extension;\n`);

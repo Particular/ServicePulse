@@ -1,8 +1,6 @@
-import * as vue from "vue";
 import type { Router } from "vue-router";
 import logger from "@/logger";
 import ExtensionView from "./ExtensionView.vue";
-import * as kit from "./kit";
 import { extensionPath, extensions } from "./registry";
 import { EXTENSION_API_VERSION, type Extension } from "./types";
 
@@ -20,8 +18,6 @@ const importModule: ImportModule = (url) => import(/* @vite-ignore */ url);
 export async function loadExtensions(router: Router, load: ImportModule = importModule) {
   const entries = await readManifest();
   if (entries.length === 0) return;
-
-  Object.assign(window, { ServicePulse: { vue, kit } });
 
   const results = await Promise.allSettled(entries.map((entry) => loadExtension(entry, load)));
   // Registered in manifest order, so the menu order does not depend on which script arrives first.

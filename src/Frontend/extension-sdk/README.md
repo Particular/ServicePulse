@@ -29,7 +29,7 @@ Import from `servicepulse-extension-sdk/kit`:
 | `fetchFromServiceControl`      | `GET` request to ServiceControl with the signed-in user's token          |
 | `useBackend`                   | Requests to your extension's own backend with the signed-in user's token |
 
-Vue is provided by ServicePulse, so import from `vue` as usual. Do not use a Vue API that is newer than the Vue version in your ServicePulse. Other packages, such as icons, are bundled into your extension.
+ServicePulse provides Vue and Vue Router, so import from `vue` and `vue-router` as usual. `useRoute().params.subPath` holds the part of the address after your extension's page. Do not use an API that is newer than the versions in your ServicePulse. Other packages, such as icons, are bundled into your extension.
 
 The `row` and `col-*` classes lay out pages the way ServicePulse does.
 
