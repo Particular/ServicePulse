@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "dev:mocks": "cross-env NODE_ENV=dev-mocks vite",
+    "build:sample-extension": "node extension-sdk/build-sample.mjs",
     "build": "vite build",
     "type-check": "vue-tsc --build --force",
     "lint": "eslint .",

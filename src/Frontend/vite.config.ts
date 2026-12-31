@@ -5,6 +5,7 @@ import path from "path";
 import checker from "vite-plugin-checker";
 import vueDevTools from "vite-plugin-vue-devtools";
 import { msw } from "msw/vite";
+import { sharedModuleImportMap } from "./vite.config.import-map";
 
 function createCSPOverrides(configuredDestinations: string[]) {
   const destinations = configuredDestinations.join(" ");
@@ -38,6 +39,7 @@ export default defineConfig({
     vueDevTools(),
     vue(),
     msw(),
+    sharedModuleImportMap(),
     checker({ overlay: { initialIsOpen: "error" }, vueTsc: { tsconfigPath: "tsconfig.app.json" }, eslint: { lintCommand: "eslint .", useFlatConfig: true } }),
     {
       name: "app-constants-js-cache-busting",

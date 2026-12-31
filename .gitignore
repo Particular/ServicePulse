@@ -116,3 +116,7 @@ src/scaffolding.config
 .claude/settings.local.json
 # Impeccable: regenerable cache of docs/DESIGN.md; docs/DESIGN.md is the source
 .impeccable/design.json
+
+# Built sample extension
+src/Frontend/public/extensions/
+src/Frontend/public/extensions.json

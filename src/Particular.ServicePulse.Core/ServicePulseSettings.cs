@@ -33,6 +33,11 @@ public record ServicePulseSettings
     public required bool IsIntegrated { get; init; }
 
     /// <summary>
+    /// The folder that holds installed extensions. Extensions are off when this is null or the folder does not exist at startup.
+    /// </summary>
+    public string? ExtensionsPath { get; init; }
+
+    /// <summary>
     /// Loads the settings from environment variables.
     /// </summary>
     public static ServicePulseSettings GetFromEnvironmentVariables()
@@ -64,13 +69,16 @@ public record ServicePulseSettings
         var showPendingRetryValue = Environment.GetEnvironmentVariable("SHOW_PENDING_RETRY");
         bool.TryParse(showPendingRetryValue, out var showPendingRetry);
 
+        var extensionsPath = Environment.GetEnvironmentVariable("SERVICEPULSE_EXTENSIONS_PATH") ?? Path.Combine(AppContext.BaseDirectory, "extensions");
+
         return new ServicePulseSettings
         {
             ServiceControlUrl = serviceControlUri.ToString(),
             MonitoringUrl = monitoringUri?.ToString(),
             DefaultRoute = defaultRoute,
             ShowPendingRetry = showPendingRetry,
-            IsIntegrated = false
+            IsIntegrated = false,
+            ExtensionsPath = extensionsPath
         };
     }
 

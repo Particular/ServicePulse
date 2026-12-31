@@ -1,4 +1,5 @@
 import makeRouter from "./router";
+import { loadExtensions } from "./extensions/loader";
 import { mount } from "./mount";
 import "vue3-simple-typeahead/dist/vue3-simple-typeahead.css"; //Optional default CSS
 import "./assets/main.css";
@@ -17,6 +18,9 @@ async function conditionallyEnableMocking() {
   return worker.start();
 }
 
-conditionallyEnableMocking().then(() => {
-  mount({ router: makeRouter() });
+conditionallyEnableMocking().then(async () => {
+  const router = makeRouter();
+  // Before mount, so that a bookmarked extension page resolves on the first navigation.
+  await loadExtensions(router);
+  mount({ router });
 });

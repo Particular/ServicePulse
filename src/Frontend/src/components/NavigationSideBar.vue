@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, watch, type Component } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { onClickOutside, useMediaQuery } from "@vueuse/core";
 import routeLinks from "@/router/routeLinks";
@@ -26,6 +26,8 @@ import { useAllowedRoutes } from "@/composables/useAllowedRoutes";
 import { useSideBarCollapsed } from "@/composables/useSideBarCollapsed";
 import { ApiRoutes } from "@/composables/apiRoutes";
 import { storeToRefs } from "pinia";
+import ExtensionMenuItem from "@/extensions/ExtensionMenuItem.vue";
+import { extensions } from "@/extensions/registry";
 
 const isMonitoringEnabled = monitoringClient.isMonitoringEnabled;
 
@@ -57,6 +59,14 @@ const menuItems = computed(() => {
     ...(canCall(ApiRoutes.viewThroughput) ? [ThroughputMenuItem] : []),
     ConfigurationMenuItem,
   ];
+});
+
+// Extensions sit above Configuration, which stays last.
+const navItems = computed(() => {
+  const items: { key?: string; component: Component; props: object }[] = menuItems.value.map((component) => ({ key: component.__name, component, props: {} }));
+  const added = extensions.map((extension) => ({ key: `extension-${extension.id}`, component: ExtensionMenuItem, props: { extension } }));
+  items.splice(-1, 0, ...(items.length ? added : []));
+  return items;
 });
 
 // Views size themselves for at least 930px of content, so on medium screens the side bar
@@ -159,8 +169,8 @@ watch(
 
     <nav aria-label="Main">
       <ul class="nav-items">
-        <li v-for="menuItem in menuItems" :key="menuItem?.name" v-tippy="labelTooltip">
-          <component :is="menuItem" />
+        <li v-for="item in navItems" :key="item.key" v-tippy="labelTooltip">
+          <component :is="item.component" v-bind="item.props" />
         </li>
       </ul>
     </nav>

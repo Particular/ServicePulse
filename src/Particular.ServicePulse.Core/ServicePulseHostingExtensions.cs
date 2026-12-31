@@ -20,6 +20,8 @@ public static class ServicePulseHostingExtensions
             ? manifestEmbeddedFileProvider
             : new CompositeFileProvider(overrideFileProvider, manifestEmbeddedFileProvider);
 
+        app.UseExtensions(settings.ExtensionsPath);
+
         var defaultFilesOptions = new DefaultFilesOptions { FileProvider = fileProvider };
         app.UseDefaultFiles(defaultFilesOptions);
 
