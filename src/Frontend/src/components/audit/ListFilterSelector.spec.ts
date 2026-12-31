@@ -1,27 +1,28 @@
-import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, test, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { Dropdown } from "bootstrap";
 import ListFilterSelector from "./ListFilterSelector.vue";
 
-const hide = vi.fn();
+let hide: MockInstance<Dropdown["hide"]>;
 
-vi.mock("bootstrap", () => ({
-  Dropdown: { getOrCreateInstance: () => ({ hide }) },
-}));
+afterEach(() => vi.restoreAllMocks());
 
 enableAutoUnmount(afterEach);
 
-function mountSelector(items: string[], selected = "") {
-  return mount(ListFilterSelector, {
+function mountSelector(items: string[], selected = "", showFilter = true) {
+  const wrapper = mount(ListFilterSelector, {
     props: {
       items,
       modelValue: selected,
       itemName: "endpoint",
       defaultEmptyText: "Any",
       showClear: true,
-      showFilter: true,
+      showFilter,
     },
     attachTo: document.body,
   });
+  Dropdown.getOrCreateInstance(wrapper.get("button.dropdown-toggle").element).show();
+  return wrapper;
 }
 
 type Wrapper = ReturnType<typeof mountSelector>;
@@ -32,7 +33,8 @@ const toggleButton = (wrapper: Wrapper) => wrapper.find("button.dropdown-toggle"
 
 describe("FEATURE: Endpoint filter keyboard selection", () => {
   beforeEach(() => {
-    hide.mockClear();
+    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    hide = vi.spyOn(Dropdown.prototype, "hide");
   });
 
   describe("RULE: The list narrows as the user types", () => {
@@ -73,6 +75,27 @@ describe("FEATURE: Endpoint filter keyboard selection", () => {
       expect(document.activeElement).toBe(filterInput(wrapper).element);
     });
 
+    test("EXAMPLE: ArrowUp on the clear row returns focus to the filter when an endpoint is selected", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"], "Billing.Endpoint");
+      const clear = rows(wrapper)[0];
+      expect(clear.text()).toContain("Clear selected endpoint");
+      clear.element.focus();
+
+      await clear.trigger("keydown", { key: "ArrowUp" });
+
+      expect(document.activeElement).toBe(filterInput(wrapper).element);
+    });
+
+    test("EXAMPLE: ArrowUp on the first endpoint is left to Bootstrap when there is no filter", async () => {
+      const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"], "", false);
+      const first = rows(wrapper)[0];
+      first.element.focus();
+
+      await first.trigger("keydown", { key: "ArrowUp" });
+
+      expect(document.activeElement).toBe(first.element);
+    });
+
     test("EXAMPLE: ArrowUp on a later endpoint is left to Bootstrap", async () => {
       const wrapper = mountSelector(["Sales.Endpoint", "Billing.Endpoint"]);
       const second = rows(wrapper)[1];
@@ -80,7 +103,7 @@ describe("FEATURE: Endpoint filter keyboard selection", () => {
 
       await second.trigger("keydown", { key: "ArrowUp" });
 
-      expect(document.activeElement).toBe(second.element);
+      expect(document.activeElement).toBe(rows(wrapper)[0].element);
     });
   });
 

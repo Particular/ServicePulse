@@ -2,6 +2,7 @@
 import FilterInput from "@/components/FilterInput.vue";
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { Dropdown } from "bootstrap";
+import { useEventListener } from "@vueuse/core";
 import FAIcon from "@/components/FAIcon.vue";
 import { faCheck, faTimes } from "@fortawesome/free-solid-svg-icons";
 
@@ -45,13 +46,19 @@ function onFilterKeydown(event: KeyboardEvent) {
   }
 }
 
-function onItemsKeydown(event: KeyboardEvent) {
-  if (event.key === "ArrowUp" && props.showFilter && event.target === itemsContainer.value?.firstElementChild) {
-    event.preventDefault();
-    event.stopPropagation();
-    filterInput.value?.focus();
-  }
-}
+// Bootstrap handles dropdown keys in a capturing listener on document and stops the event there, so only a capturing listener on window sees it first
+useEventListener(
+  window,
+  "keydown",
+  (event: KeyboardEvent) => {
+    if (event.key === "ArrowUp" && props.showFilter && event.target === itemsContainer.value?.firstElementChild) {
+      event.preventDefault();
+      event.stopPropagation();
+      filterInput.value?.focus();
+    }
+  },
+  { capture: true }
+);
 
 onMounted(() => {
   bootstrapDropDown.value?.addEventListener("shown.bs.dropdown", () => {
@@ -70,7 +77,7 @@ onMounted(() => {
       <div v-if="showFilter" class="filter-input" @keydown="onFilterKeydown">
         <FilterInput ref="filterInput" v-model="filter" :debounce="0" :placeholder="`Filter ${itemName}s`" />
       </div>
-      <div ref="itemsContainer" class="items-container" @keydown="onItemsKeydown">
+      <div ref="itemsContainer" class="items-container">
         <button v-if="showClear && selected" type="button" class="dropdown-item item-container" @click="setFilter('', true)">
           <FAIcon class="side-icon" :icon="faTimes" />
           <span class="clear"> Clear selected {{ itemName }}</span>
