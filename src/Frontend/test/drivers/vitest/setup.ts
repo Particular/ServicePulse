@@ -70,6 +70,8 @@ beforeEach(() => {
 
 beforeAll(() => {
   document.elementFromPoint = (): null => null;
+  Element.prototype.scrollIntoView = (): void => {};
+  window.matchMedia = (query: string) => ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList;
   HTMLElement.prototype.getBoundingClientRect = getBoundingClientRect;
   HTMLElement.prototype.getClientRects = (): DOMRectList => new FakeDOMRectList();
   Range.prototype.getBoundingClientRect = getBoundingClientRect;

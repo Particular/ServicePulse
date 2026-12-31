@@ -7,7 +7,7 @@ import PermissionGate from "@/components/PermissionGate.vue";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { categoryLabel } from "@/resources/DataMigration";
 import { useTimestampZone } from "@/composables/timestampZone";
-import { useDateFormatter } from "@/composables/dateFormatter";
+import { formatMigrationDateTime } from "@/composables/migrationDateFormat";
 import { joinNames } from "@/components/datamigration/migrationText";
 import { toast } from "@/composables/toast";
 import { showActionFailure } from "@/components/datamigration/migrationToasts";
@@ -15,15 +15,10 @@ import { showActionFailure } from "@/components/datamigration/migrationToasts";
 const store = useDataMigrationStore();
 const { response, outstanding, canCancel } = storeToRefs(store);
 const { zone } = useTimestampZone();
-const { formatDate } = useDateFormatter();
 const confirming = ref(false);
 const cancelButton = useTemplateRef<InstanceType<typeof ActionButton>>("cancelButton");
 
-const openedOnSqlText = computed(() =>
-  response.value?.host_opened_at
-    ? `ServiceControl opened on SQL on ${formatDate(response.value.host_opened_at, { showLocalTime: zone.value === "local", showUtcTime: zone.value === "utc" })}: from here the migration can only finish or be cancelled.`
-    : ""
-);
+const openedOnSqlText = computed(() => (response.value?.host_opened_at ? `ServiceControl opened on SQL on ${formatMigrationDateTime(response.value.host_opened_at, zone.value)}: from here the migration can only finish or be cancelled.` : ""));
 const outstandingNames = computed(() => joinNames(outstanding.value.map((category) => categoryLabel(category.category_id))));
 
 async function backOut() {
@@ -35,7 +30,7 @@ async function backOut() {
 async function confirmCancel() {
   const result = await store.cancel();
   if (result.ok) {
-    toast.success("The remaining optional categories were abandoned.", { title: "Migration cancelled" });
+    toast.success("The remaining categories are being abandoned.", { title: "Cancelling the migration" });
     confirming.value = false;
   } else {
     showActionFailure("Could not cancel the migration", result);

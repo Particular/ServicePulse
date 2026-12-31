@@ -1,6 +1,6 @@
 import dayjs from "@/utils/dayjs";
 import type { TimestampZone } from "@/composables/timestampZone";
-import { formatCopiesFrom, formatDay } from "@/composables/migrationDateFormat";
+import { formatMigrationDateTime, formatDay } from "@/composables/migrationDateFormat";
 import type { NormalizedMigrationCategory, NormalizedMigrationCopyRange } from "@/resources/DataMigration";
 
 export type CopiesFromMode = "date" | "none";
@@ -187,7 +187,7 @@ export function evaluateCopiesFromDraft(input: CopiesFromDraftInput): CopiesFrom
 }
 
 function timePart(iso: string, zone: TimestampZone) {
-  return { iso, text: formatCopiesFrom(iso, zone) };
+  return { iso, text: formatMigrationDateTime(iso, zone) };
 }
 
 function isOlder(first: string, second: string) {

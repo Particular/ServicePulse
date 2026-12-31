@@ -91,10 +91,11 @@ ServiceControl lists the actions that each category and the whole migration acce
 - Pause, Resume and Retry run at once.
 - Start runs at once. ServiceControl starts every copyable category on its own, so Start shows only while a copyable category has no checkpoint row yet.
 - Abandon, Cancel and acknowledge confirm in place with `InlineConfirm`, not in a modal, so the warning appears where the user acted. Acknowledge uses the neutral tone, because nothing is lost.
+- An opened confirmation scrolls into view with `block: "nearest"`, so the whole panel and its buttons are visible, and it scrolls without animation when the user prefers reduced motion.
 - A confirmation closes when a poll removes its action, for example because another administrator cancelled the migration.
 - Change edits the date in place in the row. See "Copy dates".
 - After an action succeeds, the button that was used unmounts, so focus moves to the row heading, or to the phase line for Cancel. After a failure, focus returns to the button when it is still there.
-- The store shows no toast. A successful Abandon, Cancel or acknowledge shows a success toast. Start, Pause, Resume, Retry and a date change show none, because the row shows the new state. A 409 refreshes the status and shows an info toast with the server's reason. A 403 shows only the toast that `authFetch` raises.
+- The store shows no toast. A successful Abandon or Cancel shows a success toast. The Cancel toast says that the remaining categories are being abandoned, matching the Being cancelled phase the page shows next. A successful acknowledge shows no toast, because the page redirects to the root. Start, Pause, Resume, Retry and a date change show none, because the row shows the new state. A 409 refreshes the status and shows an info toast with the server's reason. A 403 shows only the toast that `authFetch` raises.
 - A successful acknowledge refreshes the status, ServiceControl answers with phase `none`, and the page redirects to the root.
 - A 5xx other than 501, or a network error, on a date change leaves the outcome unknown. The store refreshes the status, and the date editor says so.
 
@@ -115,6 +116,10 @@ Change replaces the row's value with a date field, Save and Cancel, and an "All 
 The editor shows no explanation of the effect. Below the field it shows only a date outside `earliest` and `latest`, or ServiceControl's refusal. Save reads "Save and finish the migration" when the category is the last outstanding one and the copy has already passed the new date. Escape and Cancel close the editor without sending and return focus to Change. After a save, the editor closes and focus returns to Change, or to the row heading when the date is locked. A refusal that also locks the date closes the editor and shows an error toast, because the editor has nowhere left to show it.
 
 The editor reads the category from the store, so the poll updates the row while the editor is open. When ServiceControl locks the date, the editor closes and focus moves to the row heading. Two administrators can change the same date, and the last write wins. ServicePulse sends no `If-Match`, because `version` rises with every committed batch. ServiceControl records every change with both dates in the event log.
+
+## Dates and times
+
+Every absolute date and time on the page uses one format: a medium date and a short time without seconds, such as "Nov 18, 2026, 8:03 AM". This covers the overview's Started time, the Started and Completed times in a row's Details, the date range, the time ServiceControl opened on SQL, and the time the stale-data line says the state was loaded. `formatMigrationDateTime` in `composables/migrationDateFormat.ts` formats them in the zone from `useTimestampZone`, and `MigrationTimestamp` renders the row and overview times with the dual-zone tooltip. Relative times, such as "Last progress a month ago", stay relative.
 
 ## Permissions
 

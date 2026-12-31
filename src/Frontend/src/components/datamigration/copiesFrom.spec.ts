@@ -14,12 +14,12 @@ import {
   type CategoryWithCopyRange,
   type CopiesFromDraftInput,
 } from "@/components/datamigration/copiesFrom";
-import { formatCopiesFrom, formatDay } from "@/composables/migrationDateFormat";
+import { formatMigrationDateTime, formatDay } from "@/composables/migrationDateFormat";
 import { normalizeMigrationStatus, type MigrationCategoryStatus, type MigrationCopyRange } from "@/resources/DataMigration";
 import { createMigrationCategory } from "../../../test/preconditions";
 import { migrationStatusTemplate } from "../../../test/mocks/data-migration-template";
 
-const utcDay = (iso: string) => formatCopiesFrom(iso, "utc");
+const utcDay = (iso: string) => formatMigrationDateTime(iso, "utc");
 
 function category(overrides: Omit<Partial<MigrationCategoryStatus>, "copy_range"> & { copy_range?: Partial<MigrationCopyRange> } = {}): CategoryWithCopyRange {
   const { copy_range, ...rest } = overrides;

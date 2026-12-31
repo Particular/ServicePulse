@@ -66,7 +66,7 @@ describe("FEATURE: Cancelling the data migration", () => {
       expect(archived.state).toBe("Abandoned");
       expect(archived.actions).toEqual([]);
       expect(requests).toEqual([{ action: "cancel", categoryId: null, body: null }]);
-      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Migration cancelled", message: "The remaining optional categories were abandoned." }));
+      await waitFor(() => expect(queryToasts()).toContainEqual({ title: "Cancelling the migration", message: "The remaining categories are being abandoned." }));
     });
 
     test("EXAMPLE: The Dashboard banner asks to check the result once the migration finished", async ({ driver }) => {

@@ -1,5 +1,5 @@
 import { defineComponent, h, ref } from "vue";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/vue";
 import userEvent from "@testing-library/user-event";
 import InlineConfirm from "@/components/InlineConfirm.vue";
@@ -78,6 +78,35 @@ describe("FEATURE: Inline confirmation", () => {
       const heading = screen.getByRole("heading", { name: "Delete it?" });
       expect(document.activeElement).toBe(heading);
       expect(heading).toHaveAttribute("tabindex", "-1");
+    });
+  });
+
+  describe("RULE: The panel scrolls into view when it appears", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function spyOnScroll(prefersReducedMotion: boolean) {
+      vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ matches: prefersReducedMotion && query === "(prefers-reduced-motion: reduce)" }) as MediaQueryList);
+      return vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    }
+
+    test("EXAMPLE: The whole panel is scrolled into view with the nearest edge and animated scrolling", () => {
+      const scrollIntoView = spyOnScroll(false);
+
+      renderConfirm();
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "smooth" });
+      expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole("group", { name: "Delete it?" }));
+    });
+
+    test("EXAMPLE: A user who prefers reduced motion gets an instant scroll", () => {
+      const scrollIntoView = spyOnScroll(true);
+
+      renderConfirm();
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "auto" });
     });
   });
 

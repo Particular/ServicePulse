@@ -5,7 +5,7 @@ import { fireEvent, waitFor } from "@testing-library/vue";
 import { createPinia, setActivePinia } from "pinia";
 import CategoryCopiesFrom from "@/components/datamigration/CategoryCopiesFrom.vue";
 import CategoryRow from "@/components/datamigration/CategoryRow.vue";
-import { formatCopiesFrom } from "@/composables/migrationDateFormat";
+import { formatMigrationDateTime } from "@/composables/migrationDateFormat";
 import { useDataMigrationStore } from "@/stores/DataMigrationStore";
 import { useTimestampZone } from "@/composables/timestampZone";
 import { categoryLabel, normalizeMigrationStatus, type MigrationCategoryStatus, type MigrationCopyRange, type MigrationStatusResponse, type NormalizedMigrationCategory, type NormalizedMigrationCopyRange } from "@/resources/DataMigration";
@@ -15,7 +15,7 @@ import { useEnvironmentAndVersionsStore } from "@/stores/EnvironmentAndVersionsS
 import { minimumSCVersionForDataMigration } from "@/components/datamigration/isDataMigrationSupported";
 
 const headingId = "category-heading";
-const utc = (iso: string) => formatCopiesFrom(iso, "utc");
+const utc = (iso: string) => formatMigrationDateTime(iso, "utc");
 
 function loadStatus(status: MigrationStatusResponse) {
   const store = useDataMigrationStore();

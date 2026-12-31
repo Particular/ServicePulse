@@ -3,7 +3,7 @@ import { computed, nextTick, ref, useTemplateRef, watch, type ComponentPublicIns
 import { storeToRefs } from "pinia";
 import StateBadge from "@/components/StateBadge.vue";
 import ProgressBar from "@/components/ProgressBar.vue";
-import AdaptiveTimestamp from "@/components/AdaptiveTimestamp.vue";
+import MigrationTimestamp from "@/components/datamigration/MigrationTimestamp.vue";
 import TimeSince from "@/components/TimeSince.vue";
 import ActionButton from "@/components/ActionButton.vue";
 import InlineConfirm from "@/components/InlineConfirm.vue";
@@ -243,7 +243,7 @@ async function keepCategory() {
           </div>
           <div v-if="category.started_at">
             <dt>Started</dt>
-            <dd><AdaptiveTimestamp :date-utc="category.started_at" part="absolute" /></dd>
+            <dd><MigrationTimestamp :date-utc="category.started_at" /></dd>
           </div>
           <div v-if="category.last_progress_at">
             <dt>Last progress</dt>
@@ -251,7 +251,7 @@ async function keepCategory() {
           </div>
           <div v-if="category.settled_at">
             <dt>Completed</dt>
-            <dd><AdaptiveTimestamp :date-utc="category.settled_at" part="absolute" /></dd>
+            <dd><MigrationTimestamp :date-utc="category.settled_at" /></dd>
           </div>
         </dl>
 
