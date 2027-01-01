@@ -38,7 +38,7 @@
     "bootstrap": "5.3.9",
     "codemirror": "6.0.2",
     "dayjs": "1.11.23",
-    "diff": "9.0.0",
+    "diff": "10.0.1",
     "hex-to-css-filter": "7.0.0",
     "lossless-json": "4.3.4",
     "oidc-client-ts": "3.5.0",
